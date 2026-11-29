@@ -304,31 +304,27 @@ export function AppCard({
               </div>
             </div>
 
-            {/* Right Upvote Squircle Box (Matching Reference Image) */}
+            {/* Right Upvote Squircle Box (Product Hunt style) */}
             <button
               type="button"
               onClick={handleUpvote}
               title={hasVoted ? "You upvoted this app" : "Upvote this app"}
-              className={`shrink-0 flex flex-col items-center justify-between w-12 h-13 rounded-2xl py-1 px-1 transition-all cursor-pointer select-none active:scale-95 shadow-sm ${
-                isGold
-                  ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 ring-1 ring-amber-200/80 hover:brightness-105"
+              className={`shrink-0 flex flex-col items-center justify-between w-12 h-13 rounded-2xl py-1 px-1 transition-all cursor-pointer select-none active:scale-95 shadow-2xs ${
+                hasVoted
+                  ? "border border-[#FF6154] bg-[#FFF0EE] ring-1 ring-[#FF6154]/30"
+                  : isGold
+                  ? "border border-amber-300 bg-white/95 hover:border-[#FF6154]/70"
                   : isBlue
-                  ? "bg-gradient-to-b from-sky-400 via-sky-500 to-blue-600 ring-1 ring-sky-300/80 hover:brightness-105"
-                  : hasVoted
-                  ? "border border-amber-500/50 bg-amber-500/15 ring-1 ring-amber-500/30"
-                  : "border border-line/80 bg-surface-2 hover:border-line-2 shadow-2xs"
+                  ? "border border-sky-300 bg-white/95 hover:border-[#FF6154]/70"
+                  : "border border-stone-200 bg-white hover:border-[#FF6154]/70"
               }`}
             >
               {/* Embedded Mini-squircle for Up-arrow */}
               <div
-                className={`flex items-center justify-center w-7 h-5.5 rounded-lg shadow-2xs ${
-                  isGold
-                    ? "bg-stone-950/85 text-amber-400"
-                    : isBlue
-                    ? "bg-stone-950/85 text-sky-300"
-                    : hasVoted
-                    ? "bg-amber-500/25 text-amber-300"
-                    : "bg-surface text-muted"
+                className={`flex items-center justify-center w-7 h-5.5 rounded-lg transition-colors ${
+                  hasVoted
+                    ? "bg-[#FF6154] text-white"
+                    : "bg-stone-100 text-stone-600 group-hover:text-[#FF6154]"
                 }`}
               >
                 <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
@@ -338,14 +334,8 @@ export function AppCard({
 
               {/* Bottom Bold Vote Count */}
               <span
-                className={`text-[12.5px] font-black leading-none mb-0.5 ${
-                  isGold
-                    ? "text-stone-950"
-                    : isBlue
-                    ? "text-white"
-                    : hasVoted
-                    ? "text-amber-400"
-                    : "text-ink"
+                className={`text-[12.5px] font-black leading-none mb-0.5 tabular-nums ${
+                  hasVoted ? "text-[#D93829]" : "text-stone-900"
                 }`}
               >
                 {upvotes}
@@ -481,19 +471,19 @@ export function AppCard({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {/* Upvote Button Badge */}
+                {/* Upvote Button Badge (Product Hunt style) */}
                 <button
                   type="button"
                   onClick={handleUpvote}
                   title={hasVoted ? "You upvoted this app" : "Upvote this app"}
                   className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-all ${
                     hasVoted
-                      ? "bg-amber-100 text-amber-900 ring-1 ring-amber-300"
-                      : "bg-surface-2 text-stone-700 ring-1 ring-line hover:bg-stone-200/70 hover:text-ink cursor-pointer"
+                      ? "bg-[#FFF0EE] text-[#D93829] border border-[#FF6154]"
+                      : "bg-white text-stone-700 border border-stone-200 hover:border-[#FF6154] hover:text-[#FF6154] cursor-pointer"
                   }`}
                 >
-                  <span className="text-[10px]">▲</span>
-                  <span>{upvotes}</span>
+                  <span className={`text-[10px] ${hasVoted ? "text-[#FF6154]" : ""}`}>▲</span>
+                  <span className="tabular-nums">{upvotes}</span>
                 </button>
 
                 <span

@@ -536,13 +536,13 @@ function LeaderboardUpvoteButton({ app }: { app: AppItem }) {
       title={hasVoted ? "You have upvoted this app" : "Upvote this app"}
       className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-bold transition shadow-2xs ${
         hasVoted
-          ? "border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-300 cursor-default"
-          : "border border-line bg-surface text-ink hover:border-accent hover:text-accent hover:scale-[1.02] cursor-pointer"
+          ? "border border-[#FF6154] bg-[#FFF0EE] text-[#D93829] cursor-default"
+          : "border border-stone-200 bg-white text-stone-800 hover:border-[#FF6154] hover:text-[#FF6154] hover:scale-[1.02] cursor-pointer"
       }`}
     >
-      <span className={hasVoted ? "text-amber-600 dark:text-amber-400" : "text-accent"}>▲</span>
-      <span>{upvotes}</span>
-      {hasVoted ? <span className="text-[10px] font-normal text-muted">voted</span> : null}
+      <span className={hasVoted ? "text-[#FF6154]" : "text-stone-500"}>▲</span>
+      <span className="tabular-nums">{upvotes}</span>
+      {hasVoted ? <span className="text-[10px] font-medium text-[#D93829]/80">voted</span> : null}
     </button>
   );
 }
@@ -771,27 +771,25 @@ function LeaderboardMobileCard({ app, rank }: { app: AppItem; rank: number }) {
             </div>
           </div>
 
-          {/* Right Upvote Squircle Box (Matching Reference Image) */}
+          {/* Right Upvote Squircle Box (Product Hunt style) */}
           <button
             type="button"
             onClick={handleUpvote}
             title={hasVoted ? "You upvoted this app" : "Upvote this app"}
-            className={`shrink-0 flex flex-col items-center justify-between w-12 h-13 rounded-2xl py-1 px-1 transition-all cursor-pointer select-none active:scale-95 shadow-sm ${
-              isTopRanked
-                ? "bg-gradient-to-b from-amber-300 via-amber-400 to-amber-500 ring-1 ring-amber-200/80 hover:brightness-105"
-                : hasVoted
-                ? "border border-amber-500/50 bg-amber-500/15 ring-1 ring-amber-500/30"
-                : "border border-line/80 bg-surface-2 hover:border-line-2 shadow-2xs"
+            className={`shrink-0 flex flex-col items-center justify-between w-12 h-13 rounded-2xl py-1 px-1 transition-all cursor-pointer select-none active:scale-95 shadow-2xs ${
+              hasVoted
+                ? "border border-[#FF6154] bg-[#FFF0EE] ring-1 ring-[#FF6154]/30"
+                : isTopRanked
+                ? "border border-amber-300 bg-white/95 hover:border-[#FF6154]/70"
+                : "border border-stone-200 bg-white hover:border-[#FF6154]/70"
             }`}
           >
-            {/* Embedded Dark Pill / Squircle for Up-arrow */}
+            {/* Embedded Mini-squircle for Up-arrow */}
             <div
-              className={`flex items-center justify-center w-7 h-5.5 rounded-lg shadow-2xs ${
-                isTopRanked
-                  ? "bg-stone-950/85 text-amber-400"
-                  : hasVoted
-                  ? "bg-amber-500/25 text-amber-300"
-                  : "bg-surface text-muted"
+              className={`flex items-center justify-center w-7 h-5.5 rounded-lg transition-colors ${
+                hasVoted
+                  ? "bg-[#FF6154] text-white"
+                  : "bg-stone-100 text-stone-600"
               }`}
             >
               <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
@@ -801,12 +799,8 @@ function LeaderboardMobileCard({ app, rank }: { app: AppItem; rank: number }) {
 
             {/* Bottom Bold Vote Count */}
             <span
-              className={`text-[12.5px] font-black leading-none mb-0.5 ${
-                isTopRanked
-                  ? "text-stone-950"
-                  : hasVoted
-                  ? "text-amber-400"
-                  : "text-ink"
+              className={`text-[12.5px] font-black leading-none mb-0.5 tabular-nums ${
+                hasVoted ? "text-[#D93829]" : "text-stone-900"
               }`}
             >
               {upvotes}
