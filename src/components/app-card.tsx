@@ -10,7 +10,7 @@ function coverSrc(demo: string) {
   return clean;
 }
 
-import { trackAppClick } from "@/lib/click-tracking";
+import { getAppTotalClicks, trackAppClick } from "@/lib/click-tracking";
 
 export function getOrSetVisitorId(): string {
   if (typeof window === "undefined") return "";
@@ -114,9 +114,10 @@ export function AppCard({
 
   const categoryLabel = app.categoryName || app.category || "Utility";
 
-  const visits =
-    (app.tryCount ?? 0) > 0
-      ? `${app.tryCount} tries`
+  const totalClicks = getAppTotalClicks(app);
+  const clicksLabel =
+    totalClicks > 0
+      ? `${totalClicks.toLocaleString("en-US")} ${totalClicks === 1 ? "click" : "clicks"}`
       : (app.views7d ?? 0) > 0
       ? `${app.views7d} visits`
       : null;
@@ -291,10 +292,10 @@ export function AppCard({
                   <span className="truncate max-w-[75px]">{categoryLabel}</span>
                 </span>
 
-                {visits ? (
+                {clicksLabel ? (
                   <span className="inline-flex items-center gap-0.5 shrink-0 text-emerald-700 font-medium">
                     <span className="text-[10px]">✨</span>
-                    <span>{visits}</span>
+                    <span>{clicksLabel}</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-0.5 shrink-0 text-muted">
