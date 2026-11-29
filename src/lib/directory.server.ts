@@ -3113,7 +3113,11 @@ export async function updateUpvoteSettings(settings: Partial<UpvoteSettings>): P
   }
 }
 
-export async function submitAppUpvote(appId: string, fingerprint: string): Promise<{
+export async function submitAppUpvote(
+  appId: string,
+  fingerprint: string,
+  extraFingerprints: string[] = [],
+): Promise<{
   ok: boolean;
   alreadyVoted: boolean;
   upvoteCount: number;
@@ -3126,10 +3130,16 @@ export async function submitAppUpvote(appId: string, fingerprint: string): Promi
     return { ok: false, alreadyVoted: false, upvoteCount: 0, promotedToHot: false, message: "Upvoting is currently disabled" };
   }
 
-  // Check if fingerprint already voted for this app
+  const allFingerprints = Array.from(new Set([fingerprint, ...extraFingerprints].map((f) => f.trim()).filter(Boolean)));
+  if (allFingerprints.length === 0) {
+    return { ok: false, alreadyVoted: false, upvoteCount: 0, promotedToHot: false, message: "Invalid device fingerprint" };
+  }
+
+  // Check if any device fingerprint (IP+UA, HttpOnly cookie, or visitorId) already voted for this app
+  const placeholders = allFingerprints.map((_, idx) => `$${idx + 2}`).join(", ");
   const existing = await sql.query<{ id: string }>(
-    "select id from app_upvotes where app_id = $1 and fingerprint = $2 limit 1",
-    [appId, fingerprint],
+    `select id from app_upvotes where app_id = $1 and fingerprint in (${placeholders}) limit 1`,
+    [appId, ...allFingerprints],
   );
   if (existing.length > 0) {
     const cur = await sql.query<{ upvote_count: number }>("select upvote_count from apps where id = $1 limit 1", [appId]);
@@ -3141,11 +3151,28 @@ export async function submitAppUpvote(appId: string, fingerprint: string): Promi
     };
   }
 
-  // Insert vote
-  await sql.query(
-    "insert into app_upvotes (app_id, fingerprint) values ($1, $2) on conflict do nothing",
-    [appId, fingerprint],
+  // Atomic insert guard: only increment upvote_count if a new row was actually inserted
+  const inserted = await sql.query<{ id: string }>(
+    "insert into app_upvotes (app_id, fingerprint) values ($1, $2) on conflict (app_id, fingerprint) do nothing returning id",
+    [appId, allFingerprints[0]],
   );
+  if (inserted.length === 0) {
+    const cur = await sql.query<{ upvote_count: number }>("select upvote_count from apps where id = $1 limit 1", [appId]);
+    return {
+      ok: true,
+      alreadyVoted: true,
+      upvoteCount: Number(cur[0]?.upvote_count ?? 0),
+      promotedToHot: false,
+    };
+  }
+
+  // Record remaining device fingerprints for future dedup checks
+  for (const fp of allFingerprints.slice(1)) {
+    await sql.query(
+      "insert into app_upvotes (app_id, fingerprint) values ($1, $2) on conflict (app_id, fingerprint) do nothing",
+      [appId, fp],
+    );
+  }
 
   // Increment upvote_count atomically
   const updatedRows = await sql.query<{ id: string; upvote_count: number; is_hot: boolean }>(
