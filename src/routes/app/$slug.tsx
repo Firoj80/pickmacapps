@@ -687,25 +687,6 @@ function AppDetails({
             </div>
           ) : null}
 
-          {/* YouTube Demo Video */}
-          {youtubeId ? (
-            <section className="space-y-3">
-              <h2 className="font-display text-[20px] font-bold tracking-tight text-ink">
-                Video Demo
-              </h2>
-              <div className="overflow-hidden rounded-2xl border border-line/70 bg-black aspect-video shadow-xs">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
-                  title={`${app.name} video demo`}
-                  loading="lazy"
-                  className="h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            </section>
-          ) : null}
-
           {/* Lightbox Modal */}
           {lightboxIndex !== null && lightboxImages[lightboxIndex] ? (
             <div
@@ -811,6 +792,25 @@ function AppDetails({
               </div>
             </dl>
           </div>
+
+          {/* YouTube Video */}
+          {youtubeId ? (
+            <section className="space-y-4">
+              <h2 className="font-display text-[20px] font-semibold tracking-tight text-ink">
+                Video
+              </h2>
+              <div className="overflow-hidden rounded-2xl border border-line/70 bg-black aspect-video shadow-xs">
+                <iframe
+                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
+                  title={`${app.name} video`}
+                  loading="lazy"
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </section>
+          ) : null}
 
           {/* Alternatives & Head-to-Head Comparisons Widget */}
           <section className="border-t border-line/70 pt-8">
