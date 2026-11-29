@@ -471,18 +471,24 @@ export function AppCard({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {/* Upvote Button Badge (Product Hunt style) */}
+                {/* Upvote Button (Product Hunt style) */}
                 <button
                   type="button"
                   onClick={handleUpvote}
                   title={hasVoted ? "You upvoted this app" : "Upvote this app"}
-                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12.5px] font-bold leading-none shadow-2xs transition-all active:scale-95 ${
                     hasVoted
-                      ? "bg-[#FFF0EE] text-[#D93829] border border-[#FF6154]"
-                      : "bg-white text-stone-700 border border-stone-200 hover:border-[#FF6154] hover:text-[#FF6154] cursor-pointer"
+                      ? "bg-[#FFF0EE] text-[#D93829] border border-[#FF6154] ring-1 ring-[#FF6154]/20"
+                      : "bg-white text-stone-800 border border-stone-200 hover:border-[#FF6154] hover:text-[#FF6154] cursor-pointer"
                   }`}
                 >
-                  <span className={`text-[10px] ${hasVoted ? "text-[#FF6154]" : ""}`}>▲</span>
+                  <svg
+                    className={`h-3 w-3 shrink-0 fill-current ${hasVoted ? "text-[#FF6154]" : "text-stone-500"}`}
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 4l-7 8h4.5v8h5v-8H19z" />
+                  </svg>
                   <span className="tabular-nums">{upvotes}</span>
                 </button>
 
