@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { AppCard } from "@/components/app-card";
 import { AppAlternatives } from "@/components/app-alternatives";
@@ -193,24 +193,51 @@ function AppDetails({
 
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [activeSlide, setActiveSlide] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const galleryImages = sanitizeGalleryImages(app.galleryImages);
   const youtubeId = parseYouTubeVideoId(app.youtubeUrl);
 
+  // Combine cover demo + gallery images into one horizontal carousel
+  const mediaSlides: Array<{ url: string; isVideo: boolean }> = [];
+  if (app.demo?.trim()) {
+    mediaSlides.push({ url: app.demo.trim(), isVideo: app.demo.trim().toLowerCase().endsWith(".mp4") });
+  }
+  for (const img of galleryImages) {
+    if (!mediaSlides.some((s) => s.url === img)) {
+      mediaSlides.push({ url: img, isVideo: false });
+    }
+  }
+  const lightboxImages = mediaSlides.filter((s) => !s.isVideo).map((s) => s.url);
+
+  const scrollToSlide = (index: number) => {
+    const el = carouselRef.current;
+    if (!el || mediaSlides.length === 0) return;
+    const clamped = Math.max(0, Math.min(index, mediaSlides.length - 1));
+    const child = el.children[clamped] as HTMLElement | undefined;
+    if (child) {
+      el.scrollTo({ left: child.offsetLeft, behavior: "smooth" });
+    }
+    setActiveSlide(clamped);
+  };
+
   useEffect(() => {
     setLightboxIndex(null);
+    setActiveSlide(0);
+    if (carouselRef.current) carouselRef.current.scrollTo({ left: 0 });
   }, [slug]);
 
   useEffect(() => {
-    if (lightboxIndex === null || galleryImages.length === 0) return;
+    if (lightboxIndex === null || lightboxImages.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIndex(null);
-      else if (e.key === "ArrowLeft") setLightboxIndex((i) => (i === null ? null : (i - 1 + galleryImages.length) % galleryImages.length));
-      else if (e.key === "ArrowRight") setLightboxIndex((i) => (i === null ? null : (i + 1) % galleryImages.length));
+      else if (e.key === "ArrowLeft") setLightboxIndex((i) => (i === null ? null : (i - 1 + lightboxImages.length) % lightboxImages.length));
+      else if (e.key === "ArrowRight") setLightboxIndex((i) => (i === null ? null : (i + 1) % lightboxImages.length));
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIndex, galleryImages.length]);
+  }, [lightboxIndex, lightboxImages.length]);
 
   let authorName = app.developerName || "Indie Developer";
   let authorUrl: string | null = null;
@@ -524,29 +551,139 @@ function AppDetails({
 
         {/* Left Column: Media, About, Alternatives */}
         <article className="min-w-0 lg:order-1 space-y-10">
-          {/* Cover Screenshot */}
-          {app.demo ? (
+          {/* Hero Media Carousel (Cover + Gallery Screenshots) */}
+          {mediaSlides.length === 1 ? (
             <div className="overflow-hidden rounded-2xl border border-line/70 bg-surface-2/40 shadow-xs">
-              {app.demo.endsWith(".mp4") ? (
-                <video src={app.demo} controls muted loop playsInline className="block h-auto max-h-[580px] w-full object-contain" />
+              {mediaSlides[0].isVideo ? (
+                <video src={mediaSlides[0].url} controls muted loop playsInline className="block h-auto max-h-[580px] w-full object-contain" />
               ) : (
-                <img
-                  alt={`${app.name} screenshot`}
-                  src={appCoverUrl(app.demo)}
-                  loading="lazy"
-                  decoding="async"
-                  width={1200}
-                  height={630}
-                  onError={(e) => {
-                    if (e.currentTarget.src !== app.demo) {
-                      e.currentTarget.src = app.demo;
-                    } else {
-                      (e.currentTarget as HTMLElement).style.display = "none";
-                    }
-                  }}
-                  className="block h-auto max-h-[580px] w-full object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(0)}
+                  className="block w-full cursor-zoom-in"
+                >
+                  <img
+                    alt={`${app.name} screenshot`}
+                    src={appCoverUrl(mediaSlides[0].url)}
+                    loading="lazy"
+                    decoding="async"
+                    width={1200}
+                    height={630}
+                    onError={(e) => {
+                      if (e.currentTarget.src !== mediaSlides[0].url) {
+                        e.currentTarget.src = mediaSlides[0].url;
+                      } else {
+                        (e.currentTarget as HTMLElement).style.display = "none";
+                      }
+                    }}
+                    className="block h-auto max-h-[580px] w-full object-cover"
+                  />
+                </button>
               )}
+            </div>
+          ) : mediaSlides.length > 1 ? (
+            <div className="relative">
+              <div className="relative group">
+                <div
+                  ref={carouselRef}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    const children = Array.from(el.children) as HTMLElement[];
+                    let closestIdx = 0;
+                    let minDiff = Infinity;
+                    for (let i = 0; i < children.length; i++) {
+                      const diff = Math.abs(children[i].offsetLeft - el.scrollLeft);
+                      if (diff < minDiff) {
+                        minDiff = diff;
+                        closestIdx = i;
+                      }
+                    }
+                    if (closestIdx !== activeSlide) setActiveSlide(closestIdx);
+                  }}
+                  className="flex gap-3.5 overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {mediaSlides.map((slide, idx) => {
+                    const lbIdx = lightboxImages.indexOf(slide.url);
+                    return (
+                      <div
+                        key={`${slide.url}-${idx}`}
+                        className="relative h-[230px] sm:h-[350px] md:h-[400px] w-[88%] sm:w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line/70 bg-surface-2/40 shadow-xs"
+                      >
+                        {slide.isVideo ? (
+                          <video
+                            src={slide.url}
+                            controls
+                            muted
+                            loop
+                            playsInline
+                            className="h-full w-full object-contain bg-black"
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (lbIdx >= 0) setLightboxIndex(lbIdx);
+                            }}
+                            className="block h-full w-full cursor-zoom-in"
+                          >
+                            <img
+                              alt={`${app.name} screenshot ${idx + 1}`}
+                              src={appCoverUrl(slide.url)}
+                              loading={idx === 0 ? "eager" : "lazy"}
+                              decoding="async"
+                              onError={(e) => {
+                                if (e.currentTarget.src !== slide.url) {
+                                  e.currentTarget.src = slide.url;
+                                }
+                              }}
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Left Arrow */}
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide > 0 ? activeSlide - 1 : mediaSlides.length - 1)}
+                  aria-label="Previous screenshot"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M15 18l-6-6 6-6" />
+                  </svg>
+                </button>
+
+                {/* Right Arrow */}
+                <button
+                  type="button"
+                  onClick={() => scrollToSlide(activeSlide < mediaSlides.length - 1 ? activeSlide + 1 : 0)}
+                  aria-label="Next screenshot"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
+                >
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9 18l6-6-6-6" />
+                  </svg>
+                </button>
+              </div>
+
+              {/* Pagination Dots */}
+              <div className="mt-3 flex items-center justify-center gap-1.5">
+                {mediaSlides.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => scrollToSlide(idx)}
+                    aria-label={`Go to slide ${idx + 1}`}
+                    className={`h-1.5 rounded-full transition-all duration-200 cursor-pointer ${
+                      idx === activeSlide ? "w-5 bg-ink" : "w-1.5 bg-ink/20 hover:bg-ink/40"
+                    }`}
+                  />
+                ))}
+              </div>
             </div>
           ) : null}
 
@@ -569,45 +706,8 @@ function AppDetails({
             </section>
           ) : null}
 
-          {/* App Gallery (up to 6 screenshots) */}
-          {galleryImages.length > 0 ? (
-            <section className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-[20px] font-bold tracking-tight text-ink">
-                  Gallery
-                </h2>
-                <span className="text-xs font-medium text-muted">
-                  {galleryImages.length} {galleryImages.length === 1 ? "screenshot" : "screenshots"}
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {galleryImages.map((imgUrl, idx) => (
-                  <button
-                    key={`${imgUrl}-${idx}`}
-                    type="button"
-                    onClick={() => setLightboxIndex(idx)}
-                    className="group relative aspect-[16/10] overflow-hidden rounded-xl border border-line/70 bg-surface-2/40 shadow-2xs transition hover:border-line-2 cursor-pointer"
-                  >
-                    <img
-                      src={appCoverUrl(imgUrl)}
-                      alt={`${app.name} screenshot ${idx + 1}`}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        if (e.currentTarget.src !== imgUrl) {
-                          e.currentTarget.src = imgUrl;
-                        }
-                      }}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
           {/* Lightbox Modal */}
-          {lightboxIndex !== null && galleryImages[lightboxIndex] ? (
+          {lightboxIndex !== null && lightboxImages[lightboxIndex] ? (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 sm:p-8"
               onClick={() => setLightboxIndex(null)}
@@ -623,12 +723,12 @@ function AppDetails({
               >
                 ×
               </button>
-              {galleryImages.length > 1 && (
+              {lightboxImages.length > 1 && (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightboxIndex((lightboxIndex - 1 + galleryImages.length) % galleryImages.length);
+                    setLightboxIndex((lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length);
                   }}
                   aria-label="Previous screenshot"
                   className="absolute left-3 sm:left-6 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg font-bold text-white hover:bg-white/25 cursor-pointer"
@@ -641,20 +741,20 @@ function AppDetails({
                 onClick={(e) => e.stopPropagation()}
               >
                 <img
-                  src={galleryImages[lightboxIndex]}
+                  src={lightboxImages[lightboxIndex]}
                   alt={`${app.name} screenshot ${lightboxIndex + 1}`}
                   className="max-h-[85vh] w-auto object-contain"
                 />
                 <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/75 px-3 py-1 text-xs font-semibold text-white">
-                  {lightboxIndex + 1} / {galleryImages.length}
+                  {lightboxIndex + 1} / {lightboxImages.length}
                 </div>
               </div>
-              {galleryImages.length > 1 && (
+              {lightboxImages.length > 1 && (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setLightboxIndex((lightboxIndex + 1) % galleryImages.length);
+                    setLightboxIndex((lightboxIndex + 1) % lightboxImages.length);
                   }}
                   aria-label="Next screenshot"
                   className="absolute right-3 sm:right-6 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg font-bold text-white hover:bg-white/25 cursor-pointer"
