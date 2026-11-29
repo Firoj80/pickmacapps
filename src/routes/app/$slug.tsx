@@ -528,7 +528,7 @@ function AppDetails({
                 {/* Updated */}
                 <div>
                   <p className="text-[12px] font-medium text-muted">Updated</p>
-                  <p className="mt-1 text-[14px] font-semibold text-ink">
+                  <p className="mt-1 text-[14px] font-semibold text-ink" suppressHydrationWarning>
                     {formatTimeAgo(app.updatedAt || app.createdAt)}
                   </p>
                 </div>
@@ -541,7 +541,7 @@ function AppDetails({
                       <path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
                       <path d="m13 13 6 6" />
                     </svg>
-                    <span className="tabular-nums">{clicks.toLocaleString()}</span>
+                    <span className="tabular-nums" suppressHydrationWarning>{clicks.toLocaleString("en-US")}</span>
                   </div>
                 </div>
               </div>
@@ -582,8 +582,8 @@ function AppDetails({
               )}
             </div>
           ) : mediaSlides.length > 1 ? (
-            <div className="relative">
-              <div className="relative group">
+            <div className="relative w-full min-w-0">
+              <div className="relative group w-full overflow-hidden">
                 <div
                   ref={carouselRef}
                   onScroll={(e) => {
@@ -600,14 +600,14 @@ function AppDetails({
                     }
                     if (closestIdx !== activeSlide) setActiveSlide(closestIdx);
                   }}
-                  className="flex gap-3.5 overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex gap-3 sm:gap-3.5 overflow-x-auto scroll-smooth snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {mediaSlides.map((slide, idx) => {
                     const lbIdx = lightboxImages.indexOf(slide.url);
                     return (
                       <div
                         key={`${slide.url}-${idx}`}
-                        className="relative h-[230px] sm:h-[350px] md:h-[400px] w-[88%] sm:w-[78%] shrink-0 snap-start overflow-hidden rounded-2xl border border-line/70 bg-surface-2/40 shadow-xs"
+                        className="relative aspect-[16/10] w-[86%] sm:w-[78%] lg:w-[76%] shrink-0 snap-start overflow-hidden rounded-xl sm:rounded-2xl border border-line/70 bg-surface-2/40 shadow-xs"
                       >
                         {slide.isVideo ? (
                           <video
@@ -650,7 +650,7 @@ function AppDetails({
                   type="button"
                   onClick={() => scrollToSlide(activeSlide > 0 ? activeSlide - 1 : mediaSlides.length - 1)}
                   aria-label="Previous screenshot"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
+                  className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M15 18l-6-6 6-6" />
@@ -662,7 +662,7 @@ function AppDetails({
                   type="button"
                   onClick={() => scrollToSlide(activeSlide < mediaSlides.length - 1 ? activeSlide + 1 : 0)}
                   aria-label="Next screenshot"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
+                  className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-xs shadow-md transition hover:bg-black/80 cursor-pointer"
                 >
                   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M9 18l6-6-6-6" />
