@@ -165,21 +165,21 @@ export function AppCard({
               <div className="flex flex-col items-center justify-center shrink-0 w-5">
                 {rank === 1 ? (
                   <div className="flex flex-col items-center">
-                    <span className="text-[10px] leading-none text-amber-400">👑</span>
-                    <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-400/20 text-[9.5px] font-bold text-amber-300 ring-1 ring-amber-400/50 mt-0.5">
+                    <span className="text-[10px] leading-none text-amber-500">👑</span>
+                    <span className="flex h-4.5 w-4.5 items-center justify-center rounded-full bg-amber-500/15 text-[9.5px] font-bold text-amber-700 ring-1 ring-amber-500/40 mt-0.5">
                       1
                     </span>
                   </div>
                 ) : rank === 2 ? (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-400/20 text-[10px] font-bold text-slate-300 ring-1 ring-slate-400/40">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-500/15 text-[10px] font-bold text-slate-700 ring-1 ring-slate-400/50">
                     2
                   </span>
                 ) : rank === 3 ? (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-700/20 text-[10px] font-bold text-amber-500 ring-1 ring-amber-700/40">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-700/15 text-[10px] font-bold text-amber-800 ring-1 ring-amber-700/40">
                     3
                   </span>
                 ) : (
-                  <span className="text-[11px] font-semibold text-muted/70">
+                  <span className="text-[11px] font-semibold text-muted">
                     {rank}
                   </span>
                 )}
@@ -248,17 +248,17 @@ export function AppCard({
                 ) : null}
 
                 {isGold ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-amber-400/20 text-amber-300 ring-1 ring-amber-400/40">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/35">
                     <span>⚡</span>
                     <span>Boosted</span>
                   </span>
                 ) : isBlue ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/40">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-sky-500/15 text-sky-800 ring-1 ring-sky-500/35">
                     <span>✦</span>
                     <span>Featured</span>
                   </span>
                 ) : isHotCard ? (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/40">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded px-1.5 py-0.2 text-[9.5px] font-bold bg-rose-500/15 text-rose-700 ring-1 ring-rose-500/35">
                     <span>🔥</span>
                     <span>Hot</span>
                   </span>
@@ -266,15 +266,15 @@ export function AppCard({
               </div>
 
               {/* Row 2: Tagline */}
-              <p className="mt-0.5 line-clamp-1 text-[12px] text-stone-300 leading-normal font-normal">
+              <p className="mt-0.5 line-clamp-1 text-[12px] text-body leading-normal font-normal">
                 {app.tagline}
               </p>
 
               {/* Row 3: Meta line */}
-              <div className="mt-1 flex items-center gap-2 text-[10.5px] text-stone-400 overflow-hidden">
+              <div className="mt-1 flex items-center gap-2 text-[10.5px] text-muted overflow-hidden">
                 {domain ? (
                   <span className="inline-flex items-center gap-1 truncate max-w-[90px]">
-                    <svg className="h-3 w-3 shrink-0 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg className="h-3 w-3 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <circle cx="12" cy="12" r="10" />
                       <line x1="2" y1="12" x2="22" y2="12" />
                       <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -284,7 +284,7 @@ export function AppCard({
                 ) : null}
 
                 <span className="inline-flex items-center gap-1 shrink-0">
-                  <svg className="h-3 w-3 shrink-0 text-muted/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg className="h-3 w-3 shrink-0 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M20.6 13.4 12 22l-8-8V4h10l6.6 6.6a2 2 0 0 1 0 2.8z" />
                     <circle cx="8.2" cy="8.2" r="1.4" />
                   </svg>
@@ -292,7 +292,7 @@ export function AppCard({
                 </span>
 
                 {visits ? (
-                  <span className="inline-flex items-center gap-0.5 shrink-0 text-emerald-400 font-medium">
+                  <span className="inline-flex items-center gap-0.5 shrink-0 text-emerald-700 font-medium">
                     <span className="text-[10px]">✨</span>
                     <span>{visits}</span>
                   </span>
