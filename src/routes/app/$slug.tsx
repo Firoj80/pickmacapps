@@ -16,10 +16,14 @@ import { pageCopy, site } from "@/lib/site";
 import { trackGoal } from "@/lib/analytics";
 import { getAppTotalClicks, trackAppClick } from "@/lib/click-tracking";
 
-function appShareImage(demo?: string) {
-  const clean = demo?.trim() ?? "";
-  if (!clean || /\.mp4($|\?)/i.test(clean)) return site.ogImage;
-  return clean;
+function appShareImage(app: Pick<AppItem, "demo" | "galleryImages" | "icon">) {
+  const cleanDemo = app.demo?.trim() ?? "";
+  if (cleanDemo && !/\.mp4($|\?)/i.test(cleanDemo)) return cleanDemo;
+  const firstGallery = sanitizeGalleryImages(app.galleryImages)[0];
+  if (firstGallery) return firstGallery;
+  const cleanIcon = app.icon?.trim() ?? "";
+  if (cleanIcon && !/\.svg($|\?)/i.test(cleanIcon)) return cleanIcon;
+  return site.ogImage;
 }
 
 function appMetaDescription(app: AppItem): string {
@@ -123,7 +127,7 @@ export const Route = createFileRoute("/app/$slug")({
       twitterDescription: description,
       path: `/app/${params.slug}`,
       origin: originFrom(matches),
-      image: appShareImage(app.demo),
+      image: appShareImage(app),
       imageAlt: `${app.name} for Mac — Features & Pricing`,
     });
     const script = jsonLdScript(appGraph(originFrom(matches), app));
