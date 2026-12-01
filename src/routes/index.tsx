@@ -610,7 +610,6 @@ function Home() {
           sort={rawSearch.sort}
           categories={heroCategories}
           arranged
-          offer={offer}
           onQuery={(value) => updateSearch({ q: value })}
           onCategory={(value) => updateSearch({ cat: value })}
           onSort={(value) => updateSearch({ sort: value })}

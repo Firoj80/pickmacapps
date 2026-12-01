@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppCard } from "@/components/app-card";
-import { ClaimSpotCard, type ClaimSpotOffer } from "@/components/claim-spot-card";
 import { getPriorityTimestamp, isEditorChoice, isHotApp, isSeedApp, MAX_HOT_SLOTS, shelfApps, type AppItem } from "@/lib/catalog";
 import { shelfCategories } from "@/lib/shelf-categories";
 
@@ -9,9 +8,7 @@ const MAX_HOME_TIER_SLOTS = 6; // All 6 slots are Gold (article) tier
 
 export type HeroSort = "featured" | "hot" | "new" | "trending" | "free";
 
-type GridItem =
-  | { kind: "app"; app: AppItem; priority: boolean }
-  | { kind: "claim"; tier: "article" };
+type GridItem = { app: AppItem; priority: boolean };
 
 export function AppGrid({
   apps,
@@ -24,7 +21,6 @@ export function AppGrid({
   onSort,
   arranged = false,
   filters = "all",
-  offer,
   hasSidebar = false,
 }: {
   apps: AppItem[];
@@ -37,7 +33,6 @@ export function AppGrid({
   onSort?: (value: HeroSort) => void;
   arranged?: boolean;
   filters?: "all" | "search";
-  offer?: ClaimSpotOffer | null;
   hasSidebar?: boolean;
 }) {
   const [order, setOrder] = useState<"oldest" | "newest" | "name" | "free">("oldest");
@@ -103,21 +98,17 @@ export function AppGrid({
       .filter((a) => !isEditorChoice(a) && !a.isHot && isSeedApp(a))
       .sort(byOldest);
 
-    const goldFull = goldApps.length >= MAX_HOME_TIER_SLOTS;
-
     return [
       // Gold badge apps first (up to 6)
-      ...goldApps.map((app, i) => ({ kind: "app" as const, app, priority: i < 2 })),
+      ...goldApps.map((app, i) => ({ app, priority: i < 2 })),
       // Legacy Blue badge apps (existing DB records, no new slots offered)
-      ...blueApps.map((app) => ({ kind: "app" as const, app, priority: false })),
-      // Single Gold claim card when Gold slots < 6
-      ...(!goldFull ? [{ kind: "claim" as const, tier: "article" as const }] : []),
+      ...blueApps.map((app) => ({ app, priority: false })),
       // Hot apps
-      ...hotApps.map((app) => ({ kind: "app" as const, app, priority: false })),
+      ...hotApps.map((app) => ({ app, priority: false })),
       // Active non-seeded apps (user-submitted + admin-added)
-      ...activeApps.map((app) => ({ kind: "app" as const, app, priority: false })),
+      ...activeApps.map((app) => ({ app, priority: false })),
       // Starter seeded apps below active apps
-      ...seededApps.map((app) => ({ kind: "app" as const, app, priority: false })),
+      ...seededApps.map((app) => ({ app, priority: false })),
     ];
   }, [apps, isDefaultHomeFeed]);
 
@@ -135,10 +126,7 @@ export function AppGrid({
   const start = page * PAGE;
   const end = Math.min(start + PAGE, totalItems);
 
-  // Count actual app items (excluding claim cards) for display label
-  const appCount = isDefaultHomeFeed
-    ? displayItems.filter((item) => item.kind === "app").length
-    : visible.length;
+  const appCount = totalItems;
 
   let contentNodes: ReactNode = null;
   let countLabel = "";
@@ -153,37 +141,22 @@ export function AppGrid({
     countLabel = "Showing 0 apps";
   } else if (isDefaultHomeFeed) {
     const pageItems = displayItems.slice(start, end);
-    const pageAppCount = pageItems.filter((item) => item.kind === "app").length;
-    // Count apps shown so far (not claim cards)
-    const appsBeforePage = displayItems.slice(0, start).filter((i) => i.kind === "app").length;
-    const appsEndPage = appsBeforePage + pageAppCount;
     countLabel =
       appCount === 0
         ? "Showing 0 apps"
-        : `Showing ${appsBeforePage + 1}–${appsEndPage} of ${appCount} apps`;
+        : `Showing ${start + 1}–${end} of ${appCount} apps`;
 
     const gridColsClass = "grid grid-cols-1 gap-y-3 sm:gap-x-6 sm:gap-y-10 sm:grid-cols-2 xl:grid-cols-3";
 
     contentNodes = (
       <div className={gridColsClass}>
-        {pageItems.map((item) => {
-          if (item.kind === "claim") {
-            return (
-              <ClaimSpotCard
-                key={`claim-${item.tier}`}
-                tier={item.tier}
-                offer={offer}
-              />
-            );
-          }
-          return (
-            <AppCard
-              key={item.app.id}
-              app={item.app}
-              priority={item.priority}
-            />
-          );
-        })}
+        {pageItems.map((item) => (
+          <AppCard
+            key={item.app.id}
+            app={item.app}
+            priority={item.priority}
+          />
+        ))}
       </div>
     );
   } else {
@@ -202,9 +175,6 @@ export function AppGrid({
             priority={page === 0 && index < 2}
           />
         ))}
-        {(sort === "featured" || category === "pick") && visible.length < MAX_HOME_TIER_SLOTS && (
-          <ClaimSpotCard tier="article" offer={offer} />
-        )}
       </div>
     );
   }
