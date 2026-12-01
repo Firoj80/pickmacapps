@@ -3,7 +3,6 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppGrid } from "@/components/app-grid";
 import { GuideStrip } from "@/components/guide-strip";
 import { FreshDropsBanner } from "@/components/fresh-drops-banner";
-import { BlackFridayCountdown } from "@/components/black-friday-countdown";
 import { BadgeCheckIcon } from "@/components/icons";
 import { appPriorityWeight, featuredTierWeight, getHeroAppIcons, getPriorityTimestamp, isEditorChoice, isHotApp, isSeedApp, posts, shelfApps, type AppItem } from "@/lib/catalog";
 import { publishedApps } from "@/lib/app-seed";
@@ -493,19 +492,10 @@ function Home() {
               on the internet.
             </h1>
 
-            {/* Mobile: Black Friday Sale Countdown (below the site title, hot app icons hidden for now) */}
-            <div className="block sm:hidden mt-4">
-              <BlackFridayCountdown isMobile />
-            </div>
-
-            {/* Desktop: App Icons Row with Black Friday Sale Banner in the same row, centered across screen width */}
+            {/* Desktop: App Icons Row */}
             <div className="hidden sm:flex items-center mt-5 sm:mt-6 w-full relative z-30 overflow-visible min-h-[56px]">
               <div className="shrink-0 relative overflow-visible z-30">
                 <ChoiceIcons apps={getHeroAppIcons(list, 8)} />
-              </div>
-
-              <div className="sm:relative sm:ml-auto lg:absolute lg:left-1/2 lg:-translate-x-1/2 lg:ml-0 z-20 pointer-events-auto">
-                <BlackFridayCountdown />
               </div>
             </div>
 

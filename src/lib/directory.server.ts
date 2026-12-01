@@ -2154,7 +2154,6 @@ export async function submitListing(
     };
   }
   try {
-    const isBfcm = input.coupon?.trim().toUpperCase() === "BFCM50";
     const checkout = await createChoiceCheckout({
       submissionId: id,
       email,
@@ -2162,16 +2161,12 @@ export async function submitListing(
       returnUrl: `${origin}/dashboard/${submissionToken}?paid=1`,
       tier: tier === "article" ? "article" : "featured",
       currency: input.currency,
-      discountCode: isBfcm ? "BFCM50" : undefined,
       mlVisitorId: attribution?.mlVisitorId,
       mlSessionId: attribution?.mlSessionId,
     });
     if (checkout.paymentId) {
       const offer = await publicOffer();
-      let amountCents = tier === "article" ? offer.articlePriceCents : offer.featuredPriceCents;
-      if (isBfcm) {
-        amountCents = Math.round(amountCents * 0.5);
-      }
+      const amountCents = tier === "article" ? offer.articlePriceCents : offer.featuredPriceCents;
       const paymentCurrency = (input.currency && input.currency.trim().toUpperCase()) || "USD";
       await sql.query(
         `insert into payments (id, submission_id, provider_payment_id, amount_cents, currency, status)

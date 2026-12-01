@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { CheckIcon, SparklesIcon, SpinnerIcon } from "@/components/icons";
-import { BlackFridayCountdown, BFCM_COUPON_CODE } from "@/components/black-friday-countdown";
 import { MediaGalleryEditor } from "@/components/media-gallery-editor";
 import { verifyBadge } from "@/lib/badge";
 import { ARCHITECTURE_OPTIONS, MACOS_VERSION_OPTIONS, type AppArchitecture } from "@/lib/catalog";
@@ -19,7 +18,6 @@ export type SubmitSearch = {
   subscription_id?: string;
   status?: string;
   currency?: string;
-  coupon?: string;
 };
 
 export const Route = createFileRoute("/submit")({
@@ -33,7 +31,6 @@ export const Route = createFileRoute("/submit")({
     subscription_id: search.subscription_id ? String(search.subscription_id) : undefined,
     status: search.status ? String(search.status) : undefined,
     currency: typeof search.currency === "string" ? String(search.currency).slice(0, 10) : undefined,
-    coupon: typeof search.coupon === "string" ? String(search.coupon).trim().slice(0, 20) : undefined,
   }),
   loader: () => fetchOffer(),
   component: SubmitPage,
@@ -163,56 +160,14 @@ const inputFieldClass =
 function SubmitPage() {
   const offer = Route.useLoaderData();
   const search = Route.useSearch();
-  const { tier, payment_id, submitted, coupon: searchCoupon } = search;
-
-  // Coupon state — auto-apply BFCM50 by default as requested
-  const [couponInput, setCouponInput] = useState(() => (searchCoupon ? searchCoupon.toUpperCase() : BFCM_COUPON_CODE));
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(() => {
-    if (searchCoupon) {
-      const raw = searchCoupon.trim().toUpperCase();
-      return raw === BFCM_COUPON_CODE ? BFCM_COUPON_CODE : null;
-    }
-    // Auto-applied by default for Black Friday
-    return BFCM_COUPON_CODE;
-  });
-  const [couponError, setCouponError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (searchCoupon) {
-      const raw = searchCoupon.trim().toUpperCase();
-      if (raw === BFCM_COUPON_CODE) {
-        setAppliedCoupon(BFCM_COUPON_CODE);
-        setCouponInput(BFCM_COUPON_CODE);
-      }
-    }
-  }, [searchCoupon]);
-
-  const applyCoupon = (code: string) => {
-    const upper = code.trim().toUpperCase();
-    if (upper === "BFCM50") {
-      setAppliedCoupon("BFCM50");
-      setCouponError(null);
-    } else if (upper) {
-      setCouponError("Invalid coupon code.");
-    } else {
-      setAppliedCoupon(null);
-      setCouponError(null);
-    }
-  };
-
-  const isBfcm = appliedCoupon === "BFCM50";
-  const discountMultiplier = isBfcm ? 0.5 : 1.0;
+  const { tier, payment_id, submitted } = search;
 
   // Pricing calculations: Dynamic from Admin Offer
   // Hot Boost (tier === "featured")
-  const rawHotDollars = Math.round((offer.hotPriceCents ?? offer.featuredPriceCents ?? 9900) / 100);
-  const hotBaseDollars = Math.round(rawHotDollars * discountMultiplier);
-  const hotCompareDollars = isBfcm ? rawHotDollars : Math.round((offer.hotCompareCents ?? offer.featuredCompareCents ?? 19900) / 100);
+  const hotBaseDollars = Math.round((offer.hotPriceCents ?? offer.featuredPriceCents ?? 9900) / 100);
 
   // Gold Spotlight (tier === "article")
-  const rawGoldDollars = Math.round((offer.articlePriceCents ?? 12000) / 100);
-  const goldBaseDollars = Math.round(rawGoldDollars * discountMultiplier);
-  const goldCompareDollars = isBfcm ? rawGoldDollars : Math.round((offer.articleCompareCents ?? 24900) / 100);
+  const goldBaseDollars = Math.round((offer.articlePriceCents ?? 12000) / 100);
 
   // Slot calculations
   const hotSlots = offer.hotSlots ?? {
@@ -461,7 +416,6 @@ function SubmitPage() {
           plan: isPaid ? "choice" : "free",
           tier: selectedPlan === "free" ? "free" : selectedPlan === "featured" ? "featured" : "article",
           currency: "USD",
-          coupon: appliedCoupon ?? undefined,
           mlVisitorId: attr.ml_visitor_id,
           mlSessionId: attr.ml_session_id,
         },
@@ -575,14 +529,6 @@ function SubmitPage() {
               <p className="max-w-xl text-[15px] leading-relaxed text-muted">
                 Share your Mac app with thousands of macOS power users, designers, and developers. Every submission is manually reviewed.
               </p>
-            </div>
-
-            {/* Black Friday Sale Banner with live countdown & auto-applied discount */}
-            <div className="mb-8">
-              <BlackFridayCountdown
-                isSubmitPage
-                onApplyCoupon={() => applyCoupon(BFCM_COUPON_CODE)}
-              />
             </div>
 
             {/* 2-Column Split: Submit Form on Left, User Reviews on Right */}
@@ -946,11 +892,6 @@ function SubmitPage() {
                           <span className="font-display text-[22px] font-bold text-amber-500 md:text-[24px]">
                             ${goldBaseDollars}
                           </span>
-                          {isBfcm && (
-                            <span className="text-xs text-muted line-through font-medium">
-                              ${goldCompareDollars}
-                            </span>
-                          )}
                         </div>
                         <p className="text-sm text-muted leading-relaxed">
                           Hero spot on the homepage, premium featured badge and approval within 24 hours — more visibility for a full week.
@@ -972,11 +913,6 @@ function SubmitPage() {
                                 <span className="text-[15px] text-muted">
                                   / 7 days
                                 </span>
-                                {isBfcm && (
-                                  <span className="text-sm text-muted line-through font-medium ml-2">
-                                    ${goldCompareDollars}
-                                  </span>
-                                )}
                               </div>
                               <p className="mt-1.5 text-[13px] text-muted">
                                 One-time payment. No subscription, no hidden fees.
@@ -1095,11 +1031,6 @@ function SubmitPage() {
                           <span className="font-display text-[22px] font-bold text-orange-500 md:text-[24px]">
                             ${hotBaseDollars}
                           </span>
-                          {isBfcm && (
-                            <span className="text-xs text-muted line-through font-medium">
-                              ${hotCompareDollars}
-                            </span>
-                          )}
                         </div>
                         <p className="text-sm text-muted leading-relaxed">
                           Positioned at the top of all free listing apps, right after Golden badge apps, hero section icon and Fire badge.
@@ -1121,11 +1052,6 @@ function SubmitPage() {
                                 <span className="text-[15px] text-muted">
                                   / 7 days
                                 </span>
-                                {isBfcm && (
-                                  <span className="text-sm text-muted line-through font-medium ml-2">
-                                    ${hotCompareDollars}
-                                  </span>
-                                )}
                               </div>
                               <p className="mt-1.5 text-[13px] text-muted">
                                 One-time payment. No subscription, no hidden fees.
@@ -1187,42 +1113,6 @@ function SubmitPage() {
                       )}
                     </div>
 
-                  {/* Coupon Code Section */}
-                    {isPaid && (
-                      <div className="pt-2">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label htmlFor="coupon" className="text-xs font-medium text-ink">
-                            Discount coupon code
-                          </label>
-                          {isBfcm && (
-                            <span className="text-[11px] font-semibold text-emerald-400">
-                              ✓ BFCM50 applied (50% off)
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex gap-2 max-w-sm">
-                          <input
-                            id="coupon"
-                            type="text"
-                            placeholder="e.g. BFCM50"
-                            value={couponInput}
-                            onChange={(e) => {
-                              setCouponInput(e.target.value.toUpperCase());
-                              setCouponError(null);
-                            }}
-                            className="w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs font-mono font-bold text-ink uppercase placeholder:normal-case placeholder:font-normal focus:border-accent focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => applyCoupon(couponInput)}
-                            className="shrink-0 rounded-xl border border-line bg-surface-2 px-3.5 py-2 text-xs font-semibold text-ink hover:bg-surface transition cursor-pointer"
-                          >
-                            Apply
-                          </button>
-                        </div>
-                        {couponError && <p className="mt-1 text-xs text-rose-400">{couponError}</p>}
-                      </div>
-                    )}
                   </div>
 
                   {/* SECTION 3: Reciprocal Badge Block (Visible only when Free plan selected) */}

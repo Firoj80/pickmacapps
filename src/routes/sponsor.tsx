@@ -3,7 +3,6 @@ import { fetchOffer } from "@/lib/directory.fn";
 import { crumbGraph, jsonLdScript } from "@/lib/jsonld";
 import { buildMetadata, markdownAlternate, originFrom } from "@/lib/seo";
 import { pageCopy } from "@/lib/site";
-import { BlackFridayCountdown } from "@/components/black-friday-countdown";
 
 export const Route = createFileRoute("/sponsor")({
   loader: () => fetchOffer(),
@@ -53,10 +52,8 @@ function BadgeCheckIcon({ className = "h-4 w-4" }: { className?: string }) {
 function SponsorPage() {
   const offer = Route.useLoaderData();
 
-  const rawDollars = Math.round((offer.articlePriceCents ?? 12000) / 100);
-  const saleDollars = Math.round(rawDollars * 0.5);
-  const salePrice = `$${saleDollars}`;
-  const originalPrice = `$${rawDollars}`;
+  const regularDollars = Math.round((offer.articlePriceCents ?? 12000) / 100);
+  const priceLabel = `$${regularDollars}`;
 
   return (
     <div className="mx-auto w-full max-w-[880px] px-6 md:px-10">
@@ -82,11 +79,6 @@ function SponsorPage() {
           </p>
         </div>
 
-        {/* Black Friday Sale Banner with Live Countdown & Auto-Applied 50% Discount */}
-        <div className="mt-8">
-          <BlackFridayCountdown isSponsorPage salePrice={salePrice} originalPrice={originalPrice} />
-        </div>
-
         {/* Main Placement Card matching macapp.supply */}
         <section className="mt-8 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6 md:p-8">
           <div className="flex flex-col gap-8 md:flex-row md:items-stretch md:justify-between">
@@ -97,9 +89,8 @@ function SponsorPage() {
 
               <div className="mt-4 flex items-baseline gap-2">
                 <span className="font-display text-[48px] font-bold leading-none tracking-tight text-ink md:text-[60px]">
-                  {salePrice}
+                  {priceLabel}
                 </span>
-                <span className="text-[18px] text-muted line-through font-medium">{originalPrice}</span>
                 <span className="text-[16px] text-muted">/ 7 days</span>
               </div>
 
@@ -142,21 +133,16 @@ function SponsorPage() {
             <div className="flex flex-col justify-center md:w-[280px]">
               <Link
                 to="/submit"
-                search={{ tier: "article", coupon: "BFCM50" }}
+                search={{ tier: "article" }}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-6 py-3.5 text-[15px] font-semibold text-stone-950 transition hover:bg-amber-400 shadow-sm cursor-pointer"
               >
-                Pay now — {salePrice}
+                Pay now — {priceLabel}
                 <span aria-hidden="true">↗</span>
               </Link>
               <p className="mt-3 text-center text-[12px] leading-relaxed text-muted">
                 Secure checkout via Dodo Payments — USD, international cards & Apple Pay.
               </p>
             </div>
-          </div>
-
-          <div className="mt-8 rounded-xl border border-line bg-surface/70 px-4 py-3 text-[13px] leading-relaxed text-ink">
-            <span className="font-semibold text-amber-500">Black Friday 50% OFF applied.</span> {salePrice} is our special rate with code{" "}
-            <strong className="font-mono text-amber-400">BFCM50</strong> (regular {originalPrice}). As directory traffic keeps climbing, the price goes up — lock in the current rate today and it applies to your full 7-day placement.
           </div>
         </section>
 
@@ -228,7 +214,7 @@ function SponsorPage() {
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-canvas">
                 1
               </span>
-              <span>Pay the {salePrice} sponsorship through secure checkout or submit your app directly.</span>
+              <span>Pay the {priceLabel} sponsorship through secure checkout or submit your app directly.</span>
             </li>
             <li className="flex gap-3.5">
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-[12px] font-semibold text-canvas">
@@ -236,7 +222,7 @@ function SponsorPage() {
               </span>
               <span>
                 Send us your app details — or{" "}
-                <Link className="text-ink underline underline-offset-4" to="/submit" search={{ tier: "article", coupon: "BFCM50" }}>
+                <Link className="text-ink underline underline-offset-4" to="/submit" search={{ tier: "article" }}>
                   submit the app
                 </Link>{" "}
                 with the same email address you paid with.
@@ -265,7 +251,7 @@ function SponsorPage() {
 
           <div className="mt-6 divide-y divide-line border-y border-line">
             <div className="py-5">
-              <h3 className="text-[15px] font-semibold text-ink">What exactly do I get for {salePrice}?</h3>
+              <h3 className="text-[15px] font-semibold text-ink">What exactly do I get for {priceLabel}?</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
                 A 7-day featured placement: the premium Gold badge, #1 priority hero spot on the homepage, top-of-list placement, a dedicated in-depth Medium review article, and social mentions on X. One-time payment, no subscription.
               </p>
@@ -282,7 +268,7 @@ function SponsorPage() {
               <h3 className="text-[15px] font-semibold text-ink">Do I need to submit the app first?</h3>
               <p className="mt-1.5 text-[14px] leading-relaxed text-muted">
                 Either order works. You can{" "}
-                <Link className="text-ink underline underline-offset-4" to="/submit" search={{ tier: "article", coupon: "BFCM50" }}>
+                <Link className="text-ink underline underline-offset-4" to="/submit" search={{ tier: "article" }}>
                   submit your app
                 </Link>{" "}
                 and complete checkout directly, or pay now and send details — we'll match them by email.
@@ -304,14 +290,14 @@ function SponsorPage() {
             Ready to get featured?
           </h2>
           <p className="mx-auto mt-2 max-w-[520px] text-[14px] leading-relaxed text-muted">
-            7 days in the hero spot, premium badge and 2-hour approval — for {salePrice} while the Black Friday rate lasts.
+            7 days in the hero spot, premium badge and 2-hour approval — one-time {priceLabel}.
           </p>
           <Link
             to="/submit"
-            search={{ tier: "article", coupon: "BFCM50" }}
+            search={{ tier: "article" }}
             className="mt-6 inline-flex items-center justify-center gap-1.5 rounded-full bg-[#0071e3] px-6 py-3 text-sm font-semibold text-white transition hover:opacity-90 shadow-sm cursor-pointer"
           >
-            Pay now — {salePrice} for 7 days
+            Pay now — {priceLabel} for 7 days
             <span aria-hidden="true">↗</span>
           </Link>
           <p className="mt-3 text-[11px] text-muted">
