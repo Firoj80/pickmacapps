@@ -3130,6 +3130,7 @@ export async function startDashboardUpgradeCheckout(
     appName = app.name;
     email = (app.submitter_email || "hello@pickmacapps.store").trim();
     submissionId = randomUUID();
+    const upgradeSubmissionToken = randomUUID();
 
     await sql.query(
       `insert into submissions (
@@ -3156,7 +3157,7 @@ export async function startDashboardUpgradeCheckout(
         JSON.stringify(sanitizeGalleryImages(asJson(app.gallery_images ?? [], []))),
         normalizeYouTubeUrl(app.youtube_url),
         app.id,
-        cleanToken,
+        upgradeSubmissionToken,
       ],
     );
   } else {
