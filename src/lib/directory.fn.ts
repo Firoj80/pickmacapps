@@ -47,8 +47,41 @@ export const fetchAppMetadataFn = createServerFn({ method: "POST" })
             id: existing.id,
             name: existing.name,
             slug: existing.slug,
+            icon: existing.icon,
+            tagline: existing.tagline,
+            categoryName: existing.category_name,
             isPaid: existing.editor_choice,
             tier: existing.featured_tier,
+            isHot: existing.is_hot,
+          }
+        : null,
+    };
+  });
+
+export const checkExistingAppFn = createServerFn({ method: "POST" })
+  .validator((input: unknown) => {
+    const data = typeof input === "object" && input ? (input as Record<string, unknown>) : {};
+    return {
+      url: typeof data.url === "string" ? data.url.trim().slice(0, 300) : "",
+      name: typeof data.name === "string" ? data.name.trim().slice(0, 120) : "",
+    };
+  })
+  .handler(async ({ data }) => {
+    if (!data.url && !data.name) return { alreadyListed: null };
+    const { findExistingPublishedApp } = await import("./directory.server");
+    const existing = await findExistingPublishedApp(data.url, data.name);
+    return {
+      alreadyListed: existing
+        ? {
+            id: existing.id,
+            name: existing.name,
+            slug: existing.slug,
+            icon: existing.icon,
+            tagline: existing.tagline,
+            categoryName: existing.category_name,
+            isPaid: existing.editor_choice,
+            tier: existing.featured_tier,
+            isHot: existing.is_hot,
           }
         : null,
     };

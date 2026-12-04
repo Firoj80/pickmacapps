@@ -4,7 +4,7 @@ import { MediaGalleryEditor } from "@/components/media-gallery-editor";
 import { verifyBadge } from "@/lib/badge";
 import { ARCHITECTURE_OPTIONS, MACOS_VERSION_OPTIONS, type AppArchitecture } from "@/lib/catalog";
 import { shelfCategories } from "@/lib/shelf-categories";
-import { fetchAppMetadataFn, fetchOffer, submitListingFn } from "@/lib/directory.fn";
+import { checkExistingAppFn, fetchAppMetadataFn, fetchOffer, submitListingFn } from "@/lib/directory.fn";
 import { trackGoal, identifyUser, getAttribution, appendAttributionToUrl } from "@/lib/analytics";
 import { crumbGraph, jsonLdScript } from "@/lib/jsonld";
 import { buildMetadata, markdownAlternate, originFrom } from "@/lib/seo";
@@ -225,9 +225,14 @@ function SubmitPage() {
     id: string;
     name: string;
     slug: string;
+    icon?: string;
+    tagline?: string;
+    categoryName?: string;
     isPaid?: boolean;
     tier?: string | null;
+    isHot?: boolean;
   } | null>(null);
+  const [dashboardLinkInput, setDashboardLinkInput] = useState("");
 
   // Badge state for Free tier
   const [copied, setCopied] = useState(false);
@@ -272,6 +277,18 @@ function SubmitPage() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
+    }
+  }
+
+  async function checkDuplicateApp(checkUrl: string, checkName?: string) {
+    if (!checkUrl.trim() && !(checkName && checkName.trim())) return;
+    try {
+      const res = await checkExistingAppFn({ data: { url: checkUrl.trim(), name: (checkName ?? "").trim() } });
+      if (res.alreadyListed) {
+        setAlreadyListed(res.alreadyListed);
+      }
+    } catch {
+      // ignore background duplicate check errors
     }
   }
 
@@ -443,7 +460,12 @@ function SubmitPage() {
         }
         setSent(true);
       } else {
-        setSubmissionError(result.message);
+        if ("alreadyListed" in result && result.alreadyListed) {
+          setAlreadyListed(result.alreadyListed);
+          setSubmissionError(null);
+        } else {
+          setSubmissionError(result.message);
+        }
       }
     } catch {
       setSubmissionError("The submission could not be processed. Please check your network and try again.");
@@ -464,7 +486,147 @@ function SubmitPage() {
           <span>Back to apps</span>
         </Link>
 
-        {sent ? (
+        {alreadyListed ? (
+          /* Beautiful Already Listed View */
+          <div className="mx-auto max-w-xl py-8 animate-fade-in">
+            <div className="rounded-3xl border border-line bg-surface p-7 sm:p-9 shadow-sm text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-600 ring-1 ring-amber-500/30">
+                <CheckIcon className="h-7 w-7" />
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-800">
+                Already Listed on PickMacApps
+              </span>
+
+              <h1 className="mt-4 font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+                {alreadyListed.name} is already in our directory
+              </h1>
+              <p className="mt-2 text-sm text-muted leading-relaxed">
+                This app is already listed on PickMacApps. To avoid duplicate listings, edits and upgrades are managed directly from your App Dashboard.
+              </p>
+
+              {/* Listed App Preview Card */}
+              <div className="mt-6 flex items-center gap-3.5 rounded-2xl border border-line bg-canvas p-4 text-left">
+                <img
+                  src={alreadyListed.icon || "/site-favicon.svg"}
+                  alt={alreadyListed.name}
+                  className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-line"
+                  onError={(e) => {
+                    e.currentTarget.src = "/site-favicon.svg";
+                  }}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-ink truncate">{alreadyListed.name}</span>
+                    {alreadyListed.isPaid && alreadyListed.tier === "article" ? (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        🌟 Gold Spotlight
+                      </span>
+                    ) : alreadyListed.isHot ? (
+                      <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                        🔥 Hot Boost
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold text-muted">
+                        Standard Listing
+                      </span>
+                    )}
+                  </div>
+                  {alreadyListed.tagline && (
+                    <p className="mt-0.5 text-xs text-muted line-clamp-1">{alreadyListed.tagline}</p>
+                  )}
+                  {alreadyListed.categoryName && (
+                    <p className="mt-0.5 text-[11px] font-medium text-ink/70">{alreadyListed.categoryName}</p>
+                  )}
+                </div>
+                <Link
+                  to="/app/$slug"
+                  params={{ slug: alreadyListed.slug }}
+                  className="shrink-0 rounded-xl border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-2 transition"
+                >
+                  View ↗
+                </Link>
+              </div>
+
+              {/* Dashboard & X Contact Instructions */}
+              <div className="mt-6 rounded-2xl border border-line bg-surface-2/50 p-5 text-left space-y-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-ink">
+                  Want to edit details or upgrade to Gold / 🔥 Hot?
+                </h2>
+                <p className="text-xs text-body leading-relaxed">
+                  Paste your private <strong className="text-ink">App Dashboard link</strong> (from your submission confirmation email) to edit screenshots, YouTube video, compatibility, or upgrade your listing:
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const raw = dashboardLinkInput.trim();
+                    if (!raw) return;
+                    const tokenMatch = raw.match(/\/dashboard\/([a-zA-Z0-9-]+)/);
+                    const token = tokenMatch ? tokenMatch[1] : raw.replace(/^\/+/, "");
+                    if (token) {
+                      window.location.href = `/dashboard/${token}`;
+                    }
+                  }}
+                  className="flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    value={dashboardLinkInput}
+                    onChange={(e) => setDashboardLinkInput(e.target.value)}
+                    placeholder="Paste dashboard URL or token..."
+                    className="flex-1 rounded-xl border border-line bg-canvas px-3 py-2 text-xs text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!dashboardLinkInput.trim()}
+                    className="shrink-0 rounded-xl bg-ink px-4 py-2 text-xs font-semibold text-canvas hover:opacity-90 disabled:opacity-50 transition cursor-pointer"
+                  >
+                    Open Dashboard ↗
+                  </button>
+                </form>
+
+                <div className="pt-2 border-t border-line/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <span className="text-xs text-muted">
+                    Don&apos;t have your dashboard link?
+                  </span>
+                  <a
+                    href="https://x.com/hiii_firoj"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2 text-xs font-bold text-ink hover:border-ink/40 transition"
+                  >
+                    <span>Contact @hiii_firoj on X</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/app/$slug"
+                  params={{ slug: alreadyListed.slug }}
+                  className="rounded-full bg-ink px-5 py-2.5 text-xs font-semibold text-canvas hover:opacity-90 transition"
+                >
+                  View Live Listing ↗
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlreadyListed(null);
+                    setDashboardLinkInput("");
+                    setWebsite("");
+                    setName("");
+                    setFetchStatus("idle");
+                    setFetchMessage("");
+                  }}
+                  className="rounded-full border border-line bg-surface px-5 py-2.5 text-xs font-semibold text-ink hover:bg-surface-2 transition cursor-pointer"
+                >
+                  Submit a different app
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : sent ? (
           /* Submission Confirmation View matching macapp.supply */
           <div className="mx-auto max-w-xl flex flex-col items-center justify-center py-10 text-center animate-fade-in">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
@@ -476,16 +638,8 @@ function SubmitPage() {
             </h1>
 
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
-              {alreadyListed ? (
-                <>
-                  Update received for <strong className="text-ink">{name || alreadyListed.name}</strong>. We’ll review your changes and apply them to your live listing (<a href={`/app/${alreadyListed.slug}`} target="_blank" rel="noreferrer" className="underline font-medium hover:text-ink">/app/{alreadyListed.slug}</a>).
-                </>
-              ) : (
-                <>
-                  Your app is in our review queue. We’ll email you at{" "}
-                  <span className="text-ink font-semibold">{email}</span> once it’s approved and live.
-                </>
-              )}
+              Your app is in our review queue. We’ll email you at{" "}
+              <span className="text-ink font-semibold">{email}</span> once it’s approved and live.
             </p>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -554,6 +708,7 @@ function SubmitPage() {
                           required
                           value={website}
                           onChange={(e) => setWebsite(e.target.value)}
+                          onBlur={() => void checkDuplicateApp(website, name)}
                           placeholder="https://yourmacapp.com"
                           className={inputFieldClass}
                         />
@@ -598,6 +753,7 @@ function SubmitPage() {
                         required
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                        onBlur={() => void checkDuplicateApp(website, name)}
                         placeholder="e.g. Raycast"
                         className={inputFieldClass}
                       />

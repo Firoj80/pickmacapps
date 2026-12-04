@@ -1999,10 +1999,13 @@ export async function findExistingPublishedApp(website: string, name?: string) {
     name: string;
     slug: string;
     website: string;
+    icon: string;
+    tagline: string;
+    category_name: string;
     editor_choice: boolean;
     featured_tier: string | null;
     is_hot: boolean;
-  }>("select id, name, slug, website, editor_choice, featured_tier, is_hot from apps where status in ('published', 'unpublished')");
+  }>("select id, name, slug, website, icon, tagline, category_name, editor_choice, featured_tier, is_hot from apps where status in ('published', 'unpublished')");
 
   if (domain) {
     const match = rows.find((r) => normalizeWebsiteDomain(r.website) === domain);
@@ -2078,11 +2081,28 @@ export async function submitListing(
       }
     }
   }
+  const existingApp = await findExistingPublishedApp(website, name);
+  if (existingApp) {
+    return {
+      ok: false as const,
+      message: `${existingApp.name} is already listed on PickMacApps. Please use your App Dashboard to edit or upgrade your listing.`,
+      alreadyListed: {
+        id: existingApp.id,
+        name: existingApp.name,
+        slug: existingApp.slug,
+        icon: existingApp.icon,
+        tagline: existingApp.tagline,
+        categoryName: existingApp.category_name,
+        isPaid: existingApp.editor_choice,
+        tier: existingApp.featured_tier,
+        isHot: existingApp.is_hot,
+      },
+    };
+  }
   if (plan === "free") {
     const badge = await checkBadgeOnPage(website);
     if (!badge.ok) return { ok: false as const, message: badge.message };
   }
-  const existingApp = await findExistingPublishedApp(website, name);
   const sql = await directorySql();
   const id = randomUUID();
   const submissionToken = randomUUID();
@@ -2116,7 +2136,7 @@ export async function submitListing(
       archFlags.intelSupported,
       galleryImages,
       youtubeUrl,
-      existingApp ? existingApp.id : null,
+      null,
       submissionToken,
     ],
   );
@@ -2134,8 +2154,8 @@ export async function submitListing(
     category: category.name,
     badgeOk: plan === "free",
     status: initialStatus,
-    existingSlug: existingApp?.slug,
-    isUpdate: Boolean(existingApp),
+    existingSlug: undefined,
+    isUpdate: false,
     dashboardToken: submissionToken,
     hotSlots: currentOffer.hotSlots,
   };
@@ -2145,11 +2165,9 @@ export async function submitListing(
     });
     return {
       ok: true as const,
-      message: existingApp
-        ? `Update submitted for ${existingApp.name}! We'll review your update and apply it to your live listing.`
-        : "Submitted. It stays pending until an admin approves it.",
-      existingSlug: existingApp?.slug,
-      isUpdate: Boolean(existingApp),
+      message: "Submitted. It stays pending until an admin approves it.",
+      existingSlug: undefined,
+      isUpdate: false,
       dashboardToken: submissionToken,
     };
   }
