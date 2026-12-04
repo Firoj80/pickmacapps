@@ -5,14 +5,20 @@ import { Missing } from "@/components/missing";
 import { ARCHITECTURE_OPTIONS, getAppArchitecture, MACOS_VERSION_OPTIONS, pricingLabel, type AppArchitecture, type Pricing, type AppItem } from "@/lib/catalog";
 import { MediaGalleryEditor } from "@/components/media-gallery-editor";
 import { shelfCategories } from "@/lib/shelf-categories";
-import { fetchDashboardAppFn } from "@/lib/directory.fn";
+import { fetchDashboardAppFn, fetchOffer } from "@/lib/directory.fn";
 import { buildMetadata, originFrom } from "@/lib/seo";
 
 export const Route = createFileRoute("/dashboard/$token")({
+  validateSearch: (search: Record<string, unknown>): { paid?: string } => ({
+    paid: search.paid ? String(search.paid) : undefined,
+  }),
   loader: async ({ params }) => {
-    const app = await fetchDashboardAppFn({ data: { token: params.token } });
+    const [app, offer] = await Promise.all([
+      fetchDashboardAppFn({ data: { token: params.token } }),
+      fetchOffer(),
+    ]);
     if (!app) throw notFound();
-    return { app, token: params.token };
+    return { app, offer, token: params.token };
   },
   component: SubmitterDashboardPage,
   notFoundComponent: () => (
@@ -35,7 +41,40 @@ export const Route = createFileRoute("/dashboard/$token")({
 });
 
 function SubmitterDashboardPage() {
-  const { app, token } = Route.useLoaderData();
+  const { app, offer, token } = Route.useLoaderData();
+  const { paid } = Route.useSearch();
+
+  const [showUpgradePicker, setShowUpgradePicker] = useState(false);
+  const [selectedUpgradeTier, setSelectedUpgradeTier] = useState<"article" | "featured">("article");
+  const [upgrading, setUpgrading] = useState(false);
+  const [upgradeError, setUpgradeError] = useState("");
+
+  const goldDollars = Math.round((offer?.articlePriceCents ?? 12000) / 100);
+  const hotDollars = Math.round((offer?.hotPriceCents ?? offer?.featuredPriceCents ?? 9900) / 100);
+  const articleSlots = offer?.articleSlots ?? { total: 6, active: 0, remaining: 6, isFull: false, nextDate: "7 days" };
+  const hotSlots = offer?.hotSlots ?? { total: 6, active: 0, remaining: 6, isFull: false, nextDate: "7 days" };
+
+  const handleUpgradeCheckout = async () => {
+    setUpgrading(true);
+    setUpgradeError("");
+    try {
+      const res = await fetch(`/api/dashboard/${token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "upgrade", tier: selectedUpgradeTier }),
+      });
+      const data = (await res.json()) as { ok?: boolean; checkoutUrl?: string; error?: string };
+      if (data.ok && data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      setUpgradeError(data.error || "Could not start upgrade checkout.");
+    } catch {
+      setUpgradeError("Network error occurred while starting checkout.");
+    } finally {
+      setUpgrading(false);
+    }
+  };
 
   const [tagline, setTagline] = useState(app.tagline);
   const [description, setDescription] = useState(app.description);
@@ -96,6 +135,23 @@ function SubmitterDashboardPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      {/* Payment Success Banner */}
+      {paid === "1" && (
+        <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50/90 p-4 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/20 text-sm">🎉</span>
+            <div>
+              <h3 className="text-xs font-bold text-amber-900">
+                Payment Received — Upgrade Processing!
+              </h3>
+              <p className="text-[11px] text-amber-800/90">
+                Thank you! Once Dodo confirms your payment, {app.name} is automatically promoted to your selected placement (or queued for the next open cycle).
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Status Alert Banner */}
       {isPending ? (
         <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50/80 p-5 shadow-xs dark:border-amber-700/50 dark:bg-amber-950/30">
@@ -114,7 +170,7 @@ function SubmitterDashboardPage() {
                 Your app has been submitted to PickMacApps! Our team is currently reviewing your submission. You can bookmark this page to check your status anytime or make edits before approval.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-amber-800 font-mono">
-                <span>Plan: <strong>{app.editorChoice ? `Sponsor (${app.featuredTier === "article" ? "Gold Tier" : "Blue Tier"})` : "Free Community"}</strong></span>
+                <span>Plan: <strong>{app.editorChoice ? `Sponsor (${app.featuredTier === "article" ? "Gold Spotlight" : "🔥 Hot Boost"})` : "Free Community"}</strong></span>
                 {app.badgeStatus === "ok" ? <span>· Badge: <strong className="text-emerald-700">✓ Verified</strong></span> : null}
               </div>
             </div>
@@ -277,27 +333,102 @@ function SubmitterDashboardPage() {
         )}
       </div>
 
-      {/* Upgrade Callout if Free */}
+      {/* Upgrade Callout (Gold Spotlight & Hot Boost only — no Blue) */}
       {!app.editorChoice ? (
-        <div className="mt-6 rounded-2xl border-2 border-dashed border-sky-400/40 bg-sky-50/40 p-5 dark:bg-sky-950/20">
+        <div className="mt-6 rounded-2xl border-2 border-dashed border-amber-400/50 bg-amber-50/40 p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <span className="inline-block rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-bold text-sky-700 dark:text-sky-300">
+              <span className="inline-block rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                 ⭐ Upgrade Listing
               </span>
-              <h3 className="mt-1.5 text-base font-bold text-ink">Boost {app.name} with Top Placement</h3>
+              <h3 className="mt-1.5 text-base font-bold text-ink">
+                Boost {app.name} with Gold Spotlight or 🔥 Hot Boost
+              </h3>
               <p className="mt-0.5 text-xs text-body leading-relaxed max-w-xl">
-                Get placed at the very top of the directory with a Blue or Gold Verified badge, dofollow backlink, and 10x more visibility.
+                Get placed at the top of the directory with a Gold Verified badge + Medium article, or a 🔥 Hot Boost placement. All your existing app details are included automatically.
               </p>
             </div>
-            <Link
-              to="/submit"
-              search={{ tier: "featured" }}
-              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-sky-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-sky-700 transition"
+            <button
+              type="button"
+              onClick={() => setShowUpgradePicker((v) => !v)}
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-ink px-4 py-2.5 text-xs font-bold text-canvas shadow-xs hover:opacity-90 transition cursor-pointer"
             >
-              Upgrade to Blue / Gold ↗
-            </Link>
+              {showUpgradePicker ? "Hide Upgrade Options" : "Upgrade to Gold / Hot ↗"}
+            </button>
           </div>
+
+          {showUpgradePicker && (
+            <div className="mt-5 border-t border-amber-300/40 pt-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span>
+                  Upgrading <strong className="text-ink">{app.name}</strong> ({app.website}) — all app details auto-included
+                </span>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {/* Gold Spotlight Option */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedUpgradeTier("article")}
+                  className={`text-left rounded-2xl border p-4 transition cursor-pointer ${
+                    selectedUpgradeTier === "article"
+                      ? "border-amber-500 bg-white ring-2 ring-amber-400/40 shadow-xs"
+                      : "border-line bg-surface hover:border-amber-400/60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-amber-700">🌟 Gold Spotlight</span>
+                    <span className="text-base font-extrabold text-ink">${goldDollars} <span className="text-[11px] font-normal text-muted">/ 7d</span></span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-muted leading-relaxed">
+                    #1 Hero placement, Gold verified badge, dedicated Medium review article & dofollow backlink.
+                  </p>
+                  <p className="mt-2 text-[11px] font-semibold text-emerald-700">
+                    {articleSlots.isFull ? `Next cycle: ${articleSlots.nextDate}` : `${articleSlots.remaining} of 6 spots open`}
+                  </p>
+                </button>
+
+                {/* Hot Boost Option */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedUpgradeTier("featured")}
+                  className={`text-left rounded-2xl border p-4 transition cursor-pointer ${
+                    selectedUpgradeTier === "featured"
+                      ? "border-orange-500 bg-white ring-2 ring-orange-400/40 shadow-xs"
+                      : "border-line bg-surface hover:border-orange-400/60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-orange-600">🔥 Hot Boost</span>
+                    <span className="text-base font-extrabold text-ink">${hotDollars} <span className="text-[11px] font-normal text-muted">/ 7d</span></span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-muted leading-relaxed">
+                    Top of free shelf right after Gold apps, Hero icon carousel & 🔥 Hot badge for 7 days.
+                  </p>
+                  <p className="mt-2 text-[11px] font-semibold text-emerald-700">
+                    {hotSlots.isFull ? `Next cycle: ${hotSlots.nextDate}` : `${hotSlots.remaining} of 6 spots open`}
+                  </p>
+                </button>
+              </div>
+
+              {upgradeError && (
+                <p className="text-xs font-medium text-rose-600">{upgradeError}</p>
+              )}
+
+              <div className="flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={upgrading}
+                  onClick={() => void handleUpgradeCheckout()}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-bold text-stone-950 shadow-xs hover:bg-amber-400 disabled:opacity-50 transition cursor-pointer"
+                >
+                  {upgrading
+                    ? "Redirecting to Payment..."
+                    : `Continue to Payment — $${selectedUpgradeTier === "article" ? goldDollars : hotDollars} ↗`}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : null}
 

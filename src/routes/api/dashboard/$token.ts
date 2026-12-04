@@ -10,6 +10,8 @@ export const Route = createFileRoute("/api/dashboard/$token")({
           if (!token) return Response.json({ ok: false, error: "Token required" }, { status: 400 });
 
           const body = (await request.json()) as {
+            action?: "update" | "upgrade";
+            tier?: "article" | "featured";
             tagline?: string;
             description?: string;
             demo?: string;
@@ -21,6 +23,17 @@ export const Route = createFileRoute("/api/dashboard/$token")({
             galleryImages?: string[];
             youtubeUrl?: string;
           };
+
+          if (body?.action === "upgrade") {
+            const tier = body.tier === "article" ? "article" : "featured";
+            const origin = new URL(request.url).origin;
+            const { startDashboardUpgradeCheckout } = await import("@/lib/directory.server");
+            const result = await startDashboardUpgradeCheckout(token, tier, origin);
+            if (!result.ok) {
+              return Response.json({ ok: false, error: result.error }, { status: 400 });
+            }
+            return Response.json({ ok: true, checkoutUrl: result.checkoutUrl });
+          }
 
           const { updateAppByToken } = await import("@/lib/directory.server");
           const ok = await updateAppByToken(token, body);

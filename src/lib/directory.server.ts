@@ -2211,6 +2211,20 @@ export async function markPaymentPaid(input: { eventId: string; submissionId: st
     );
   }
   await sql.query("insert into webhook_events (id) values ($1)", [input.eventId]);
+
+  // If this paid submission is an upgrade for an already-published app, auto-promote immediately
+  const subAppCheck = await sql.query<{ app_id: string | null; status: string }>(
+    "select app_id, status from submissions where id = $1 limit 1",
+    [input.submissionId],
+  );
+  if (subAppCheck[0]?.app_id && subAppCheck[0].status === "paid") {
+    try {
+      await approveSubmission(input.submissionId, { approvedBy: "Auto-Upgrade (Dodo)" });
+    } catch (err) {
+      console.error("[upgrade] auto-promote after payment failed:", err);
+    }
+  }
+
   const paidSubmission = await getSubmissionById(input.submissionId);
   if (paidSubmission) {
     const currentOffer = await publicOffer();
@@ -3046,6 +3060,139 @@ export async function updateAppByToken(
   invalidatePublishedDirectoryCache();
   await audit(sql, "dashboard_edit", current.id, `Submitter edited listing via dashboard`);
   return true;
+}
+
+export async function startDashboardUpgradeCheckout(
+  token: string,
+  tier: "article" | "featured",
+  origin: string,
+): Promise<{ ok: true; checkoutUrl: string } | { ok: false; error: string }> {
+  if (!token || typeof token !== "string") {
+    return { ok: false, error: "Invalid dashboard token." };
+  }
+  const sql = await directorySql();
+  const cleanToken = token.trim();
+  const cleanTier = tier === "article" ? "article" : "featured";
+
+  // Check slot availability (current + 1-week queue)
+  if (cleanTier === "featured") {
+    const activeHotSlots = await countActiveHotApps();
+    const queuedHot = await countQueuedPaidSubmissions("featured");
+    if (activeHotSlots + queuedHot >= MAX_HOT_SLOTS * 2) {
+      return {
+        ok: false,
+        error: "All Hot Boost spots are currently booked for this and the upcoming cycle.",
+      };
+    }
+  } else {
+    const activeTierSlots = await countActiveTierApps("article");
+    const queuedTier = await countQueuedPaidSubmissions("article");
+    if (activeTierSlots + queuedTier >= MAX_TIER_SLOTS * 2) {
+      return {
+        ok: false,
+        error: "All Gold Spotlight spots are currently booked for this and the upcoming cycle.",
+      };
+    }
+  }
+
+  // Look up published app by dashboard_token first
+  const appRows = await sql.query<AppRow>(
+    "select * from apps where dashboard_token = $1 limit 1",
+    [cleanToken],
+  );
+  const app = appRows[0];
+
+  let submissionId = "";
+  let appName = "";
+  let email = "";
+  let existingAppId: string | null = null;
+
+  if (app) {
+    existingAppId = app.id;
+    appName = app.name;
+    email = (app.submitter_email || "hello@pickmacapps.store").trim();
+    submissionId = randomUUID();
+
+    await sql.query(
+      `insert into submissions (
+        id, app_name, website, tagline, email, x_handle, plan, tier, badge_ok, status,
+        description, icon, demo, pricing, category, macos_version, apple_silicon, intel_supported,
+        gallery_images, youtube_url, app_id, dashboard_token
+      ) values ($1,$2,$3,$4,$5,$6,'choice',$7,false,'awaiting_payment',$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19)`,
+      [
+        submissionId,
+        app.name,
+        app.website,
+        app.tagline,
+        email,
+        app.x_handle || app.submitter_x || "",
+        cleanTier,
+        app.description || app.tagline,
+        app.icon || "",
+        app.demo || "",
+        app.pricing || "free",
+        app.category || "utility",
+        app.macos_version || "",
+        app.apple_silicon === undefined || app.apple_silicon === null ? true : asBool(app.apple_silicon),
+        app.intel_supported === undefined || app.intel_supported === null ? true : asBool(app.intel_supported),
+        JSON.stringify(sanitizeGalleryImages(asJson(app.gallery_images ?? [], []))),
+        normalizeYouTubeUrl(app.youtube_url),
+        app.id,
+        cleanToken,
+      ],
+    );
+  } else {
+    // Fallback: pending submission with this dashboard token
+    const subRows = await sql.query<{
+      id: string;
+      app_name: string;
+      email: string;
+      app_id: string | null;
+    }>(
+      "select id, app_name, email, app_id from submissions where dashboard_token = $1 limit 1",
+      [cleanToken],
+    );
+    const sub = subRows[0];
+    if (!sub) {
+      return { ok: false, error: "Listing not found for this dashboard link." };
+    }
+    submissionId = sub.id;
+    appName = sub.app_name;
+    email = sub.email || "hello@pickmacapps.store";
+    existingAppId = sub.app_id;
+
+    await sql.query(
+      "update submissions set plan = 'choice', tier = $2, status = 'awaiting_payment' where id = $1",
+      [submissionId, cleanTier],
+    );
+  }
+
+  try {
+    const checkout = await createChoiceCheckout({
+      submissionId,
+      email,
+      name: appName,
+      returnUrl: `${origin}/dashboard/${cleanToken}?paid=1`,
+      tier: cleanTier,
+      currency: "USD",
+    });
+
+    if (checkout.paymentId) {
+      const offer = await publicOffer();
+      const amountCents = cleanTier === "article" ? offer.articlePriceCents : offer.featuredPriceCents;
+      await sql.query(
+        `insert into payments (id, submission_id, provider_payment_id, amount_cents, currency, status)
+         values ($1,$2,$3,$4,'USD','pending')`,
+        [randomUUID(), submissionId, checkout.paymentId, amountCents],
+      );
+    }
+
+    await audit(sql, "dashboard_upgrade_checkout", existingAppId || submissionId, `Started ${cleanTier} upgrade checkout`);
+    return { ok: true, checkoutUrl: checkout.checkoutUrl };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Checkout could not be started.";
+    return { ok: false, error: message };
+  }
 }
 
 // -------------------------------------------------------------
