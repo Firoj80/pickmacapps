@@ -2207,6 +2207,19 @@ export async function submitListing(
   }
 }
 
+export async function findAwaitingPaymentSubmissionByEmail(email: string): Promise<string | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return null;
+  const sql = await directorySql();
+  const rows = await sql.query<{ id: string }>(
+    `select id from submissions
+     where lower(trim(email)) = $1 and plan = 'choice' and status = 'awaiting_payment'
+     order by created_at desc limit 1`,
+    [cleanEmail],
+  );
+  return rows[0]?.id ?? null;
+}
+
 export async function markPaymentPaid(input: { eventId: string; submissionId: string; paymentId: string; amountCents: number; currency: string }) {
   const sql = await directorySql();
   const seen = await sql.query("select id from webhook_events where id = $1", [input.eventId]);
@@ -2230,16 +2243,16 @@ export async function markPaymentPaid(input: { eventId: string; submissionId: st
   }
   await sql.query("insert into webhook_events (id) values ($1)", [input.eventId]);
 
-  // If this paid submission is an upgrade for an already-published app, auto-promote immediately
-  const subAppCheck = await sql.query<{ app_id: string | null; status: string }>(
-    "select app_id, status from submissions where id = $1 limit 1",
+  // Auto-approve and publish any paid choice submission (both brand-new apps and upgrades)
+  const subAppCheck = await sql.query<{ app_id: string | null; plan: string; status: string }>(
+    "select app_id, plan, status from submissions where id = $1 limit 1",
     [input.submissionId],
   );
-  if (subAppCheck[0]?.app_id && subAppCheck[0].status === "paid") {
+  if (subAppCheck[0]?.plan === "choice" && subAppCheck[0].status === "paid") {
     try {
-      await approveSubmission(input.submissionId, { approvedBy: "Auto-Upgrade (Dodo)" });
+      await approveSubmission(input.submissionId, { approvedBy: "Auto-Approve (Dodo)" });
     } catch (err) {
-      console.error("[upgrade] auto-promote after payment failed:", err);
+      console.error("[dodo] auto-approve after payment failed:", err);
     }
   }
 

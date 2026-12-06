@@ -20,6 +20,7 @@ export const Route = createFileRoute("/api/dodo/webhook")({
             payment_id?: string;
             total_amount?: number;
             currency?: string;
+            customer?: { email?: string };
             metadata?: { submission_id?: string };
           };
         };
@@ -28,8 +29,13 @@ export const Route = createFileRoute("/api/dodo/webhook")({
         } catch {
           return new Response("Invalid JSON\n", { status: 400 });
         }
+        console.log("[dodo/webhook] received event:", event.type, "submission_id:", event.data?.metadata?.submission_id ?? "(none)");
         if (event.type === "payment.succeeded") {
-          const submissionId = event.data?.metadata?.submission_id ?? "";
+          let submissionId = event.data?.metadata?.submission_id?.trim() ?? "";
+          if (!submissionId && event.data?.customer?.email) {
+            const { findAwaitingPaymentSubmissionByEmail } = await import("@/lib/directory.server");
+            submissionId = (await findAwaitingPaymentSubmissionByEmail(event.data.customer.email)) ?? "";
+          }
           if (submissionId) {
             const offer = await publicOffer();
             const amount = Number(event.data?.total_amount);
@@ -40,6 +46,8 @@ export const Route = createFileRoute("/api/dodo/webhook")({
               amountCents: Number.isFinite(amount) && amount > 0 ? amount : offer.priceCents,
               currency: event.data?.currency ?? "USD",
             });
+          } else {
+            console.warn("[dodo/webhook] payment.succeeded had no matching submission_id or customer email");
           }
         }
         return Response.json({ received: true });
