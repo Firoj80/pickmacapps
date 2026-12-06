@@ -38,12 +38,13 @@ export const Route = createFileRoute("/api/dodo/webhook")({
           }
           if (submissionId) {
             const offer = await publicOffer();
-            const amount = Number(event.data?.total_amount);
+            const rawAmount = event.data?.total_amount;
+            const amount = rawAmount != null ? Number(rawAmount) : NaN;
             await markPaymentPaid({
               eventId: request.headers.get("webhook-id") ?? submissionId,
               submissionId,
               paymentId: event.data?.payment_id ?? "",
-              amountCents: Number.isFinite(amount) && amount > 0 ? amount : offer.priceCents,
+              amountCents: Number.isFinite(amount) && amount >= 0 ? amount : offer.priceCents,
               currency: event.data?.currency ?? "USD",
             });
           } else {
