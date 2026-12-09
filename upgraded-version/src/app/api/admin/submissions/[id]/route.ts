@@ -1,16 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-const DEFAULT_ADMINS = ["firojalama80@gmail.com", "alamtech9@gmail.com"];
-
-export function isAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  const raw = process.env.ADMIN_EMAILS?.trim();
-  const list = raw
-    ? raw.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
-    : DEFAULT_ADMINS;
-  return list.includes(email.toLowerCase());
-}
+import { isAdminUser } from "@/lib/admin-auth";
 
 function slugify(name: string): string {
   return (
@@ -36,37 +26,60 @@ export async function POST(
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user || !isAdminEmail(user.email)) {
+  if (!isAdminUser(user)) {
     return NextResponse.json({ error: "Admin access required." }, { status: 403 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as { action?: string };
-  const action = body.action === "reject" ? "reject" : "approve";
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
 
-  const { data: sub } = await supabase
+  if (
+    !body ||
+    typeof body !== "object" ||
+    !("action" in body) ||
+    (body.action !== "approve" && body.action !== "reject")
+  ) {
+    return NextResponse.json({ error: "Action must be approve or reject." }, { status: 400 });
+  }
+  const action = body.action;
+
+  const { data: sub, error: submissionError } = await supabase
     .from("submissions")
     .select("*")
     .eq("id", id)
     .maybeSingle();
 
+  if (submissionError) {
+    return NextResponse.json({ error: "Unable to load submission." }, { status: 500 });
+  }
   if (!sub) {
     return NextResponse.json({ error: "Submission not found." }, { status: 404 });
   }
 
   if (action === "reject") {
-    await supabase
+    const { error } = await supabase
       .from("submissions")
       .update({ status: "rejected", updated_at: new Date().toISOString() })
       .eq("id", id);
+    if (error) {
+      return NextResponse.json({ error: "Unable to reject submission." }, { status: 500 });
+    }
     return NextResponse.json({ ok: true, status: "rejected" });
   }
 
   const baseSlug = slugify(String(sub.app_name || "mac-app"));
-  const { data: existingSlug } = await supabase
+  const { data: existingSlug, error: slugError } = await supabase
     .from("apps")
     .select("id")
     .eq("slug", baseSlug)
     .maybeSingle();
+  if (slugError) {
+    return NextResponse.json({ error: "Unable to check app slug." }, { status: 500 });
+  }
   const finalSlug =
     existingSlug && existingSlug.id !== sub.id
       ? `${baseSlug}-${String(sub.id).slice(0, 4)}`
@@ -125,10 +138,16 @@ export async function POST(
     return NextResponse.json({ error: appErr.message }, { status: 500 });
   }
 
-  await supabase
+  const { error: submissionUpdateError } = await supabase
     .from("submissions")
     .update({ status: "approved", updated_at: nowIso })
     .eq("id", id);
+  if (submissionUpdateError) {
+    return NextResponse.json(
+      { error: "App was published, but the submission status could not be updated." },
+      { status: 500 },
+    );
+  }
 
   return NextResponse.json({ ok: true, status: "approved", slug: finalSlug });
 }
