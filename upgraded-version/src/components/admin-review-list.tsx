@@ -19,7 +19,13 @@ export interface AdminSubmissionItem {
   createdAt: string;
 }
 
-export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
+export function AdminReviewList({
+  items,
+  mode = "review",
+}: {
+  items: AdminSubmissionItem[];
+  mode?: "review" | "restore";
+}) {
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -49,7 +55,7 @@ export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
   if (items.length === 0) {
     return (
       <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
-        No pending submissions to review.
+        {mode === "restore" ? "No approved listings need restoring." : "No pending submissions to review."}
       </div>
     );
   }
@@ -103,7 +109,7 @@ export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
               <div className="mt-1 flex flex-wrap items-center gap-3 text-[11.5px] text-muted">
                 <span>{item.categoryName}</span>
                 <span>·</span>
-                <span>{item.email}</span>
+                {item.email && <span>{item.email}</span>}
                 {item.website && (
                   <a
                     href={item.website}
@@ -126,17 +132,19 @@ export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
               className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
             >
               <Check className="h-3.5 w-3.5" />
-              Approve
+              {mode === "restore" ? "Restore listing" : "Approve"}
             </button>
-            <button
-              type="button"
-              disabled={busyId === item.id}
-              onClick={() => handleAction(item.id, "reject")}
-              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-[12.5px] font-semibold text-rose-500 transition hover:bg-rose-500/10 disabled:opacity-50 cursor-pointer"
-            >
-              <X className="h-3.5 w-3.5" />
-              Reject
-            </button>
+            {mode === "review" && (
+              <button
+                type="button"
+                disabled={busyId === item.id}
+                onClick={() => handleAction(item.id, "reject")}
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-[12.5px] font-semibold text-rose-500 transition hover:bg-rose-500/10 disabled:opacity-50 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                Reject
+              </button>
+            )}
           </div>
         </div>
       ))}

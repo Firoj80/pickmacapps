@@ -40,6 +40,7 @@ async function AdminContent() {
 
   const [
     { data: submissionRows, error: submissionError },
+    { data: approvedSubmissionRows, error: approvedSubmissionError },
     { data: appRows, error: appError },
     { data: categoryRows, error: categoryError },
     { data: orderRows, error: orderError },
@@ -50,6 +51,12 @@ async function AdminContent() {
       .in("status", ["pending", "awaiting_payment"])
       .order("created_at", { ascending: false })
       .limit(100),
+    supabase
+      .from("submissions")
+      .select("id, app_name, tagline, website, icon, email, status, category_name, badge_ok, deal_offer, created_at")
+      .eq("status", "approved")
+      .order("created_at", { ascending: false })
+      .limit(1000),
     supabase
       .from("apps")
       .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until")
@@ -65,6 +72,9 @@ async function AdminContent() {
 
   if (submissionError) {
     throw new Error(`Unable to load admin submissions: ${submissionError.message}`);
+  }
+  if (approvedSubmissionError) {
+    throw new Error(`Unable to load approved submissions: ${approvedSubmissionError.message}`);
   }
   if (appError) throw new Error(`Unable to load apps: ${appError.message}`);
   if (categoryError) throw new Error(`Unable to load app categories: ${categoryError.message}`);
@@ -105,6 +115,32 @@ async function AdminContent() {
     featuredUntil: row.featured_until ? String(row.featured_until) : null,
   }));
 
+  const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase();
+  const orphanedApprovedSubmissions: AdminDashboardSubmission[] = (approvedSubmissionRows ?? [])
+    .filter((submission) => {
+      const submissionId = String(submission.id);
+      const appName = normalize(submission.app_name);
+      const website = normalize(submission.website);
+      return !(appRows ?? []).some((app) =>
+        String(app.id) === submissionId ||
+        normalize(app.name) === appName ||
+        (website !== "" && normalize(app.website) === website),
+      );
+    })
+    .map((row) => ({
+      id: String(row.id),
+      appName: String(row.app_name || "Untitled"),
+      tagline: String(row.tagline || ""),
+      website: String(row.website || ""),
+      icon: String(row.icon || ""),
+      email: String(row.email || ""),
+      status: String(row.status || "approved"),
+      categoryName: String(row.category_name || "Productivity"),
+      badgeOk: Boolean(row.badge_ok),
+      dealOffer: String(row.deal_offer || ""),
+      createdAt: String(row.created_at || ""),
+    }));
+
   const categories: AdminCategoryOption[] = (categoryRows ?? []).map((category) => ({
     slug: String(category.slug),
     name: String(category.name),
@@ -135,6 +171,7 @@ async function AdminContent() {
       apps={apps}
       categories={categories}
       submissions={submissions}
+      orphanedApprovedSubmissions={orphanedApprovedSubmissions}
       orders={orders}
     />
   );

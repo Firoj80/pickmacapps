@@ -37,12 +37,14 @@ export function AdminDashboard({
   apps,
   categories,
   submissions,
+  orphanedApprovedSubmissions,
   orders,
 }: {
   adminEmail: string;
   apps: AdminAppItem[];
   categories: AdminCategoryOption[];
   submissions: AdminDashboardSubmission[];
+  orphanedApprovedSubmissions: AdminDashboardSubmission[];
   orders: AdminFeaturedOrder[];
 }) {
   const router = useRouter();
@@ -219,6 +221,20 @@ export function AdminDashboard({
                   </div>
                   <AdminReviewList items={submissions} />
                 </section>
+
+                {orphanedApprovedSubmissions.length > 0 && (
+                  <section>
+                    <div className="mb-4">
+                      <h2 className="text-lg font-bold tracking-tight">
+                        Approved submissions missing app listings
+                      </h2>
+                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                        Restore these approved submissions to the public app directory.
+                      </p>
+                    </div>
+                    <AdminReviewList items={orphanedApprovedSubmissions} mode="restore" />
+                  </section>
+                )}
               </section>
             ) : section === "apps" ? (
               <section aria-label="Manage apps">
