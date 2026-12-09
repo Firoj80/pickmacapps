@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Code2, Tag } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, Code2 } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { pricingText } from "@/lib/catalog-types";
 
@@ -67,12 +67,6 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
               className="h-14 w-14 rounded-2xl border border-line object-cover shadow-md"
             />
           </div>
-        )}
-        {app.dealBadge && (
-          <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/90 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs backdrop-blur-xs">
-            <Tag className="h-3 w-3" />
-            {app.dealBadge}
-          </span>
         )}
       </div>
 
@@ -170,11 +164,6 @@ export function DirectoryAppCard({ app }: { app: AppItem }) {
           </span>
         )}
 
-        {app.dealBadge && (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
-            {app.dealBadge}
-          </span>
-        )}
       </div>
     </div>
   );

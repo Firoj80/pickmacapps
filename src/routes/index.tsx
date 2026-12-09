@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AppGrid } from "@/components/app-grid";
 import { GuideStrip } from "@/components/guide-strip";
-import { FreshDropsBanner } from "@/components/fresh-drops-banner";
 import { BadgeCheckIcon } from "@/components/icons";
 import { appPriorityWeight, featuredTierWeight, getHeroAppIcons, getPriorityTimestamp, isEditorChoice, isHotApp, isSeedApp, posts, shelfApps, type AppItem } from "@/lib/catalog";
 import { publishedApps } from "@/lib/app-seed";
@@ -503,16 +502,6 @@ function Home() {
               <p className="mt-2 text-sm text-muted">The app list could not be loaded. Try again in a moment.</p>
             )}
           </div>
-
-          {/* Running Banner: Fresh Drops (configurable from admin) */}
-          {(offer?.sidebarSettings?.enabled ?? true) && (
-            <div className="w-full mt-4 sm:mt-6 md:mt-8">
-              <FreshDropsBanner
-                apps={list}
-                settings={offer?.sidebarSettings ?? { enabled: true, duration: "24h" }}
-              />
-            </div>
-          )}
         </section>
       )}
 

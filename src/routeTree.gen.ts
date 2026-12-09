@@ -14,7 +14,6 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AiDottxtRouteImport } from './routes/ai[.]txt'
 import { Route as CategoriesRouteImport } from './routes/categories'
 import { Route as HowWePickRouteImport } from './routes/how-we-pick'
-import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as LlmsFullDottxtRouteImport } from './routes/llms-full[.]txt'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -28,10 +27,8 @@ import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as AdminStatsRouteImport } from './routes/admin/stats'
 import { Route as AdminSubmissionsRouteImport } from './routes/admin/submissions'
 import { Route as AdminTelegramRouteImport } from './routes/admin/telegram'
-import { Route as AdminUpvotesRouteImport } from './routes/admin/upvotes'
 import { Route as ApiTrackRouteImport } from './routes/api/track'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
-import { Route as ApiUpvoteRouteImport } from './routes/api/upvote'
 import { Route as AppSlugRouteImport } from './routes/app/$slug'
 import { Route as BlogIndexRouteImport } from './routes/blog/index'
 import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
@@ -54,7 +51,6 @@ import { Route as AdminGuidesNewRouteImport } from './routes/admin/guides/new'
 import { Route as ApiAdminSplatRouteImport } from './routes/api/admin/$'
 import { Route as ApiCronBadgesRouteImport } from './routes/api/cron/badges'
 import { Route as ApiCronExpireHotRouteImport } from './routes/api/cron/expire-hot'
-import { Route as ApiCronUpvotePromoteRouteImport } from './routes/api/cron/upvote-promote'
 import { Route as ApiDashboardTokenRouteImport } from './routes/api/dashboard/$token'
 import { Route as ApiDodoWebhookRouteImport } from './routes/api/dodo/webhook'
 import { Route as ApiMdSplatRouteImport } from './routes/api/md/$'
@@ -83,11 +79,6 @@ const CategoriesRoute = CategoriesRouteImport.update({
 const HowWePickRoute = HowWePickRouteImport.update({
   id: '/how-we-pick',
   path: '/how-we-pick',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaderboardRoute = LeaderboardRouteImport.update({
-  id: '/leaderboard',
-  path: '/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LlmsFullDottxtRoute = LlmsFullDottxtRouteImport.update({
@@ -155,11 +146,6 @@ const AdminTelegramRoute = AdminTelegramRouteImport.update({
   path: '/admin/telegram',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminUpvotesRoute = AdminUpvotesRouteImport.update({
-  id: '/admin/upvotes',
-  path: '/admin/upvotes',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTrackRoute = ApiTrackRouteImport.update({
   id: '/api/track',
   path: '/api/track',
@@ -168,11 +154,6 @@ const ApiTrackRoute = ApiTrackRouteImport.update({
 const ApiUploadRoute = ApiUploadRouteImport.update({
   id: '/api/upload',
   path: '/api/upload',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiUpvoteRoute = ApiUpvoteRouteImport.update({
-  id: '/api/upvote',
-  path: '/api/upvote',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppSlugRoute = AppSlugRouteImport.update({
@@ -285,11 +266,6 @@ const ApiCronExpireHotRoute = ApiCronExpireHotRouteImport.update({
   path: '/api/cron/expire-hot',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCronUpvotePromoteRoute = ApiCronUpvotePromoteRouteImport.update({
-  id: '/api/cron/upvote-promote',
-  path: '/api/cron/upvote-promote',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiDashboardTokenRoute = ApiDashboardTokenRouteImport.update({
   id: '/api/dashboard/$token',
   path: '/api/dashboard/$token',
@@ -317,7 +293,6 @@ export interface FileRoutesByFullPath {
   '/ai.txt': typeof AiDottxtRoute
   '/categories': typeof CategoriesRoute
   '/how-we-pick': typeof HowWePickRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -330,10 +305,8 @@ export interface FileRoutesByFullPath {
   '/admin/stats': typeof AdminStatsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/telegram': typeof AdminTelegramRoute
-  '/admin/upvotes': typeof AdminUpvotesRoute
   '/api/track': typeof ApiTrackRoute
   '/api/upload': typeof ApiUploadRoute
-  '/api/upvote': typeof ApiUpvoteRoute
   '/app/$slug': typeof AppSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -355,7 +328,6 @@ export interface FileRoutesByFullPath {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/cron/badges': typeof ApiCronBadgesRoute
   '/api/cron/expire-hot': typeof ApiCronExpireHotRoute
-  '/api/cron/upvote-promote': typeof ApiCronUpvotePromoteRoute
   '/api/dashboard/$token': typeof ApiDashboardTokenRoute
   '/api/dodo/webhook': typeof ApiDodoWebhookRoute
   '/api/md/$': typeof ApiMdSplatRoute
@@ -369,7 +341,6 @@ export interface FileRoutesByTo {
   '/ai.txt': typeof AiDottxtRoute
   '/categories': typeof CategoriesRoute
   '/how-we-pick': typeof HowWePickRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -382,10 +353,8 @@ export interface FileRoutesByTo {
   '/admin/stats': typeof AdminStatsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/telegram': typeof AdminTelegramRoute
-  '/admin/upvotes': typeof AdminUpvotesRoute
   '/api/track': typeof ApiTrackRoute
   '/api/upload': typeof ApiUploadRoute
-  '/api/upvote': typeof ApiUpvoteRoute
   '/app/$slug': typeof AppSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -407,7 +376,6 @@ export interface FileRoutesByTo {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/cron/badges': typeof ApiCronBadgesRoute
   '/api/cron/expire-hot': typeof ApiCronExpireHotRoute
-  '/api/cron/upvote-promote': typeof ApiCronUpvotePromoteRoute
   '/api/dashboard/$token': typeof ApiDashboardTokenRoute
   '/api/dodo/webhook': typeof ApiDodoWebhookRoute
   '/api/md/$': typeof ApiMdSplatRoute
@@ -422,7 +390,6 @@ export interface FileRoutesById {
   '/ai.txt': typeof AiDottxtRoute
   '/categories': typeof CategoriesRoute
   '/how-we-pick': typeof HowWePickRoute
-  '/leaderboard': typeof LeaderboardRoute
   '/llms-full.txt': typeof LlmsFullDottxtRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/privacy': typeof PrivacyRoute
@@ -435,10 +402,8 @@ export interface FileRoutesById {
   '/admin/stats': typeof AdminStatsRoute
   '/admin/submissions': typeof AdminSubmissionsRoute
   '/admin/telegram': typeof AdminTelegramRoute
-  '/admin/upvotes': typeof AdminUpvotesRoute
   '/api/track': typeof ApiTrackRoute
   '/api/upload': typeof ApiUploadRoute
-  '/api/upvote': typeof ApiUpvoteRoute
   '/app/$slug': typeof AppSlugRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/category/$slug': typeof CategorySlugRoute
@@ -460,7 +425,6 @@ export interface FileRoutesById {
   '/api/admin/$': typeof ApiAdminSplatRoute
   '/api/cron/badges': typeof ApiCronBadgesRoute
   '/api/cron/expire-hot': typeof ApiCronExpireHotRoute
-  '/api/cron/upvote-promote': typeof ApiCronUpvotePromoteRoute
   '/api/dashboard/$token': typeof ApiDashboardTokenRoute
   '/api/dodo/webhook': typeof ApiDodoWebhookRoute
   '/api/md/$': typeof ApiMdSplatRoute
@@ -476,7 +440,6 @@ export interface FileRouteTypes {
     | '/ai.txt'
     | '/categories'
     | '/how-we-pick'
-    | '/leaderboard'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -489,10 +452,8 @@ export interface FileRouteTypes {
     | '/admin/stats'
     | '/admin/submissions'
     | '/admin/telegram'
-    | '/admin/upvotes'
     | '/api/track'
     | '/api/upload'
-    | '/api/upvote'
     | '/app/$slug'
     | '/blog/$slug'
     | '/category/$slug'
@@ -514,7 +475,6 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/cron/badges'
     | '/api/cron/expire-hot'
-    | '/api/cron/upvote-promote'
     | '/api/dashboard/$token'
     | '/api/dodo/webhook'
     | '/api/md/$'
@@ -528,7 +488,6 @@ export interface FileRouteTypes {
     | '/ai.txt'
     | '/categories'
     | '/how-we-pick'
-    | '/leaderboard'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -541,10 +500,8 @@ export interface FileRouteTypes {
     | '/admin/stats'
     | '/admin/submissions'
     | '/admin/telegram'
-    | '/admin/upvotes'
     | '/api/track'
     | '/api/upload'
-    | '/api/upvote'
     | '/app/$slug'
     | '/blog/$slug'
     | '/category/$slug'
@@ -566,7 +523,6 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/cron/badges'
     | '/api/cron/expire-hot'
-    | '/api/cron/upvote-promote'
     | '/api/dashboard/$token'
     | '/api/dodo/webhook'
     | '/api/md/$'
@@ -580,7 +536,6 @@ export interface FileRouteTypes {
     | '/ai.txt'
     | '/categories'
     | '/how-we-pick'
-    | '/leaderboard'
     | '/llms-full.txt'
     | '/llms.txt'
     | '/privacy'
@@ -593,10 +548,8 @@ export interface FileRouteTypes {
     | '/admin/stats'
     | '/admin/submissions'
     | '/admin/telegram'
-    | '/admin/upvotes'
     | '/api/track'
     | '/api/upload'
-    | '/api/upvote'
     | '/app/$slug'
     | '/blog/$slug'
     | '/category/$slug'
@@ -618,7 +571,6 @@ export interface FileRouteTypes {
     | '/api/admin/$'
     | '/api/cron/badges'
     | '/api/cron/expire-hot'
-    | '/api/cron/upvote-promote'
     | '/api/dashboard/$token'
     | '/api/dodo/webhook'
     | '/api/md/$'
@@ -633,7 +585,6 @@ export interface RootRouteChildren {
   AiDottxtRoute: typeof AiDottxtRoute
   CategoriesRoute: typeof CategoriesRoute
   HowWePickRoute: typeof HowWePickRoute
-  LeaderboardRoute: typeof LeaderboardRoute
   LlmsFullDottxtRoute: typeof LlmsFullDottxtRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -646,10 +597,8 @@ export interface RootRouteChildren {
   AdminStatsRoute: typeof AdminStatsRoute
   AdminSubmissionsRoute: typeof AdminSubmissionsRoute
   AdminTelegramRoute: typeof AdminTelegramRoute
-  AdminUpvotesRoute: typeof AdminUpvotesRoute
   ApiTrackRoute: typeof ApiTrackRoute
   ApiUploadRoute: typeof ApiUploadRoute
-  ApiUpvoteRoute: typeof ApiUpvoteRoute
   AppSlugRoute: typeof AppSlugRoute
   BlogSlugRoute: typeof BlogSlugRoute
   CategorySlugRoute: typeof CategorySlugRoute
@@ -671,7 +620,6 @@ export interface RootRouteChildren {
   ApiAdminSplatRoute: typeof ApiAdminSplatRoute
   ApiCronBadgesRoute: typeof ApiCronBadgesRoute
   ApiCronExpireHotRoute: typeof ApiCronExpireHotRoute
-  ApiCronUpvotePromoteRoute: typeof ApiCronUpvotePromoteRoute
   ApiDashboardTokenRoute: typeof ApiDashboardTokenRoute
   ApiDodoWebhookRoute: typeof ApiDodoWebhookRoute
   ApiMdSplatRoute: typeof ApiMdSplatRoute
@@ -715,13 +663,6 @@ declare module '@tanstack/react-router' {
       path: '/how-we-pick'
       fullPath: '/how-we-pick'
       preLoaderRoute: typeof HowWePickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/leaderboard': {
-      id: '/leaderboard'
-      path: '/leaderboard'
-      fullPath: '/leaderboard'
-      preLoaderRoute: typeof LeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/llms-full.txt': {
@@ -815,13 +756,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTelegramRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/upvotes': {
-      id: '/admin/upvotes'
-      path: '/admin/upvotes'
-      fullPath: '/admin/upvotes'
-      preLoaderRoute: typeof AdminUpvotesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/track': {
       id: '/api/track'
       path: '/api/track'
@@ -834,13 +768,6 @@ declare module '@tanstack/react-router' {
       path: '/api/upload'
       fullPath: '/api/upload'
       preLoaderRoute: typeof ApiUploadRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/upvote': {
-      id: '/api/upvote'
-      path: '/api/upvote'
-      fullPath: '/api/upvote'
-      preLoaderRoute: typeof ApiUpvoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/app/$slug': {
@@ -997,13 +924,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronExpireHotRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/cron/upvote-promote': {
-      id: '/api/cron/upvote-promote'
-      path: '/api/cron/upvote-promote'
-      fullPath: '/api/cron/upvote-promote'
-      preLoaderRoute: typeof ApiCronUpvotePromoteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/dashboard/$token': {
       id: '/api/dashboard/$token'
       path: '/api/dashboard/$token'
@@ -1041,7 +961,6 @@ const rootRouteChildren: RootRouteChildren = {
   AiDottxtRoute: AiDottxtRoute,
   CategoriesRoute: CategoriesRoute,
   HowWePickRoute: HowWePickRoute,
-  LeaderboardRoute: LeaderboardRoute,
   LlmsFullDottxtRoute: LlmsFullDottxtRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1054,10 +973,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminStatsRoute: AdminStatsRoute,
   AdminSubmissionsRoute: AdminSubmissionsRoute,
   AdminTelegramRoute: AdminTelegramRoute,
-  AdminUpvotesRoute: AdminUpvotesRoute,
   ApiTrackRoute: ApiTrackRoute,
   ApiUploadRoute: ApiUploadRoute,
-  ApiUpvoteRoute: ApiUpvoteRoute,
   AppSlugRoute: AppSlugRoute,
   BlogSlugRoute: BlogSlugRoute,
   CategorySlugRoute: CategorySlugRoute,
@@ -1079,7 +996,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSplatRoute: ApiAdminSplatRoute,
   ApiCronBadgesRoute: ApiCronBadgesRoute,
   ApiCronExpireHotRoute: ApiCronExpireHotRoute,
-  ApiCronUpvotePromoteRoute: ApiCronUpvotePromoteRoute,
   ApiDashboardTokenRoute: ApiDashboardTokenRoute,
   ApiDodoWebhookRoute: ApiDodoWebhookRoute,
   ApiMdSplatRoute: ApiMdSplatRoute,

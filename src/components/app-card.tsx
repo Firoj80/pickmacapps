@@ -44,58 +44,11 @@ export function AppCard({
   const optimizedIcon = appIconUrl(app.icon);
   const [coverSrcActive, setCoverSrcActive] = useState(optimizedCover);
   const [coverFailed, setCoverFailed] = useState(false);
-  const [upvotes, setUpvotes] = useState(app.upvoteCount ?? 0);
-  const [hasVoted, setHasVoted] = useState(false);
-  const [voting, setVoting] = useState(false);
 
   useEffect(() => {
     setCoverSrcActive(optimizedCover);
     setCoverFailed(false);
   }, [optimizedCover]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined" && app.id) {
-      const votedList = JSON.parse(localStorage.getItem("pma_voted") || "[]");
-      if (Array.isArray(votedList) && votedList.includes(app.id)) {
-        setHasVoted(true);
-      }
-    }
-  }, [app.id]);
-
-  const handleUpvote = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (hasVoted || voting || !app.id) return;
-
-    setVoting(true);
-    setUpvotes((prev) => prev + 1);
-    setHasVoted(true);
-
-    try {
-      const votedList = JSON.parse(localStorage.getItem("pma_voted") || "[]");
-      if (Array.isArray(votedList)) {
-        votedList.push(app.id);
-        localStorage.setItem("pma_voted", JSON.stringify(votedList));
-      }
-    } catch {
-      /* ignore storage error */
-    }
-
-    const visitorId = getOrSetVisitorId();
-    fetch("/api/upvote", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ appId: app.id, visitorId }),
-    })
-      .then((res) => res.json())
-      .then((data: { ok?: boolean; upvoteCount?: number }) => {
-        if (data.ok && typeof data.upvoteCount === "number") {
-          setUpvotes(data.upvoteCount);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setVoting(false));
-  };
 
   const showCover = Boolean(coverSrcActive) && !coverFailed;
   const isGold = choice && app.featuredTier === "article";
@@ -310,44 +263,6 @@ export function AppCard({
                 )}
               </div>
             </div>
-
-            {/* Right Upvote Squircle Box (Product Hunt style) */}
-            <button
-              type="button"
-              onClick={handleUpvote}
-              title={hasVoted ? "You upvoted this app" : "Upvote this app"}
-              className={`shrink-0 flex flex-col items-center justify-between w-12 h-13 rounded-2xl py-1 px-1 transition-all cursor-pointer select-none active:scale-95 shadow-2xs ${
-                hasVoted
-                  ? "border border-[#FF6154] bg-[#FFF0EE] ring-1 ring-[#FF6154]/30"
-                  : isGold
-                  ? "border border-amber-300 bg-white/95 hover:border-[#FF6154]/70"
-                  : isBlue
-                  ? "border border-sky-300 bg-white/95 hover:border-[#FF6154]/70"
-                  : "border border-stone-200 bg-white hover:border-[#FF6154]/70"
-              }`}
-            >
-              {/* Embedded Mini-squircle for Up-arrow */}
-              <div
-                className={`flex items-center justify-center w-7 h-5.5 rounded-lg transition-colors ${
-                  hasVoted
-                    ? "bg-[#FF6154] text-white"
-                    : "bg-stone-100 text-stone-600 group-hover:text-[#FF6154]"
-                }`}
-              >
-                <svg className="h-3 w-3 fill-current" viewBox="0 0 24 24">
-                  <path d="M12 4l-6.5 7.5h4v8.5h5v-8.5h4z" />
-                </svg>
-              </div>
-
-              {/* Bottom Bold Vote Count */}
-              <span
-                className={`text-[12.5px] font-black leading-none mb-0.5 tabular-nums ${
-                  hasVoted ? "text-[#D93829]" : "text-stone-900"
-                }`}
-              >
-                {upvotes}
-              </span>
-            </button>
           </div>
         </div>
       </div>
@@ -478,27 +393,6 @@ export function AppCard({
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
-                {/* Upvote Button (Product Hunt style) */}
-                <button
-                  type="button"
-                  onClick={handleUpvote}
-                  title={hasVoted ? "You upvoted this app" : "Upvote this app"}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12.5px] font-bold leading-none shadow-2xs transition-all active:scale-95 ${
-                    hasVoted
-                      ? "bg-[#FFF0EE] text-[#D93829] border border-[#FF6154] ring-1 ring-[#FF6154]/20"
-                      : "bg-white text-stone-800 border border-stone-200 hover:border-[#FF6154] hover:text-[#FF6154] cursor-pointer"
-                  }`}
-                >
-                  <svg
-                    className={`h-3 w-3 shrink-0 fill-current ${hasVoted ? "text-[#FF6154]" : "text-stone-500"}`}
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 4l-7 8h4.5v8h5v-8H19z" />
-                  </svg>
-                  <span className="tabular-nums">{upvotes}</span>
-                </button>
-
                 <span
                   className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-none ${
                     app.pricing === "free"

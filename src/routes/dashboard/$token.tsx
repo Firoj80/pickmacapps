@@ -281,11 +281,6 @@ function SubmitterDashboardPage() {
                 <div className="mt-1 text-[11px] text-muted/70">Awaiting approval</div>
               </div>
               <div className="rounded-2xl border border-dashed border-line bg-surface-2/40 p-4 text-center">
-                <div className="text-xs font-medium text-muted">Upvotes</div>
-                <div className="mt-2 text-2xl font-bold text-muted/50">▲ 0</div>
-                <div className="mt-1 text-[11px] text-muted/70">Community votes</div>
-              </div>
-              <div className="rounded-2xl border border-dashed border-line bg-surface-2/40 p-4 text-center">
                 <div className="text-xs font-medium text-muted">Review Queue</div>
                 <div className="mt-2 text-sm font-bold text-amber-600">Pending</div>
                 <div className="mt-1 text-[11px] text-muted/70">Usually &lt; 24h</div>
@@ -293,7 +288,7 @@ function SubmitterDashboardPage() {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs text-center">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted">Card Clicks</div>
               <div className="mt-2 text-3xl font-extrabold text-ink">{app.clickCount ?? 0}</div>
@@ -304,12 +299,6 @@ function SubmitterDashboardPage() {
               <div className="text-xs font-semibold uppercase tracking-wider text-muted">Try App Clicks</div>
               <div className="mt-2 text-3xl font-extrabold text-sky-600 dark:text-sky-400">{app.tryCount ?? 0}</div>
               <div className="mt-1 text-[11px] text-muted">Referrals to your site</div>
-            </div>
-
-            <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs text-center">
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted">Upvotes</div>
-              <div className="mt-2 text-3xl font-extrabold text-amber-600 dark:text-amber-400">▲ {app.upvoteCount ?? 0}</div>
-              <div className="mt-1 text-[11px] text-muted">Community support</div>
             </div>
 
             <div className="rounded-2xl border border-line bg-surface p-4 shadow-xs text-center">

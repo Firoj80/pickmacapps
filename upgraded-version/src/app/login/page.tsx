@@ -9,13 +9,31 @@ export const metadata: Metadata = {
   description: "Sign in to PickMacApps to list and manage your Mac apps.",
 };
 
+function getSafeNextPath(rawNext?: string): string {
+  let candidate = rawNext;
+
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (!candidate?.startsWith("/")) return "/";
+
+    const parsedNext = new URL(candidate, "https://pickmacapps.invalid");
+    if (parsedNext.origin !== "https://pickmacapps.invalid") return "/";
+    if (parsedNext.pathname !== "/onboarding") {
+      return `${parsedNext.pathname}${parsedNext.search}${parsedNext.hash}`;
+    }
+
+    candidate = parsedNext.searchParams.get("next") ?? undefined;
+  }
+
+  return "/";
+}
+
 async function LoginContent({
   searchParams,
 }: {
   searchParams: Promise<{ next?: string }>;
 }) {
   const params = await searchParams;
-  const nextPath = params.next && params.next.startsWith("/") ? params.next : "/";
+  const nextPath = getSafeNextPath(params.next);
 
   const supabase = await createSupabaseServerClient();
   if (supabase) {
@@ -23,6 +41,20 @@ async function LoginContent({
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("username, name")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (error) {
+        throw new Error(`Unable to check profile status: ${error.message}`);
+      }
+
+      if (!profile?.username || !profile.name) {
+        redirect(`/onboarding?next=${encodeURIComponent(nextPath)}`);
+      }
+
       redirect(nextPath);
     }
   }

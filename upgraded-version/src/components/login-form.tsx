@@ -27,14 +27,16 @@ function GoogleIcon({ className = "h-4.5 w-4.5" }: { className?: string }) {
 
 export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"providers" | "email" | "verify">("providers");
+  const [mode, setMode] = useState<"providers" | "password" | "email" | "verify">("providers");
+  const [emailMode, setEmailMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState<"github" | "google" | "email" | "verify" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  const safeNext = nextPath.startsWith("/") ? nextPath : "/";
+  const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/";
 
   const handleOAuth = async (provider: "github" | "google") => {
     setError("");
@@ -56,6 +58,92 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       setError(authErr.message);
       setLoading(null);
     }
+  };
+
+  const continueAfterAuth = async (
+    userId: string,
+    supabase: NonNullable<ReturnType<typeof createSupabaseBrowserClient>>,
+  ) => {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("username, name")
+      .eq("id", userId)
+      .maybeSingle();
+
+    setLoading(null);
+    if (profileError) {
+      setError("We couldn't check your profile. Please try again.");
+      return;
+    }
+
+    const hasCompletedOnboarding = Boolean(profile?.username && profile.name);
+    const destination = hasCompletedOnboarding
+      ? safeNext
+      : `/onboarding?next=${encodeURIComponent(safeNext)}`;
+    router.push(destination);
+    router.refresh();
+  };
+
+  const handlePasswordAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !password) return;
+
+    setError("");
+    setNotice("");
+    setLoading("email");
+
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      setError("Supabase is not configured yet.");
+      setLoading(null);
+      return;
+    }
+
+    if (emailMode === "signup") {
+      const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+      const { data, error: authErr } = await supabase.auth.signUp({
+        email: normalizedEmail,
+        password,
+        options: { emailRedirectTo },
+      });
+
+      if (authErr) {
+        setError(authErr.message);
+        setLoading(null);
+        return;
+      }
+
+      if (data.session && data.user) {
+        await continueAfterAuth(data.user.id, supabase);
+        return;
+      }
+
+      setLoading(null);
+      setPassword("");
+      setNotice(`Check ${normalizedEmail} for a confirmation link. After confirming, you can finish setting up your account.`);
+      return;
+    }
+
+    const { data, error: authErr } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
+
+    if (authErr) {
+      setError(authErr.message);
+      setLoading(null);
+      return;
+    }
+
+    if (!data.user) {
+      setError("We couldn't sign you in. Please try again.");
+      setLoading(null);
+      return;
+    }
+
+    setPassword("");
+    await continueAfterAuth(data.user.id, supabase);
   };
 
   const handleSendCode = async (e: React.FormEvent) => {
@@ -113,21 +201,13 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       return;
     }
 
-    let destination = safeNext;
     if (verifyData.user) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("id", verifyData.user.id)
-        .maybeSingle();
-      if (!profile) {
-        destination = `/onboarding?next=${encodeURIComponent(safeNext)}`;
-      }
+      await continueAfterAuth(verifyData.user.id, supabase);
+      return;
     }
 
     setLoading(null);
-    router.push(destination);
-    router.refresh();
+    setError("We couldn't verify your sign-in. Please try again.");
   };
 
   return (
@@ -196,7 +276,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
             disabled={loading !== null}
             onClick={() => {
               setError("");
-              setMode("email");
+              setMode("password");
             }}
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 cursor-pointer"
           >
@@ -204,6 +284,99 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
             <span>Continue with email</span>
           </button>
         </div>
+      ) : mode === "password" ? (
+        <form onSubmit={handlePasswordAuth} className="mt-7 space-y-3 text-left">
+          <div className="grid grid-cols-2 rounded-xl border border-line bg-surface p-1 text-[13px]">
+            {([
+              { id: "signin", label: "Sign in" },
+              { id: "signup", label: "Create account" },
+            ] as const).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={emailMode === option.id}
+                onClick={() => {
+                  setError("");
+                  setNotice("");
+                  setEmailMode(option.id);
+                }}
+                className={`rounded-lg py-2 font-medium transition cursor-pointer ${
+                  emailMode === option.id ? "bg-ink text-canvas" : "text-muted hover:text-ink"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-[13px] leading-relaxed text-muted">
+            {emailMode === "signup"
+              ? "Create an account with your email and a password."
+              : "Enter your email and password to sign in."}
+          </p>
+          <input
+            type="email"
+            required
+            autoFocus
+            autoComplete="email"
+            name="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="Email address"
+            aria-label="Email address"
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          <input
+            type="password"
+            required
+            minLength={emailMode === "signup" ? 8 : undefined}
+            autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
+            name="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Password"
+            aria-label="Password"
+            className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
+          />
+          {emailMode === "signup" && (
+            <p className="text-[12px] text-muted">Use at least 8 characters.</p>
+          )}
+          <button
+            type="submit"
+            disabled={!email.trim() || !password || loading !== null}
+            className="h-11 w-full rounded-xl bg-accent text-[13.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
+          >
+            {loading === "email"
+              ? emailMode === "signup"
+                ? "Creating account..."
+                : "Signing in..."
+              : emailMode === "signup"
+                ? "Create account"
+                : "Sign in"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setNotice("");
+              setMode("email");
+            }}
+            className="text-[13px] font-medium text-muted transition hover:text-ink cursor-pointer"
+          >
+            Use a sign-in code instead
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setNotice("");
+              setMode("providers");
+            }}
+            className="inline-flex items-center gap-1.5 pt-1 text-[13px] font-medium text-muted transition hover:text-ink cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Other ways to sign in</span>
+          </button>
+        </form>
       ) : mode === "email" ? (
         <form onSubmit={handleSendCode} className="mt-7 space-y-3 text-left">
           <p className="text-[13px] leading-relaxed text-muted">

@@ -3,13 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { getHomepageData } from "@/lib/catalog";
-import { dealCodeFor, pricingText } from "@/lib/catalog-types";
+import { pricingText } from "@/lib/catalog-types";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
 import { CategoryIcon } from "@/components/category-icon";
 import { CATEGORY_MAP } from "@/lib/categories-data";
-import { DealSidebarCard } from "@/components/deal-card";
 
 function GoldenBadge({ className = "h-5 w-5 shrink-0" }: { className?: string }) {
   return (
@@ -92,8 +91,6 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
   const moreInCategory = data.apps
     .filter((a) => a.category === app.category && a.slug !== app.slug)
     .slice(0, 6);
-
-  const isSeasonalDeal = data.dealsApps.some((d) => d.slug === app.slug);
 
   const relatedAlternatives =
     app.alternatives && app.alternatives.length > 0
@@ -218,19 +215,6 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
         {/* Right Sidebar */}
         <aside aria-label="App metadata" className="space-y-6">
-          {/* Deal Cards (shown when app has an active deal) */}
-          {app.dealBadge && (
-            <DealSidebarCard
-              badge={app.dealBadge}
-              code={dealCodeFor(app.slug, app.dealBadge)}
-              priceLabel={app.priceLabel}
-              websiteHref={websiteHref}
-              isSeasonal={isSeasonalDeal}
-              campaignTitle="New Year deal"
-              campaignUntil="Until January 8, 2027"
-            />
-          )}
-
           {/* Metadata Card */}
           <div className="rounded-2xl bg-surface-2/75 p-4 text-[13px] dark:bg-[#161618]">
             <dl className="divide-y divide-line">

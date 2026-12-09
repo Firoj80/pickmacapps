@@ -21,8 +21,6 @@ import {
   type FeaturedTier,
   type Post,
   type Pricing,
-  type SidebarRecentDuration,
-  type SidebarSettings,
 } from "@/lib/catalog";
 
 type AppRow = {
@@ -148,7 +146,6 @@ export function toApp(row: AppRow): AppItem & { editorChoice: boolean; status: s
     badgeDetail: row.badge_detail,
     clickCount: Number(row.click_count ?? 0),
     tryCount: Number(row.try_count ?? 0),
-    upvoteCount: Number(row.upvote_count ?? 0),
     dashboardToken: row.dashboard_token ?? null,
     checkBadge: asBool(row.check_badge),
     xHandle: row.x_handle || row.submitter_x || null,
@@ -432,7 +429,6 @@ export type PublishedDirectory = {
   editors: string[];
   categories: ShelfCategory[];
   tombstones: { slug: string; name?: string; category?: string }[];
-  sidebarSettings?: SidebarSettings;
 };
 
 let cachedDirectory: { data: PublishedDirectory; timestamp: number } | null = null;
@@ -503,25 +499,12 @@ export async function publishedDirectory(): Promise<PublishedDirectory> {
       category: r.category || undefined,
     }));
 
-    const settingsMap = Object.fromEntries(settingsRowsResult.map((r) => [r.key, r.value]));
-    const rawDuration = settingsMap.sidebar_recent_duration;
-    const sidebarRecentDuration: SidebarRecentDuration =
-      rawDuration === "7d" || rawDuration === "15d" || rawDuration === "30d" || rawDuration === "all" || rawDuration === "24h"
-        ? rawDuration
-        : "24h";
-    const sidebarRecentEnabled = settingsMap.sidebar_recent_enabled !== "false";
-    const sidebarSettings: SidebarSettings = {
-      enabled: sidebarRecentEnabled,
-      duration: sidebarRecentDuration,
-    };
-
     const result: PublishedDirectory = {
       apps,
       posts: guideRows.map(toPost),
       editors: apps.filter((app) => app.editorChoice).map((app) => app.slug),
       categories,
       tombstones,
-      sidebarSettings,
     };
 
     cachedDirectory = { data: result, timestamp: Date.now() };
@@ -542,10 +525,6 @@ export async function publishedDirectory(): Promise<PublishedDirectory> {
       editors: seedApps.filter((app) => app.editorChoice).map((app) => app.slug),
       categories: shelfCategories,
       tombstones: [],
-      sidebarSettings: {
-        enabled: true,
-        duration: "24h",
-      },
     };
   }
 }
@@ -677,7 +656,6 @@ export type PublicOffer = {
   slots: EditorChoiceSlotsInfo;
   priceCents: number;
   compareCents: number;
-  sidebarSettings?: SidebarSettings;
 };
 
 let cachedPublicOffer: { data: PublicOffer; timestamp: number } | null = null;
@@ -830,18 +808,6 @@ export async function publicOffer(): Promise<PublicOffer> {
       openDates: hotOpenDates,
     };
 
-    const rawDuration = map.sidebar_recent_duration;
-    const sidebarRecentDuration: SidebarRecentDuration =
-      rawDuration === "7d" || rawDuration === "15d" || rawDuration === "30d" || rawDuration === "all" || rawDuration === "24h"
-        ? rawDuration
-        : "24h";
-    const sidebarRecentEnabled = map.sidebar_recent_enabled !== "false";
-
-    const sidebarSettings: SidebarSettings = {
-      enabled: sidebarRecentEnabled,
-      duration: sidebarRecentDuration,
-    };
-
     const result: PublicOffer = {
       featuredPriceCents,
       featuredCompareCents,
@@ -862,7 +828,6 @@ export async function publicOffer(): Promise<PublicOffer> {
         nextDate: defaultNextDate,
         openDates: [...featuredOpenDates, ...articleOpenDates].sort(),
       },
-      sidebarSettings,
     };
 
     cachedPublicOffer = { data: result, timestamp: Date.now() };
@@ -914,35 +879,7 @@ export async function publicOffer(): Promise<PublicOffer> {
         nextDate,
         openDates: [],
       },
-      sidebarSettings: {
-        enabled: true,
-        duration: "24h",
-      },
     };
-  }
-}
-
-export async function updateSidebarSettings(settings: {
-  duration?: string;
-  enabled?: boolean;
-}): Promise<void> {
-  invalidatePublicOfferCache();
-  invalidatePublishedDirectoryCache();
-  const sql = await directorySql();
-  if (settings.duration !== undefined) {
-    const valid = ["24h", "7d", "15d", "30d", "all"].includes(settings.duration) ? settings.duration : "24h";
-    await sql.query(
-      `insert into settings (key, value) values ('sidebar_recent_duration', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [valid],
-    );
-  }
-  if (settings.enabled !== undefined) {
-    await sql.query(
-      `insert into settings (key, value) values ('sidebar_recent_enabled', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [String(settings.enabled)],
-    );
   }
 }
 
@@ -1182,21 +1119,6 @@ export async function adminStats() {
       category: a.category_name,
     }));
 
-  const upvoteSettings = await getUpvoteSettings();
-
-  const now = Date.now();
-  const added24h = live.filter((a) => a.created_at && now - new Date(a.created_at).getTime() <= 24 * 3600 * 1000).length;
-  const added7d = live.filter((a) => a.created_at && now - new Date(a.created_at).getTime() <= 7 * 86400 * 1000).length;
-  const added15d = live.filter((a) => a.created_at && now - new Date(a.created_at).getTime() <= 15 * 86400 * 1000).length;
-  const added30d = live.filter((a) => a.created_at && now - new Date(a.created_at).getTime() <= 30 * 86400 * 1000).length;
-  const recentCounts = {
-    "24h": added24h,
-    "7d": added7d,
-    "15d": added15d,
-    "30d": added30d,
-    all: live.length,
-  };
-
   return {
     free: live.filter((app) => app.pricing === "free").length,
     paid: live.filter((app) => app.pricing === "paid").length,
@@ -1221,12 +1143,10 @@ export async function adminStats() {
     draftGuides: guides.filter((guide) => guide.status !== "published").length,
     revenueCents: Number(revenue[0]?.cents ?? 0),
     telegramConfigured: isTelegramConfigured(),
-    upvoteSettings,
     totalCardClicks,
     totalTryClicks,
     recentAudit,
     topPerforming,
-    recentCounts,
   };
 }
 
@@ -2913,7 +2833,6 @@ export async function getDashboardByToken(token: string): Promise<DashboardViewD
     views7d: 0,
     clickCount: 0,
     tryCount: 0,
-    upvoteCount: 0,
     createdAt: iso(sub.created_at),
     demo: sub.demo,
     related: [],
@@ -3225,194 +3144,4 @@ export async function startDashboardUpgradeCheckout(
     const message = error instanceof Error ? error.message : "Checkout could not be started.";
     return { ok: false, error: message };
   }
-}
-
-// -------------------------------------------------------------
-// Upvote Settings & System
-// -------------------------------------------------------------
-export type UpvoteSettings = {
-  upvotesEnabled: boolean;
-  autoHotEnabled: boolean;
-  hotThreshold: number;
-};
-
-let cachedUpvoteSettings: { data: UpvoteSettings; timestamp: number } | null = null;
-const UPVOTE_SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes in-memory cache
-
-export function invalidateUpvoteSettingsCache() {
-  cachedUpvoteSettings = null;
-}
-
-export async function getUpvoteSettings(): Promise<UpvoteSettings> {
-  if (cachedUpvoteSettings && Date.now() - cachedUpvoteSettings.timestamp < UPVOTE_SETTINGS_CACHE_TTL_MS) {
-    return cachedUpvoteSettings.data;
-  }
-  const sql = await directorySql();
-  const rows = await sql.query<{ key: string; value: string }>(
-    "select key, value from settings where key in ('upvotes_enabled', 'upvote_auto_hot_enabled', 'upvote_hot_threshold')",
-  );
-  const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
-  const result: UpvoteSettings = {
-    upvotesEnabled: map.upvotes_enabled === undefined ? true : asBool(map.upvotes_enabled),
-    autoHotEnabled: map.upvote_auto_hot_enabled === undefined ? true : asBool(map.upvote_auto_hot_enabled),
-    hotThreshold: Number(map.upvote_hot_threshold ?? 15) || 15,
-  };
-  cachedUpvoteSettings = { data: result, timestamp: Date.now() };
-  return result;
-}
-
-export async function updateUpvoteSettings(settings: Partial<UpvoteSettings>): Promise<void> {
-  invalidateUpvoteSettingsCache();
-  const sql = await directorySql();
-  if (settings.upvotesEnabled !== undefined) {
-    await sql.query(
-      `insert into settings (key, value) values ('upvotes_enabled', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [String(settings.upvotesEnabled)],
-    );
-  }
-  if (settings.autoHotEnabled !== undefined) {
-    await sql.query(
-      `insert into settings (key, value) values ('upvote_auto_hot_enabled', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [String(settings.autoHotEnabled)],
-    );
-  }
-  if (settings.hotThreshold !== undefined) {
-    await sql.query(
-      `insert into settings (key, value) values ('upvote_hot_threshold', $1)
-       on conflict (key) do update set value = excluded.value`,
-      [String(Math.max(1, Math.round(settings.hotThreshold)))],
-    );
-  }
-}
-
-export async function submitAppUpvote(
-  appId: string,
-  fingerprint: string,
-  extraFingerprints: string[] = [],
-): Promise<{
-  ok: boolean;
-  alreadyVoted: boolean;
-  upvoteCount: number;
-  promotedToHot: boolean;
-  message?: string;
-}> {
-  const sql = await directorySql();
-  const settings = await getUpvoteSettings();
-  if (!settings.upvotesEnabled) {
-    return { ok: false, alreadyVoted: false, upvoteCount: 0, promotedToHot: false, message: "Upvoting is currently disabled" };
-  }
-
-  const allFingerprints = Array.from(new Set([fingerprint, ...extraFingerprints].map((f) => f.trim()).filter(Boolean)));
-  if (allFingerprints.length === 0) {
-    return { ok: false, alreadyVoted: false, upvoteCount: 0, promotedToHot: false, message: "Invalid device fingerprint" };
-  }
-
-  // Check if any device fingerprint (IP+UA, HttpOnly cookie, or visitorId) already voted for this app
-  const placeholders = allFingerprints.map((_, idx) => `$${idx + 2}`).join(", ");
-  const existing = await sql.query<{ id: string }>(
-    `select id from app_upvotes where app_id = $1 and fingerprint in (${placeholders}) limit 1`,
-    [appId, ...allFingerprints],
-  );
-  if (existing.length > 0) {
-    const cur = await sql.query<{ upvote_count: number }>("select upvote_count from apps where id = $1 limit 1", [appId]);
-    return {
-      ok: true,
-      alreadyVoted: true,
-      upvoteCount: Number(cur[0]?.upvote_count ?? 0),
-      promotedToHot: false,
-    };
-  }
-
-  // Atomic insert guard: only increment upvote_count if a new row was actually inserted
-  const inserted = await sql.query<{ id: string }>(
-    "insert into app_upvotes (app_id, fingerprint) values ($1, $2) on conflict (app_id, fingerprint) do nothing returning id",
-    [appId, allFingerprints[0]],
-  );
-  if (inserted.length === 0) {
-    const cur = await sql.query<{ upvote_count: number }>("select upvote_count from apps where id = $1 limit 1", [appId]);
-    return {
-      ok: true,
-      alreadyVoted: true,
-      upvoteCount: Number(cur[0]?.upvote_count ?? 0),
-      promotedToHot: false,
-    };
-  }
-
-  // Record remaining device fingerprints for future dedup checks
-  for (const fp of allFingerprints.slice(1)) {
-    await sql.query(
-      "insert into app_upvotes (app_id, fingerprint) values ($1, $2) on conflict (app_id, fingerprint) do nothing",
-      [appId, fp],
-    );
-  }
-
-  // Increment upvote_count atomically
-  const updatedRows = await sql.query<{ id: string; upvote_count: number; is_hot: boolean }>(
-    `update apps set upvote_count = coalesce(upvote_count, 0) + 1 where id = $1 returning id, upvote_count, is_hot`,
-    [appId],
-  );
-  const row = updatedRows[0];
-  const newCount = Number(row?.upvote_count ?? 0);
-  const currentlyHot = asBool(row?.is_hot);
-
-  let promotedToHot = false;
-  if (settings.autoHotEnabled && !currentlyHot && newCount >= settings.hotThreshold) {
-    const activeHot = await countActiveHotApps();
-    if (activeHot < MAX_HOT_SLOTS) {
-      await sql.query(
-        "update apps set is_hot = true, hot_marked_at = now(), updated_at = now() where id = $1",
-        [appId],
-      );
-      invalidatePublishedDirectoryCache();
-      await audit(sql, "auto_promote_hot", appId, `Auto-promoted to Hot via ${newCount} upvotes (threshold: ${settings.hotThreshold})`);
-      promotedToHot = true;
-    } else {
-      const offer = await publicOffer();
-      const nextHotIso = offer.hotSlots.openDates[0] || new Date(Date.now() + 7 * 86400000).toISOString();
-      await sql.query(
-        "update apps set hot_scheduled_for = $2, updated_at = now() where id = $1 and hot_scheduled_for is null",
-        [appId, nextHotIso],
-      );
-      await audit(sql, "auto_schedule_hot", appId, `Hot slots full (6/6). Scheduled for next cycle ${nextHotIso} via ${newCount} upvotes`);
-    }
-  }
-
-  return {
-    ok: true,
-    alreadyVoted: false,
-    upvoteCount: newCount,
-    promotedToHot,
-  };
-}
-
-export async function promoteEligibleUpvotedApps(): Promise<number> {
-  const sql = await directorySql();
-  const settings = await getUpvoteSettings();
-  if (!settings.autoHotEnabled) return 0;
-
-  const activeHot = await countActiveHotApps();
-  const availableSlots = Math.max(0, MAX_HOT_SLOTS - activeHot);
-  if (availableSlots <= 0) return 0;
-
-  const rows = await sql.query<{ id: string }>(
-    `update apps
-     set is_hot = true, hot_marked_at = now(), updated_at = now()
-     where id in (
-       select id from apps
-       where status = 'published'
-         and is_hot = false
-         and coalesce(upvote_count, 0) >= $1
-       order by upvote_count desc, created_at asc
-       limit $2
-     )
-     returning id`,
-    [settings.hotThreshold, availableSlots],
-  );
-  if (rows.length > 0) {
-    invalidatePublishedDirectoryCache();
-    await audit(sql, "cron_promote_hot", `${rows.length} apps`, `Promoted to hot via upvotes cron (threshold: ${settings.hotThreshold})`);
-  }
-  return rows.length;
 }

@@ -34,7 +34,6 @@ export function SiteHeader({
   const isAppsActive = pathname === "/apps" || pathname?.startsWith("/apps/");
   const isCategoriesActive = pathname?.startsWith("/categories") || openDropdown === "categories";
   const isAlternativesActive = pathname === "/alternatives" || pathname?.startsWith("/alternatives/");
-  const isDealsActive = pathname === "/deals" || pathname?.startsWith("/deals/");
   const isBlogActive = pathname === "/blog" || pathname?.startsWith("/blog/");
   const isDevelopersActive = openDropdown === "developers";
 
@@ -202,16 +201,6 @@ export function SiteHeader({
               }`}
             >
               Alternatives
-            </Link>
-            <Link
-              href="/deals"
-              className={`rounded-lg px-2.5 py-1.5 transition ${
-                isDealsActive
-                  ? "text-accent font-semibold"
-                  : "text-body hover:bg-surface-2 hover:text-ink"
-              }`}
-            >
-              Deals
             </Link>
             <Link
               href="/blog"
@@ -471,7 +460,6 @@ export function SiteHeader({
               {[
                 { label: "Apps", href: "/apps" },
                 { label: "Featured", href: "/#featured" },
-                { label: "Deals", href: "/deals" },
                 { label: "Categories", href: "/categories" },
                 { label: "Alternatives", href: "/alternatives" },
                 { label: "Blog", href: "/blog" },

@@ -152,9 +152,9 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
   const [alternatives, setAlternatives] = useState<string[]>(initial.alternatives);
   const [altInput, setAltInput] = useState("");
   const [socialLinks, setSocialLinks] = useState<Record<string, string>>(initial.socialLinks);
-  const [dealOffer, setDealOffer] = useState(initial.dealOffer);
-  const [dealCode, setDealCode] = useState(initial.dealCode);
-  const [dealEndsAt, setDealEndsAt] = useState(initial.dealEndsAt);
+  const [dealOffer] = useState(initial.dealOffer);
+  const [dealCode] = useState(initial.dealCode);
+  const [dealEndsAt] = useState(initial.dealEndsAt);
   const [badgeTheme, setBadgeTheme] = useState<"light" | "dark">("light");
   const [badgeOk, setBadgeOk] = useState(initial.badgeOk);
   const [checkingBadge, setCheckingBadge] = useState(false);
@@ -176,7 +176,6 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
   const categoriesDone = Boolean(mainCategory);
   const altFilled = alternatives.length > 0;
   const socialsFilled = Object.values(socialLinks).some((v) => v.trim().length > 0);
-  const discountFilled = Boolean(dealOffer.trim() || dealCode.trim());
 
   const missingItems: string[] = [];
   if (!aboutDone) missingItems.push("about");
@@ -301,7 +300,6 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
     { id: "section-categories", label: "Categories", done: categoriesDone, required: true },
     { id: "section-alternatives", label: "An alternative to", done: altFilled, required: false },
     { id: "section-socials", label: "Social links", done: socialsFilled, required: false },
-    { id: "section-discount", label: "Deal for members", done: discountFilled, required: false },
     { id: "section-badge", label: "Badge", done: badgeOk, required: false },
   ];
 
@@ -982,53 +980,7 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
             </div>
           </section>
 
-          {/* Section 8: Deal for PickMacApps members */}
-          <section id="section-discount" className="scroll-mt-24 space-y-4 border-t border-line pt-8">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-[18px] font-bold text-ink">Deal for PickMacApps members</h2>
-                <span className="text-[12px] text-muted">Optional</span>
-              </div>
-              <p className="mt-1 text-[13px] text-muted">
-                A code for people who find your app here, and a reason to pick yours. The offer shows on your card and page, and on Deals.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-[13px] font-medium text-ink">The offer</label>
-                <input
-                  type="text"
-                  maxLength={20}
-                  value={dealOffer}
-                  onChange={(e) => setDealOffer(e.target.value)}
-                  placeholder="20% off"
-                  className="mt-1.5 h-10 w-full rounded-xl bg-surface-2 px-3 text-[13.5px] text-ink outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-medium text-ink">Code</label>
-                <input
-                  type="text"
-                  value={dealCode}
-                  onChange={(e) => setDealCode(e.target.value)}
-                  placeholder="PICKMAC20"
-                  className="mt-1.5 h-10 w-full rounded-xl bg-surface-2 px-3 text-[13.5px] text-ink outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[13px] font-medium text-ink">Ends</label>
-                <input
-                  type="date"
-                  value={dealEndsAt}
-                  onChange={(e) => setDealEndsAt(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-xl bg-surface-2 px-3 text-[13.5px] text-ink outline-none"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Section 9: Featured on PickMacApps badge */}
+          {/* Section 8: Featured on PickMacApps badge */}
           <section id="section-badge" className="scroll-mt-24 space-y-4 border-t border-line pt-8">
             <div className="flex items-center gap-2">
               <h2 className="text-[18px] font-bold text-ink">Featured on PickMacApps badge</h2>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Compass, Plus, Tag } from "lucide-react";
+import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData } from "@/lib/catalog";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
@@ -37,12 +37,12 @@ export default async function HomePage() {
 
           {/* Display H1 */}
           <h1 className="mt-5 max-w-4xl text-[38px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[54px] lg:text-[62px]">
-            Discover the best
+            Try the best
             <br />
             <span className="inline-flex items-center align-middle text-muted">
               <AppleLogo className="mr-2 inline h-[0.82em] w-[0.82em] -translate-y-[0.06em]" />
             </span>
-            <span className="text-muted">Mac apps.</span>
+            <span className="text-muted">Mac apps, picked by hand.</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-[15.5px] leading-relaxed text-muted sm:text-[17px]">
@@ -95,85 +95,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 3. SEASONAL DEALS BANNER */}
-        <section id="deals" aria-labelledby="deals-heading" className="py-8">
-          <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#09090b] text-white shadow-sm">
-            {/* Top Header Row */}
-            <div className="flex flex-col justify-between gap-6 p-6 sm:p-7 lg:flex-row lg:items-center">
-              <div className="flex items-start gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#161618] text-white">
-                  <Tag className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2
-                    id="deals-heading"
-                    className="text-[22px] font-bold leading-tight tracking-tight text-white sm:text-[26px]"
-                  >
-                    {data.dealCampaign.title}
-                  </h2>
-                  <p className="mt-1 text-[13.5px] font-medium text-zinc-400">
-                    {data.dealCampaign.windowLabel} · {data.dealsApps.length}{" "}
-                    {data.dealsApps.length === 1 ? "deal" : "deals"}
-                  </p>
-                  <p className="mt-2.5 max-w-xl text-[13px] leading-relaxed text-zinc-400">
-                    Make a Mac app? Add your deal for free. It shows on the deals page, on your app&apos;s page and in the newsletter.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a
-                  href="https://pickmacapps.store/sponsor"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-zinc-950 transition hover:bg-zinc-200"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Add your deal</span>
-                </a>
-                <Link
-                  href="/deals"
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-white/10"
-                >
-                  <span>See the deals</span>
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Bottom 3-Column Flush Divided Grid */}
-            <div className="grid grid-cols-1 border-t border-white/10 sm:grid-cols-3">
-              {data.dealsApps.map((app, idx) => (
-                <Link
-                  key={app.slug}
-                  href={`/apps/${app.slug}`}
-                  className={`group flex items-center gap-3.5 px-6 py-4 transition hover:bg-white/[0.04] ${
-                    idx % 3 !== 2 ? "sm:border-r sm:border-white/10" : ""
-                  } ${idx < 3 ? "border-b border-white/10" : "border-b border-white/10 sm:border-b-0"}`}
-                >
-                  <img
-                    src={app.icon}
-                    alt={app.name}
-                    loading="lazy"
-                    className="h-9 w-9 shrink-0 rounded-[9px] border border-white/10 bg-[#161618] object-cover"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[13.5px] font-semibold text-white group-hover:text-accent">
-                      {app.name}
-                    </p>
-                    <p className="truncate text-[12px] text-zinc-400">
-                      {app.dealBadge}
-                      {app.priceLabel ? ` (${app.priceLabel})` : ""}
-                    </p>
-                  </div>
-                </Link>
-              ))}
-              {data.dealsApps.length === 5 && (
-                <div aria-hidden="true" className="hidden sm:block" />
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
+        {/* 3. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <DirectorySection apps={data.apps} categories={data.categories} />
@@ -185,7 +107,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 5. BROWSE BY CATEGORY (4-COLUMN GRID) */}
+        {/* 4. BROWSE BY CATEGORY (4-COLUMN GRID) */}
         <section id="categories" aria-labelledby="categories-heading" className="py-10">
           <div className="flex items-center justify-between gap-4">
             <h2 id="categories-heading" className="text-[22px] font-bold tracking-tight text-ink">
@@ -220,7 +142,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 6. FROM THE BLOG (3-COLUMN EDITORIAL GRID) */}
+        {/* 5. FROM THE BLOG (3-COLUMN EDITORIAL GRID) */}
         <section id="blog" aria-labelledby="blog-heading" className="py-10">
           <div className="flex items-end justify-between gap-4">
             <div>

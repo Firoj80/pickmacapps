@@ -31,7 +31,7 @@ export default function BadgePage() {
           {[
             {
               title: "Listed at the top",
-              desc: "Verified apps are listed above the others on the home page, in categories, on alternatives and open source pages, and in deals.",
+              desc: "Verified apps are listed above the others on the home page, in categories, and on alternatives and open-source pages.",
             },
             {
               title: "Reviewed first",

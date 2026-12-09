@@ -18,8 +18,6 @@ import {
   setChoicePrice,
   setPackagePrice,
   toggleAppHot,
-  updateSidebarSettings,
-  updateUpvoteSettings,
   verifySubmissionBadge,
 } from "@/lib/directory.server";
 import { registerTelegramWebhook } from "@/lib/telegram.server";
@@ -196,23 +194,6 @@ export async function handleAdminPost(request: Request) {
         return redirect(`/admin?error=${encodeURIComponent(`Badge check failed: ${result.message}`)}`);
       }
       return redirect("/admin?saved=badge_ok");
-    }
-    if (action === "update-upvote-settings") {
-      const upvotesEnabled = form.get("upvotes_enabled") === "on";
-      const autoHotEnabled = form.get("auto_hot_enabled") === "on";
-      const hotThreshold = Number(form.get("hot_threshold") ?? 15);
-      await updateUpvoteSettings({
-        upvotesEnabled,
-        autoHotEnabled,
-        hotThreshold: Number.isFinite(hotThreshold) && hotThreshold > 0 ? hotThreshold : 15,
-      });
-      return redirect("/admin?saved=upvote_settings");
-    }
-    if (action === "update-sidebar-settings") {
-      const duration = String(form.get("sidebar_duration") ?? "24h");
-      const enabled = form.get("sidebar_enabled") === "on" || form.get("sidebar_enabled") === "true";
-      await updateSidebarSettings({ duration, enabled });
-      return redirect("/admin?saved=sidebar_settings");
     }
     if (action === "approve") {
       const id = String(form.get("id") ?? "");

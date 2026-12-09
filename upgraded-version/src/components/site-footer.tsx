@@ -117,7 +117,6 @@ export function SiteFooter() {
             <p className="text-[13px] font-semibold text-ink">Discover</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
               <li><a href="/#featured" className="hover:text-ink">Featured</a></li>
-              <li><a href="/deals" className="hover:text-ink">Deals</a></li>
               <li><a href="/apps" className="hover:text-ink">Latest apps</a></li>
               <li><a href="/categories" className="hover:text-ink">Categories</a></li>
               <li><a href="/alternatives" className="hover:text-ink">Alternatives</a></li>

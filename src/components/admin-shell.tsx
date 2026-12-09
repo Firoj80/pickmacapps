@@ -10,7 +10,6 @@ export type AdminSection =
   | "guides"
   | "add_guide"
   | "submissions"
-  | "upvotes"
   | "badges"
   | "telegram";
 
@@ -19,7 +18,6 @@ const mainNav = [
   { to: "/admin/stats", label: "App Analytics", id: "stats" as const, icon: "📈", section: "core" },
   { to: "/admin/submissions", label: "Submissions", id: "submissions" as const, icon: "📥", section: "core" },
   { to: "/admin/apps", label: "All Apps", id: "apps" as const, icon: "📱", section: "core" },
-  { to: "/admin/upvotes", label: "Upvotes & Hot", id: "upvotes" as const, icon: "▲", section: "system" },
   { to: "/admin/badges", label: "Free Badges", id: "badges" as const, icon: "🔍", section: "system" },
   { to: "/admin/telegram", label: "Telegram Bot", id: "telegram" as const, icon: "🤖", section: "system" },
   { to: "/admin/guides", label: "All Guides", id: "guides" as const, icon: "📖", section: "system" },
@@ -79,7 +77,6 @@ const savedCopy: Record<string, string> = {
   deleted: "Listing permanently deleted. The URL now serves the Alternatives Hub.",
   token_generated: "Secret submitter dashboard token generated successfully.",
   token_regenerated: "New secret dashboard link generated and updated.",
-  sidebar_settings: "Fresh drops banner settings updated.",
 };
 
 export function Notice({ error, saved }: { error: string; saved: string }) {

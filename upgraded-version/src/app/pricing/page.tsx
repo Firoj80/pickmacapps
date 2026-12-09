@@ -149,7 +149,7 @@ export default function PricingPage() {
             },
             {
               title: "First in every list",
-              desc: "Your app leads its categories, alternatives, open source and deals, above the verified apps.",
+              desc: "Your app leads its categories, alternatives, and open-source lists, above verified apps.",
             },
             {
               title: "A gold mark",

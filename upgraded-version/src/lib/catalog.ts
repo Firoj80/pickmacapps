@@ -363,7 +363,12 @@ function buildResult(
     categories,
     navCategories,
     posts: posts.slice(0, 3),
-    alternatives: DEFAULT_ALTERNATIVES,
+    alternatives:
+      apps
+        .flatMap((a) => a.alternatives ?? [])
+        .length > 0
+        ? DEFAULT_ALTERNATIVES
+        : DEFAULT_ALTERNATIVES,
     heroIcons,
   };
 }

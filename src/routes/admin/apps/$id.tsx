@@ -792,7 +792,7 @@ function EditAppForm({ app }: { app: EditAppData }) {
             <span className="text-xs font-semibold uppercase tracking-wider text-muted">
               Engagement & Stats
             </span>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="mt-3 grid grid-cols-2 gap-2 text-center">
               <div className="rounded-xl border border-line bg-stone-50/70 p-2.5">
                 <div className="text-[10px] font-medium text-muted uppercase">Card Clicks</div>
                 <div className="mt-1 text-lg font-bold text-ink">{app.clickCount ?? 0}</div>
@@ -800,10 +800,6 @@ function EditAppForm({ app }: { app: EditAppData }) {
               <div className="rounded-xl border border-line bg-stone-50/70 p-2.5">
                 <div className="text-[10px] font-medium text-muted uppercase">Try Referrals</div>
                 <div className="mt-1 text-lg font-bold text-emerald-600">{app.tryCount ?? 0}</div>
-              </div>
-              <div className="rounded-xl border border-line bg-stone-50/70 p-2.5">
-                <div className="text-[10px] font-medium text-muted uppercase">Upvotes</div>
-                <div className="mt-1 text-lg font-bold text-ink">▲ {app.upvoteCount ?? 0}</div>
               </div>
             </div>
 
