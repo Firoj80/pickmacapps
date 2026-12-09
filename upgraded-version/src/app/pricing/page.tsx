@@ -61,6 +61,7 @@ export default function PricingPage() {
             desc: "Featured for 7 days, from the day you pick.",
             cta: "Book a week",
             href: "/launch?plan=week",
+            plan: "week",
             highlight: false,
           },
           {
@@ -69,6 +70,7 @@ export default function PricingPage() {
             desc: "Featured for 30 days. About $6 a week.",
             cta: "Book a month",
             href: "/launch?plan=month",
+            plan: "month",
             highlight: false,
           },
           {
@@ -77,6 +79,7 @@ export default function PricingPage() {
             desc: "Featured for 90 days. About $5.50 a week.",
             cta: "Book 3 months",
             href: "/launch?plan=three-months",
+            plan: "three_months",
             highlight: true,
           },
         ].map((tier) => (
@@ -104,6 +107,8 @@ export default function PricingPage() {
             </div>
             <Link
               href={tier.href}
+              data-ml-goal="pricing_cta"
+              data-ml-goal-plan={tier.plan}
               className={`mt-6 inline-flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold transition ${
                 tier.highlight
                   ? "bg-accent text-white hover:bg-accent-hover"
@@ -130,6 +135,7 @@ export default function PricingPage() {
         </div>
         <Link
           href="/submit"
+          data-ml-goal="signup_click"
           className="rounded-full bg-ink px-5 py-2 text-[13.5px] font-semibold text-canvas transition hover:opacity-90"
         >
           Submit your app

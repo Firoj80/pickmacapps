@@ -59,6 +59,7 @@ export function LaunchCheckoutForm({
         </p>
         <Link
           href="/submit"
+          data-ml-goal="signup_click"
           className="mt-5 inline-flex rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-accent-hover"
         >
           Submit your app
@@ -79,6 +80,8 @@ export function LaunchCheckoutForm({
                 key={key}
                 type="button"
                 onClick={() => setPlan(key)}
+                data-ml-goal="pricing_cta"
+                data-ml-goal-plan={key}
                 className={`rounded-2xl border p-3.5 text-left transition cursor-pointer ${
                   plan === key
                     ? "border-accent bg-accent/10 ring-1 ring-accent/30"
@@ -136,6 +139,8 @@ export function LaunchCheckoutForm({
       <button
         type="submit"
         disabled={loading}
+        data-ml-goal="checkout_click"
+        data-ml-goal-plan={plan}
         className="flex h-12 w-full items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
       >
         {loading ? "Redirecting to checkout…" : `Continue to checkout · ${LAUNCH_PLANS[plan].price}`}

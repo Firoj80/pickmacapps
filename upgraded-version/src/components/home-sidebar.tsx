@@ -133,6 +133,7 @@ export function HomeSidebar({
         <div className="mt-4 flex items-center gap-2">
           <Link
             href="/submit"
+            data-ml-goal="signup_click"
             className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-zinc-950 transition hover:bg-white/90"
           >
             <span>Submit app</span>

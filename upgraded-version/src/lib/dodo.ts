@@ -76,6 +76,8 @@ export async function createLaunchCheckout(input: {
   email: string;
   name: string;
   returnUrl: string;
+  mlVisitorId: string;
+  mlSessionId: string;
 }) {
   const apiKey = process.env.DODO_PAYMENTS_API_KEY?.trim();
   const productId = getDodoProductId(input.plan);
@@ -101,6 +103,8 @@ export async function createLaunchCheckout(input: {
         plan: input.plan,
         start_date: input.startDate,
         days: String(LAUNCH_PLANS[input.plan].days),
+        ml_visitor_id: input.mlVisitorId,
+        ml_session_id: input.mlSessionId,
       },
     }),
   });

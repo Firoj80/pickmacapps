@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import type { User } from "@supabase/supabase-js";
 import { ArrowLeft, Mail } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PickMacAppsIcon } from "@/components/brand-logo";
@@ -61,14 +62,26 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   };
 
   const continueAfterAuth = async (
-    userId: string,
+    user: User,
     supabase: NonNullable<ReturnType<typeof createSupabaseBrowserClient>>,
   ) => {
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("username, name")
-      .eq("id", userId)
+      .eq("id", user.id)
       .maybeSingle();
+
+    const metadataName =
+      typeof user.user_metadata?.full_name === "string"
+        ? user.user_metadata.full_name
+        : typeof user.user_metadata?.name === "string"
+          ? user.user_metadata.name
+          : undefined;
+    window.minilytics?.("identify", {
+      user_id: user.id,
+      email: user.email ?? undefined,
+      name: profile?.name || metadataName,
+    });
 
     setLoading(null);
     if (profileError) {
@@ -114,9 +127,25 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
         return;
       }
 
+      window.minilytics?.("goal", "signup_completed");
+
       if (data.session && data.user) {
-        await continueAfterAuth(data.user.id, supabase);
+        await continueAfterAuth(data.user, supabase);
         return;
+      }
+
+      if (data.user) {
+        const metadataName =
+          typeof data.user.user_metadata?.full_name === "string"
+            ? data.user.user_metadata.full_name
+            : typeof data.user.user_metadata?.name === "string"
+              ? data.user.user_metadata.name
+              : undefined;
+        window.minilytics?.("identify", {
+          user_id: data.user.id,
+          email: data.user.email ?? normalizedEmail,
+          name: metadataName,
+        });
       }
 
       setLoading(null);
@@ -143,7 +172,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
     }
 
     setPassword("");
-    await continueAfterAuth(data.user.id, supabase);
+    await continueAfterAuth(data.user, supabase);
   };
 
   const handleSendCode = async (e: React.FormEvent) => {
@@ -202,7 +231,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
     }
 
     if (verifyData.user) {
-      await continueAfterAuth(verifyData.user.id, supabase);
+      await continueAfterAuth(verifyData.user, supabase);
       return;
     }
 
@@ -343,6 +372,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
           <button
             type="submit"
             disabled={!email.trim() || !password || loading !== null}
+            data-ml-goal={emailMode === "signup" ? "signup_click" : undefined}
             className="h-11 w-full rounded-xl bg-accent text-[13.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
           >
             {loading === "email"

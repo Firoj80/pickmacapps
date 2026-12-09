@@ -180,6 +180,7 @@ export function SiteHeader({
                       </div>
                       <Link
                         href="/submit"
+                        data-ml-goal="signup_click"
                         onClick={() => setOpenDropdown(null)}
                         className="inline-flex items-center gap-1.5 text-muted hover:text-ink"
                       >
@@ -436,6 +437,7 @@ export function SiteHeader({
 
             <Link
               href="/submit"
+              data-ml-goal="signup_click"
               className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-[13px] font-semibold text-white shadow-xs transition hover:brightness-110"
             >
               <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />

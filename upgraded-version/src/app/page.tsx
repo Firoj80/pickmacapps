@@ -26,6 +26,7 @@ export default async function HomePage() {
           {/* Status / SEO Pill */}
           <Link
             href="/submit"
+            data-ml-goal="signup_click"
             className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-muted shadow-2xs transition hover:border-line-2 hover:text-ink"
           >
             <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-bold text-accent">
@@ -65,6 +66,7 @@ export default async function HomePage() {
             </a>
             <Link
               href="/submit"
+              data-ml-goal="signup_click"
               className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
             >
               <SubmitMascotIcon className="h-4 w-4 shrink-0" />

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createLaunchCheckout, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
 
   const origin = new URL(request.url).origin;
   const returnUrl = `${origin}/dashboard?launch=success&app=${encodeURIComponent(String(app.slug))}`;
+  const cookieJar = await cookies();
 
   try {
     const checkoutUrl = await createLaunchCheckout({
@@ -53,6 +55,8 @@ export async function POST(request: Request) {
       email: user.email ?? "",
       name: user.email?.split("@")[0] || "Developer",
       returnUrl,
+      mlVisitorId: cookieJar.get("ml_vid")?.value ?? "",
+      mlSessionId: cookieJar.get("ml_sid")?.value ?? "",
     });
 
     return NextResponse.json({ ok: true, checkoutUrl });
