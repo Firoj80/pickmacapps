@@ -33,7 +33,9 @@ export function SiteHeader({
   const pathname = usePathname();
   const isAppsActive = pathname === "/apps" || pathname?.startsWith("/apps/");
   const isCategoriesActive = pathname?.startsWith("/categories") || openDropdown === "categories";
+  const isAlternativesActive = pathname === "/alternatives" || pathname?.startsWith("/alternatives/");
   const isDealsActive = pathname === "/deals" || pathname?.startsWith("/deals/");
+  const isBlogActive = pathname === "/blog" || pathname?.startsWith("/blog/");
   const isDevelopersActive = openDropdown === "developers";
 
   useEffect(() => {
@@ -192,8 +194,12 @@ export function SiteHeader({
             </div>
 
             <Link
-              href="/#alternatives"
-              className="rounded-lg px-2.5 py-1.5 text-body transition hover:bg-surface-2 hover:text-ink"
+              href="/alternatives"
+              className={`rounded-lg px-2.5 py-1.5 transition ${
+                isAlternativesActive
+                  ? "text-accent font-semibold"
+                  : "text-body hover:bg-surface-2 hover:text-ink"
+              }`}
             >
               Alternatives
             </Link>
@@ -208,8 +214,12 @@ export function SiteHeader({
               Deals
             </Link>
             <Link
-              href="/#blog"
-              className="rounded-lg px-2.5 py-1.5 text-body transition hover:bg-surface-2 hover:text-ink"
+              href="/blog"
+              className={`rounded-lg px-2.5 py-1.5 transition ${
+                isBlogActive
+                  ? "text-accent font-semibold"
+                  : "text-body hover:bg-surface-2 hover:text-ink"
+              }`}
             >
               Blog
             </Link>
@@ -463,8 +473,8 @@ export function SiteHeader({
                 { label: "Featured", href: "/#featured" },
                 { label: "Deals", href: "/deals" },
                 { label: "Categories", href: "/categories" },
-                { label: "Alternatives", href: "/#alternatives" },
-                { label: "Blog", href: "/#blog" },
+                { label: "Alternatives", href: "/alternatives" },
+                { label: "Blog", href: "/blog" },
               ].map((item) => (
                 <a
                   key={item.label}

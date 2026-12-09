@@ -167,20 +167,121 @@ function mapCatalogApps(): AppItem[] {
   });
 }
 
-function mapCatalogPosts(): PostItem[] {
+function inferPostCategory(slug: string, tags: string[]): string {
+  const s = slug.toLowerCase();
+  if (s.includes("alternative")) return "Roundups";
+  if (s.includes("introducing") || s.includes("update")) return "Updates";
+  if (s.includes("sell") || s.includes("market")) return "Marketing";
+  if (s.includes("swift") || s.includes("build") || s.includes("dev")) return "Development";
+  if (tags.some((t) => /free|utility|productivity/i.test(t))) return "Guides";
+  return "Guides";
+}
+
+export function mapCatalogPosts(): PostItem[] {
   const rawPosts = Array.isArray(rawCatalog.posts) ? rawCatalog.posts : [];
-  return rawPosts.slice(0, 6).map((p) => {
+  return rawPosts.map((p) => {
     const post = p as Record<string, unknown>;
+    const slug = String(post.slug || "");
+    const tags = Array.isArray(post.tags) ? post.tags.map(String) : ["Guides"];
     return {
-      slug: String(post.slug || ""),
-      title: String(post.title || ""),
+      slug,
+      title: String(post.title || "").replace(/\s*\|\s*PickMacApps\s*$/i, ""),
+      h1: typeof post.h1 === "string" ? post.h1 : undefined,
       excerpt: String(post.excerpt || ""),
+      date: typeof post.date === "string" ? post.date : undefined,
       dateLabel: String(post.dateLabel || "Dec 2026"),
       minutes: Number(post.minutes || 4),
-      tags: Array.isArray(post.tags) ? post.tags.map(String) : ["Guides"],
+      tags,
+      category:
+        typeof post.category === "string"
+          ? post.category
+          : inferPostCategory(slug, tags),
       coverImage: typeof post.coverImage === "string" ? post.coverImage : undefined,
+      toc: Array.isArray(post.toc)
+        ? (post.toc as Array<{ id?: unknown; label?: unknown }>).map((t) => ({
+            id: String(t.id || ""),
+            label: String(t.label || ""),
+          }))
+        : undefined,
+      html: typeof post.html === "string" ? post.html : undefined,
+      more: Array.isArray(post.more) ? post.more.map(String) : undefined,
     };
   });
+}
+
+export interface AlternativeTarget {
+  name: string;
+  slug: string;
+  count: number;
+  categoryName: string;
+  categorySlug: string;
+  icon?: string;
+  website?: string;
+  tagline?: string;
+  apps: AppItem[];
+}
+
+function slugifyAlt(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function buildAlternativeTargets(apps: AppItem[]): AlternativeTarget[] {
+  const bySlug = new Map<string, { name: string; apps: AppItem[] }>();
+
+  for (const app of apps) {
+    if (!Array.isArray(app.alternatives)) continue;
+    for (const rawName of app.alternatives) {
+      const name = String(rawName || "").trim();
+      if (!name) continue;
+      const slug = slugifyAlt(name);
+      if (!slug) continue;
+      const existing = bySlug.get(slug);
+      if (existing) {
+        if (!existing.apps.some((a) => a.slug === app.slug)) {
+          existing.apps.push(app);
+        }
+      } else {
+        bySlug.set(slug, { name, apps: [app] });
+      }
+    }
+  }
+
+  for (const def of DEFAULT_ALTERNATIVES) {
+    if (!bySlug.has(def.slug)) {
+      bySlug.set(def.slug, { name: def.name, apps: [] });
+    }
+  }
+
+  const appBySlug = new Map<string, AppItem>();
+  for (const app of apps) {
+    appBySlug.set(app.slug.toLowerCase(), app);
+    appBySlug.set(slugifyAlt(app.name), app);
+  }
+
+  const results: AlternativeTarget[] = [];
+  for (const [slug, entry] of bySlug.entries()) {
+    if (entry.apps.length === 0) continue;
+    const matchedTargetApp = appBySlug.get(slug);
+    const sampleApp = matchedTargetApp ?? entry.apps[0];
+    const catSlug = normalizeToMacBaseSlug(sampleApp.category);
+    const catDef = CATEGORY_MAP.get(catSlug);
+    results.push({
+      name: matchedTargetApp?.name ?? entry.name,
+      slug,
+      count: entry.apps.length,
+      categoryName: catDef?.name ?? sampleApp.categoryName ?? "Mac Apps",
+      categorySlug: catSlug,
+      icon: matchedTargetApp?.icon || sampleApp.icon,
+      website: matchedTargetApp?.website,
+      tagline: matchedTargetApp?.tagline,
+      apps: entry.apps,
+    });
+  }
+
+  return results.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
 
 function buildCategories(apps: AppItem[]): {
@@ -223,9 +324,12 @@ function buildResult(
   );
 
   const featuredPool = [
-    ...apps.filter((a) => a.editorChoice && a.featuredTier === "article"),
-    ...apps.filter((a) => (a.editorChoice || a.featured) && a.featuredTier !== "article"),
-    ...sortedNewest,
+    ...apps.filter(
+      (a) => (a.editorChoice || a.featured) && a.featuredTier === "article",
+    ),
+    ...apps.filter(
+      (a) => (a.editorChoice || a.featured) && a.featuredTier !== "article",
+    ),
   ];
   const seenFeatured = new Set<string>();
   const featuredApps: AppItem[] = [];
@@ -233,7 +337,6 @@ function buildResult(
     if (seenFeatured.has(app.slug)) continue;
     seenFeatured.add(app.slug);
     featuredApps.push(app);
-    if (featuredApps.length >= 9) break;
   }
 
   const dealsApps = apps

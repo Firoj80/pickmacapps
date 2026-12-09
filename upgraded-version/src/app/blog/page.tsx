@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { mapCatalogPosts } from "@/lib/catalog";
+import { BlogListClient } from "@/components/blog-list-client";
+
+export const metadata: Metadata = {
+  title: "The PickMacApps Blog: Mac Apps, Guides and Reviews",
+  description:
+    "Getting more from your Mac, the apps worth having, honest reviews, and how to build and market a Mac app.",
+};
+
+export default function BlogPage() {
+  const posts = mapCatalogPosts();
+
+  return (
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
+      <h1 className="text-[32px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
+        Blog
+      </h1>
+      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+        Getting more from your Mac, the apps worth having, honest reviews, and how to build and
+        market a Mac app.
+      </p>
+
+      <BlogListClient posts={posts} />
+    </main>
+  );
+}

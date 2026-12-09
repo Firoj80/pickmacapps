@@ -120,7 +120,8 @@ export function SiteFooter() {
               <li><a href="/deals" className="hover:text-ink">Deals</a></li>
               <li><a href="/apps" className="hover:text-ink">Latest apps</a></li>
               <li><a href="/categories" className="hover:text-ink">Categories</a></li>
-              <li><a href="https://pickmacapps.store/compare" className="hover:text-ink">Alternatives</a></li>
+              <li><a href="/alternatives" className="hover:text-ink">Alternatives</a></li>
+              <li><a href="/blog" className="hover:text-ink">Blog</a></li>
             </ul>
           </div>
 

@@ -73,7 +73,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        {/* 2. FEATURED 3x3 GRID */}
+        {/* 2. FEATURED GRID */}
         <section id="featured" aria-labelledby="featured-heading" className="py-8">
           <div className="flex items-center justify-between gap-4">
             <h2 id="featured-heading" className="text-[22px] font-bold tracking-tight text-ink">
@@ -89,7 +89,7 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.featuredApps.slice(0, 9).map((app) => (
+            {data.featuredApps.map((app) => (
               <FeaturedAppCard key={app.slug} app={app} />
             ))}
           </div>

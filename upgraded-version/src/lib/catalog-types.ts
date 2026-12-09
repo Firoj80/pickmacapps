@@ -51,14 +51,25 @@ export interface CategoryItem {
   count: number;
 }
 
+export interface PostTocItem {
+  id: string;
+  label: string;
+}
+
 export interface PostItem {
   slug: string;
   title: string;
+  h1?: string;
   excerpt: string;
+  date?: string;
   dateLabel: string;
   minutes: number;
   tags: string[];
+  category?: string;
   coverImage?: string;
+  toc?: PostTocItem[];
+  html?: string;
+  more?: string[];
 }
 
 export interface AlternativeItem {
