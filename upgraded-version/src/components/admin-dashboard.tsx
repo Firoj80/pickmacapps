@@ -11,6 +11,7 @@ import {
   Star,
 } from "lucide-react";
 import { AdminAppManager, type AdminAppItem, type AdminCategoryOption } from "@/components/admin-app-manager";
+import { AdminCurrentWeekAction } from "@/components/admin-current-week-action";
 import { AdminFeaturedManager, type AdminFeaturedOrder } from "@/components/admin-featured-manager";
 import { AdminReviewList } from "@/components/admin-review-list";
 import { PickMacAppsIcon } from "@/components/brand-logo";
@@ -185,6 +186,8 @@ export function AdminDashboard({
 
             {section === "overview" ? (
               <section aria-label="Overview" className="space-y-8">
+                <AdminCurrentWeekAction />
+
                 <div className="grid gap-4 sm:grid-cols-3">
                   <article className="rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-[#141416]">
                     <p className="text-sm text-zinc-500 dark:text-zinc-400">Total apps</p>
