@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type LaunchPlan = "week" | "month" | "three-months";
 
+export const LEGACY_HOT_APPS_PRODUCT_ID = "pdt_0NqwZzU81dGkqFUIO2Osr";
+
 export const LAUNCH_PLANS: Record<
   LaunchPlan,
   { label: string; days: number; envKey: string }
@@ -74,6 +76,75 @@ async function dodoProductRequest(
     throw new Error(message || `Dodo product request failed (${response.status}).`);
   }
   return result;
+}
+
+export interface VerifiedDodoPayment {
+  paymentId: string;
+  status: string;
+  amountMinor: number;
+  currency: string;
+  paidAt: string;
+  productIds: string[];
+  metadata: Record<string, string>;
+}
+
+export async function getDodoPayment(paymentId: string): Promise<VerifiedDodoPayment> {
+  const response = await fetch(
+    `${dodoBase()}/payments/${encodeURIComponent(paymentId)}`,
+    {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${getDodoApiKey()}` },
+    },
+  );
+  const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) {
+    const message = typeof result.message === "string" ? result.message : "";
+    throw new Error(message || `Dodo payment request failed (${response.status}).`);
+  }
+
+  const rawMetadata =
+    result.metadata && typeof result.metadata === "object"
+      ? (result.metadata as Record<string, unknown>)
+      : {};
+  const productIds = Array.isArray(result.product_cart)
+    ? result.product_cart.flatMap((item) => {
+        if (typeof item !== "object" || item === null) return [];
+        const productId = (item as Record<string, unknown>).product_id;
+        return typeof productId === "string" ? [productId] : [];
+      })
+    : [];
+  const metadata = Object.fromEntries(
+    Object.entries(rawMetadata).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+  const paymentIdFromResponse = result.payment_id;
+  const amountMinor = result.total_amount;
+  const currency = result.currency;
+  const paidAt = result.created_at;
+
+  if (
+    paymentIdFromResponse !== paymentId ||
+    typeof result.status !== "string" ||
+    typeof amountMinor !== "number" ||
+    !Number.isSafeInteger(amountMinor) ||
+    amountMinor <= 0 ||
+    typeof currency !== "string" ||
+    typeof paidAt !== "string" ||
+    !Number.isFinite(Date.parse(paidAt))
+  ) {
+    throw new Error("Dodo returned incomplete or invalid payment details.");
+  }
+
+  return {
+    paymentId,
+    status: result.status,
+    amountMinor,
+    currency,
+    paidAt: new Date(paidAt).toISOString(),
+    productIds,
+    metadata,
+  };
 }
 
 function getUsdPriceCents(product: Record<string, unknown>): number {

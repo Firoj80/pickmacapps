@@ -9,7 +9,10 @@ import {
   type AdminOverviewStats,
   type AdminDashboardSubmission,
 } from "@/components/admin-dashboard";
-import type { AdminFeaturedOrder } from "@/components/admin-featured-manager";
+import type {
+  AdminFeaturedOrder,
+  AdminLegacyHotOrder,
+} from "@/components/admin-featured-manager";
 import { AdminLoginForm } from "@/components/admin-login-form";
 import type {
   AdminAppItem,
@@ -80,6 +83,41 @@ async function getTotalRevenueMinor(client: ServerClient): Promise<number> {
   }
 }
 
+async function getLegacyHotAppsRevenueMinor(client: ServerClient): Promise<number> {
+  const pageSize = 1000;
+  let offset = 0;
+  let total = 0;
+
+  while (true) {
+    const { data, error } = await client
+      .from("legacy_hot_app_orders")
+      .select("amount_minor")
+      .eq("status", "paid")
+      .order("paid_at", { ascending: true })
+      .order("payment_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Unable to calculate legacy Hot Apps revenue: ${error.message}`);
+    }
+
+    const rows = data ?? [];
+    for (const row of rows) {
+      const amount = Number(row.amount_minor);
+      if (!Number.isSafeInteger(amount) || amount < 0) {
+        throw new Error("A legacy Hot Apps order has an invalid revenue amount.");
+      }
+      total += amount;
+      if (!Number.isSafeInteger(total)) {
+        throw new Error("Total legacy Hot Apps revenue exceeds the supported amount.");
+      }
+    }
+
+    if (rows.length < pageSize) return total;
+    offset += pageSize;
+  }
+}
+
 async function countPublishedAlternativePages(client: ServerClient): Promise<number> {
   const pageSize = 1000;
   let offset = 0;
@@ -136,6 +174,7 @@ async function AdminContent() {
   if (!serviceClient) {
     throw new Error("Supabase service client is required for registered-user statistics.");
   }
+  const now = new Date().toISOString();
 
   const [
     { data: submissionRows, error: submissionError },
@@ -143,10 +182,12 @@ async function AdminContent() {
     { data: appRows, error: appError },
     { data: categoryRows, error: categoryError },
     { data: orderRows, error: orderError },
+    { data: legacyOrderRows, error: legacyOrderError },
     { count: totalApps, error: totalAppsError },
-    { count: publishedApps, error: publishedAppsError },
+    { count: activeGoldenApps, error: activeGoldenAppsError },
     registeredUsers,
     totalRevenueMinor,
+    legacyHotAppsRevenueMinor,
     alternativePages,
   ] = await Promise.all([
     supabase
@@ -172,13 +213,22 @@ async function AdminContent() {
       .select("payment_id, app_id, app_name, plan, duration_days, amount_minor, currency, paid_at, starts_at, expires_at, status")
       .order("paid_at", { ascending: false })
       .limit(500),
+    supabase
+      .from("legacy_hot_app_orders")
+      .select("payment_id, product_id, app_id, app_name, duration_days, amount_minor, currency, paid_at, status")
+      .order("paid_at", { ascending: false })
+      .limit(500),
     supabase.from("apps").select("id", { count: "exact", head: true }),
     supabase
       .from("apps")
       .select("id", { count: "exact", head: true })
-      .eq("status", "published"),
+      .eq("status", "published")
+      .in("featured_source", ["paid", "admin"])
+      .lte("featured_at", now)
+      .gt("featured_until", now),
     countRegisteredUsers(serviceClient),
     getTotalRevenueMinor(supabase),
+    getLegacyHotAppsRevenueMinor(supabase),
     countPublishedAlternativePages(supabase),
   ]);
 
@@ -191,11 +241,14 @@ async function AdminContent() {
   if (appError) throw new Error(`Unable to load apps: ${appError.message}`);
   if (categoryError) throw new Error(`Unable to load app categories: ${categoryError.message}`);
   if (orderError) throw new Error(`Unable to load paid featured orders: ${orderError.message}`);
-  if (totalAppsError) throw new Error(`Unable to count apps: ${totalAppsError.message}`);
-  if (publishedAppsError) {
-    throw new Error(`Unable to count published apps: ${publishedAppsError.message}`);
+  if (legacyOrderError) {
+    throw new Error(`Unable to load legacy Hot Apps orders: ${legacyOrderError.message}`);
   }
-  if (totalApps === null || publishedApps === null) {
+  if (totalAppsError) throw new Error(`Unable to count apps: ${totalAppsError.message}`);
+  if (activeGoldenAppsError) {
+    throw new Error(`Unable to count active golden-badge apps: ${activeGoldenAppsError.message}`);
+  }
+  if (totalApps === null || activeGoldenApps === null) {
     throw new Error("Supabase did not return the app counts.");
   }
 
@@ -285,6 +338,21 @@ async function AdminContent() {
     expiresAt: String(row.expires_at),
     status: String(row.status) as AdminFeaturedOrder["status"],
   }));
+  const legacyOrders: AdminLegacyHotOrder[] = (legacyOrderRows ?? []).map((row) => ({
+    paymentId: String(row.payment_id),
+    productId: String(row.product_id),
+    appId: row.app_id ? String(row.app_id) : null,
+    appName: row.app_name ? String(row.app_name) : null,
+    durationDays: Number(row.duration_days),
+    amountMinor: Number(row.amount_minor),
+    currency: String(row.currency),
+    paidAt: String(row.paid_at),
+    status: String(row.status) as AdminLegacyHotOrder["status"],
+  }));
+  const combinedRevenueMinor = totalRevenueMinor + legacyHotAppsRevenueMinor;
+  if (!Number.isSafeInteger(combinedRevenueMinor)) {
+    throw new Error("Total Dodo revenue exceeds the supported amount.");
+  }
   for (const order of orders) {
     if (!Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, order.plan)) {
       throw new Error(`Featured order ${order.paymentId} has an invalid plan.`);
@@ -294,8 +362,8 @@ async function AdminContent() {
   const overviewStats: AdminOverviewStats = {
     registeredUsers,
     totalApps,
-    publishedApps,
-    totalRevenueMinor,
+    activeGoldenApps,
+    totalRevenueMinor: combinedRevenueMinor,
     blogPosts: mapCatalogPosts().length,
     alternativePages,
   };
@@ -303,14 +371,26 @@ async function AdminContent() {
   return (
     <AdminDashboard
       adminEmail={user.email ?? ""}
+      supabaseUsersUrl={getSupabaseUsersUrl()}
       overviewStats={overviewStats}
       apps={apps}
       categories={categories}
       submissions={submissions}
       orphanedApprovedSubmissions={orphanedApprovedSubmissions}
       orders={orders}
+      legacyOrders={legacyOrders}
     />
   );
+}
+
+function getSupabaseUsersUrl(): string | undefined {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!supabaseUrl) return undefined;
+
+  const projectRef = /^https?:\/\/([a-z0-9-]+)\.supabase\.co(?:\/|$)/i.exec(supabaseUrl)?.[1];
+  return projectRef
+    ? `https://supabase.com/dashboard/project/${encodeURIComponent(projectRef)}/auth/users`
+    : undefined;
 }
 
 export default function AdminPage() {

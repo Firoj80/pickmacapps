@@ -10,14 +10,16 @@ import {
   LayoutDashboard,
   LogOut,
   Newspaper,
-  PackageCheck,
   ShieldCheck,
   Star,
   Users,
 } from "lucide-react";
 import { AdminAppManager, type AdminAppItem, type AdminCategoryOption } from "@/components/admin-app-manager";
-import { AdminCurrentWeekAction } from "@/components/admin-current-week-action";
-import { AdminFeaturedManager, type AdminFeaturedOrder } from "@/components/admin-featured-manager";
+import {
+  AdminFeaturedManager,
+  type AdminFeaturedOrder,
+  type AdminLegacyHotOrder,
+} from "@/components/admin-featured-manager";
 import { AdminReviewList } from "@/components/admin-review-list";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -39,7 +41,7 @@ export interface AdminDashboardSubmission {
 export interface AdminOverviewStats {
   registeredUsers: number;
   totalApps: number;
-  publishedApps: number;
+  activeGoldenApps: number;
   totalRevenueMinor: number;
   blogPosts: number;
   alternativePages: number;
@@ -57,20 +59,24 @@ function formatUsdMinor(amountMinor: number): string {
 
 export function AdminDashboard({
   adminEmail,
+  supabaseUsersUrl,
   overviewStats,
   apps,
   categories,
   submissions,
   orphanedApprovedSubmissions,
   orders,
+  legacyOrders,
 }: {
   adminEmail: string;
+  supabaseUsersUrl?: string;
   overviewStats: AdminOverviewStats;
   apps: AdminAppItem[];
   categories: AdminCategoryOption[];
   submissions: AdminDashboardSubmission[];
   orphanedApprovedSubmissions: AdminDashboardSubmission[];
   orders: AdminFeaturedOrder[];
+  legacyOrders: AdminLegacyHotOrder[];
 }) {
   const router = useRouter();
   const [section, setSection] = useState<DashboardSection>("overview");
@@ -82,27 +88,39 @@ export function AdminDashboard({
     caption: string;
     icon: typeof LayoutDashboard;
     iconClass: string;
+    action: "users" | "apps" | "featured" | "blog" | "alternatives" | "pending";
   }[] = [
     {
       title: "Registered users",
       value: overviewStats.registeredUsers.toLocaleString("en-US"),
-      caption: "Supabase accounts",
+      caption: "Open Supabase user accounts",
       icon: Users,
       iconClass: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
+      action: "users",
     },
     {
       title: "Total apps",
       value: overviewStats.totalApps.toLocaleString("en-US"),
-      caption: `${overviewStats.publishedApps.toLocaleString("en-US")} published listings`,
+      caption: "Across all listing statuses",
       icon: Boxes,
       iconClass: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
+      action: "apps",
+    },
+    {
+      title: "Golden badge apps",
+      value: overviewStats.activeGoldenApps.toLocaleString("en-US"),
+      caption: "Currently active paid or admin placements",
+      icon: Star,
+      iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+      action: "featured",
     },
     {
       title: "Total revenue",
       value: formatUsdMinor(overviewStats.totalRevenueMinor),
-      caption: "Dodo payments received, excluding refunds",
+      caption: "Recorded featured and legacy Hot Apps payments",
       icon: CircleDollarSign,
       iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
+      action: "featured",
     },
     {
       title: "Blog posts",
@@ -110,6 +128,7 @@ export function AdminDashboard({
       caption: "Published editorial articles",
       icon: Newspaper,
       iconClass: "bg-amber-500/10 text-amber-600 dark:text-amber-300",
+      action: "blog",
     },
     {
       title: "Alternative pages",
@@ -117,6 +136,7 @@ export function AdminDashboard({
       caption: "Linked from published app listings",
       icon: GitCompareArrows,
       iconClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-300",
+      action: "alternatives",
     },
     {
       title: "Pending reviews",
@@ -124,8 +144,36 @@ export function AdminDashboard({
       caption: "Awaiting an admin decision",
       icon: FileText,
       iconClass: "bg-rose-500/10 text-rose-600 dark:text-rose-300",
+      action: "pending",
     },
   ];
+
+  const handleOverviewAction = (action: (typeof overviewCards)[number]["action"]) => {
+    switch (action) {
+      case "users":
+        if (supabaseUsersUrl) {
+          window.open(supabaseUsersUrl, "_blank", "noopener,noreferrer");
+        } else {
+          setError("Supabase user management is unavailable because the project URL is not configured.");
+        }
+        break;
+      case "apps":
+        setSection("apps");
+        break;
+      case "featured":
+        setSection("featured");
+        break;
+      case "blog":
+        router.push("/blog");
+        break;
+      case "alternatives":
+        router.push("/alternatives");
+        break;
+      case "pending":
+        document.getElementById("pending-submissions")?.scrollIntoView({ behavior: "smooth" });
+        break;
+    }
+  };
 
   const handleSignOut = async () => {
     setError("");
@@ -259,52 +307,19 @@ export function AdminDashboard({
 
             {section === "overview" ? (
               <section aria-label="Overview" className="space-y-8">
-                <section
-                  aria-label="Platform snapshot"
-                  className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#171b27] via-[#111318] to-[#17162a] p-6 text-white shadow-sm sm:p-8"
-                >
-                  <div
-                    aria-hidden="true"
-                    className="absolute -right-14 -top-24 h-64 w-64 rounded-full bg-blue-500/20 blur-3xl"
-                  />
-                  <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-                    <div className="max-w-2xl">
-                      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/15 bg-emerald-300/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-200">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                        Platform snapshot
-                      </span>
-                      <h2 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-                        Your directory, at a glance.
-                      </h2>
-                      <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/60">
-                        Monitor your community, catalog, content, and verified Dodo revenue from one place.
-                      </p>
-                    </div>
-                    <div className="flex min-w-[180px] items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-300">
-                        <PackageCheck className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <p className="text-[11px] font-medium text-white/55">Published apps</p>
-                        <p className="mt-0.5 text-xl font-bold tracking-tight">
-                          {overviewStats.publishedApps.toLocaleString("en-US")}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {overviewCards.map(({ title, value, caption, icon: Icon, iconClass }) => (
-                    <article
+                  {overviewCards.map(({ title, value, caption, icon: Icon, iconClass, action }) => (
+                    <button
                       key={title}
-                      className="group rounded-2xl border border-zinc-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md dark:border-white/10 dark:bg-[#141416] dark:hover:border-white/20"
+                      type="button"
+                      onClick={() => handleOverviewAction(action)}
+                      className="group w-full rounded-2xl border border-zinc-200/80 bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-zinc-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 dark:border-white/10 dark:bg-[#141416] dark:hover:border-white/20"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${iconClass}`}>
                           <Icon className="h-5 w-5" />
                         </span>
-                        <span className="mt-1 h-1.5 w-1.5 rounded-full bg-emerald-500/70" />
+                        <span aria-hidden="true" className="mt-1 text-xs text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-blue-600">↗</span>
                       </div>
                       <p className="mt-5 text-[13px] font-medium text-zinc-500 dark:text-zinc-400">
                         {title}
@@ -313,13 +328,11 @@ export function AdminDashboard({
                         {value}
                       </p>
                       <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-500">{caption}</p>
-                    </article>
+                    </button>
                   ))}
                 </div>
 
-                <AdminCurrentWeekAction />
-
-                <section>
+                <section id="pending-submissions">
                   <div className="mb-4">
                     <h2 className="text-lg font-bold tracking-tight">Pending submissions</h2>
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -349,7 +362,7 @@ export function AdminDashboard({
               </section>
             ) : (
               <section aria-label="Featured and payments">
-                <AdminFeaturedManager apps={apps} orders={orders} />
+                <AdminFeaturedManager apps={apps} orders={orders} legacyOrders={legacyOrders} />
               </section>
             )}
           </div>

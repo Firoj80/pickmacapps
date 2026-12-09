@@ -21,6 +21,18 @@ export interface AdminFeaturedOrder {
   status: "paid" | "revoked" | "refunded";
 }
 
+export interface AdminLegacyHotOrder {
+  paymentId: string;
+  productId: string;
+  appId: string | null;
+  appName: string | null;
+  durationDays: number;
+  amountMinor: number;
+  currency: string;
+  paidAt: string;
+  status: "paid" | "refunded";
+}
+
 function formatPrice(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -46,9 +58,11 @@ function getOrderStatus(order: AdminFeaturedOrder, now: number): string {
 export function AdminFeaturedManager({
   apps,
   orders,
+  legacyOrders,
 }: {
   apps: AdminAppItem[];
   orders: AdminFeaturedOrder[];
+  legacyOrders: AdminLegacyHotOrder[];
 }) {
   const router = useRouter();
   const [plans, setPlans] = useState<LaunchPlanPrice[]>([]);
@@ -361,6 +375,51 @@ export function AdminFeaturedManager({
                     </td>
                     <td className="px-4 py-3.5">
                       {currentTime === null ? "Checking…" : getOrderStatus(order, currentTime)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section>
+        <div className="mb-4">
+          <h2 className="text-lg font-bold tracking-tight">Legacy Hot Apps payments</h2>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            Historical 30-day Hot Apps placements. These are kept separate from Golden Featured badges.
+          </p>
+        </div>
+        {legacyOrders.length === 0 ? (
+          <p className="rounded-2xl border border-dashed border-zinc-300 p-5 text-center text-sm text-zinc-500 dark:border-white/15 dark:text-zinc-400">
+            No legacy Hot Apps payments recorded.
+          </p>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[#141416]">
+            <table className="w-full min-w-[620px] text-left text-xs">
+              <thead className="border-b border-zinc-200 text-zinc-500 dark:border-white/10 dark:text-zinc-400">
+                <tr>
+                  <th className="px-4 py-3 font-medium">App</th>
+                  <th className="px-4 py-3 font-medium">Placement</th>
+                  <th className="px-4 py-3 font-medium">Amount paid</th>
+                  <th className="px-4 py-3 font-medium">Paid date</th>
+                  <th className="px-4 py-3 font-medium">Duration</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
+                {legacyOrders.map((order) => (
+                  <tr key={order.paymentId}>
+                    <td className="px-4 py-3.5 font-medium">
+                      {order.appName || "Unassigned (no app metadata)"}
+                    </td>
+                    <td className="px-4 py-3.5">Hot Apps (legacy)</td>
+                    <td className="px-4 py-3.5">{formatPrice(order.amountMinor)}</td>
+                    <td className="px-4 py-3.5">{formatDate(order.paidAt)}</td>
+                    <td className="px-4 py-3.5">{order.durationDays} days</td>
+                    <td className="px-4 py-3.5">
+                      {order.status === "refunded" ? "Refunded" : "Paid"}
                     </td>
                   </tr>
                 ))}
