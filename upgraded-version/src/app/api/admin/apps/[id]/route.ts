@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
@@ -116,6 +117,7 @@ export async function PATCH(
     return NextResponse.json({ error: "App not found." }, { status: 404 });
   }
 
+  revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });
 }
 
@@ -141,5 +143,6 @@ export async function DELETE(
     return NextResponse.json({ error: "App not found." }, { status: 404 });
   }
 
+  revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });
 }

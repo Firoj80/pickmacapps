@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
@@ -140,6 +141,8 @@ export async function POST(
   if (appErr) {
     return NextResponse.json({ error: appErr.message }, { status: 500 });
   }
+
+  revalidateTag("catalog-apps", { expire: 0 });
 
   const { error: submissionUpdateError } = await supabase
     .from("submissions")
