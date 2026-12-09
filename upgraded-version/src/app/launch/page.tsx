@@ -1,0 +1,70 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { LaunchCheckoutForm, type LaunchableApp } from "@/components/launch-checkout-form";
+import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+
+export const metadata: Metadata = {
+  title: "Book a Launch · PickMacApps",
+  description: "Feature your Mac app on PickMacApps.",
+};
+
+async function LaunchContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  const params = await searchParams;
+  const rawPlan = typeof params.plan === "string" ? params.plan : "week";
+  const initialPlan = (rawPlan in LAUNCH_PLANS ? rawPlan : "week") as LaunchPlan;
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect("/login?next=%2Flaunch");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/launch?plan=${initialPlan}`)}`);
+  }
+
+  const { data: userApps } = await supabase
+    .from("apps")
+    .select("id, name, slug, icon")
+    .eq("user_id", user.id)
+    .eq("status", "published")
+    .order("created_at", { ascending: false });
+
+  const apps: LaunchableApp[] = (userApps ?? []).map((a) => ({
+    id: String(a.id),
+    name: String(a.name),
+    slug: String(a.slug),
+    icon: String(a.icon || ""),
+  }));
+
+  return <LaunchCheckoutForm apps={apps} initialPlan={initialPlan} />;
+}
+
+export default function LaunchPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string }>;
+}) {
+  return (
+    <main className="mx-auto w-full max-w-[620px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+      <h1 className="text-[30px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
+        Book your launch
+      </h1>
+      <p className="mt-2 text-[15px] text-muted">
+        Pick your live Mac app, package, and start date. Featured apps get top placement and the Gold mark.
+      </p>
+      <div className="mt-8">
+        <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface" />}>
+          <LaunchContent searchParams={searchParams} />
+        </Suspense>
+      </div>
+    </main>
+  );
+}

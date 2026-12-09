@@ -1,0 +1,141 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Check, ExternalLink, X } from "lucide-react";
+
+export interface AdminSubmissionItem {
+  id: string;
+  appName: string;
+  tagline: string;
+  website: string;
+  icon: string;
+  email: string;
+  status: string;
+  categoryName: string;
+  badgeOk: boolean;
+  dealOffer: string;
+  createdAt: string;
+}
+
+export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
+  const router = useRouter();
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const handleAction = async (id: string, action: "approve" | "reject") => {
+    setError("");
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/admin/submissions/${id}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const json = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(json.error || "Action failed.");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  if (items.length === 0) {
+    return (
+      <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
+        No pending or recent submissions to review.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {error && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-[13px] text-rose-500">
+          {error}
+        </div>
+      )}
+
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4"
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-3.5">
+            {item.icon ? (
+              <img
+                src={item.icon}
+                alt={item.appName}
+                className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover"
+              />
+            ) : (
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 font-bold text-ink">
+                {(item.appName[0] || "A").toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[15px] font-semibold text-ink">{item.appName}</span>
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-muted">
+                  {item.status}
+                </span>
+                {item.badgeOk && (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">
+                    Badge verified
+                  </span>
+                )}
+                {item.dealOffer && (
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-500">
+                    {item.dealOffer}
+                  </span>
+                )}
+              </div>
+              <p className="truncate text-[13px] text-muted">{item.tagline}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-3 text-[11.5px] text-muted">
+                <span>{item.categoryName}</span>
+                <span>·</span>
+                <span>{item.email}</span>
+                {item.website && (
+                  <a
+                    href={item.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-accent hover:underline"
+                  >
+                    Website <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busyId === item.id}
+              onClick={() => handleAction(item.id, "approve")}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5" />
+              Approve
+            </button>
+            <button
+              type="button"
+              disabled={busyId === item.id}
+              onClick={() => handleAction(item.id, "reject")}
+              className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-[12.5px] font-semibold text-rose-500 transition hover:bg-rose-500/10 disabled:opacity-50 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+              Reject
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

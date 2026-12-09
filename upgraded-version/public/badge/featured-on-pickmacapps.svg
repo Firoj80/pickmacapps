@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="230" height="54" viewBox="0 0 230 54" fill="none">
+  <rect x="0.5" y="0.5" width="229" height="53" rx="12" fill="#FFFFFF" stroke="#E5E5EA"/>
+  <rect x="12" y="13" width="28" height="28" rx="7" fill="#0071E3"/>
+  <path d="M21 27.5L24.5 31L31.5 23.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50" y="23" fill="#6E6E73" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="0.06em">FEATURED ON</text>
+  <text x="50" y="39" fill="#1D1D1F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', Inter, sans-serif" font-size="15.5" font-weight="700" letter-spacing="-0.02em">PickMacApps</text>
+</svg>

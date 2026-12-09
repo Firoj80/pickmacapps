@@ -1,0 +1,361 @@
+import rawCatalog from "@/data/catalog.json";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
+import { ALL_CATEGORIES, normalizeToMacBaseSlug } from "@/lib/categories-data";
+import type {
+  AlternativeItem,
+  AppItem,
+  CategoryItem,
+  FeaturedTier,
+  HomepageData,
+  PostItem,
+  Pricing,
+} from "@/lib/catalog-types";
+
+export type {
+  AlternativeItem,
+  AppItem,
+  CategoryItem,
+  FeaturedTier,
+  HomepageData,
+  PostItem,
+  Pricing,
+};
+
+const DEFAULT_CATEGORIES: Array<{ slug: string; name: string; emoji: string }> = [
+  { slug: "productivity", name: "Productivity", emoji: "⚡" },
+  { slug: "utilities", name: "Utilities", emoji: "🔧" },
+  { slug: "developer-tools", name: "Developer Tools", emoji: "🛠️" },
+  { slug: "menu-bar", name: "Menu Bar & Notch", emoji: "🖥️" },
+  { slug: "design", name: "Design & Media", emoji: "🎨" },
+  { slug: "notes", name: "Notes & Writing", emoji: "📝" },
+  { slug: "file-management", name: "File Management", emoji: "📁" },
+  { slug: "security", name: "Security & Privacy", emoji: "🔒" },
+  { slug: "ai", name: "AI & Assistants", emoji: "✨" },
+  { slug: "audio-video", name: "Audio & Video", emoji: "🎧" },
+  { slug: "cleanup", name: "Cleanup & Storage", emoji: "🧹" },
+  { slug: "open-source", name: "Open Source", emoji: "💻" },
+];
+
+const DEFAULT_ALTERNATIVES: AlternativeItem[] = [
+  { name: "CleanMyMac", slug: "cleanmymac" },
+  { name: "DaisyDisk", slug: "daisydisk" },
+  { name: "Rectangle", slug: "rectangle" },
+  { name: "Maccy", slug: "maccy" },
+  { name: "Paste", slug: "paste" },
+  { name: "Raycast", slug: "raycast" },
+  { name: "CleanShot X", slug: "cleanshot-x" },
+  { name: "iStat Menus", slug: "istat-menus" },
+  { name: "Logseq", slug: "logseq" },
+  { name: "NotchNook", slug: "notchnook" },
+];
+
+// Enrich starter catalog apps with open-source, offline, and sample deal metadata
+const ENRICHMENTS: Record<
+  string,
+  Partial<
+    Pick<
+      AppItem,
+      | "isOpenSource"
+      | "githubStars"
+      | "isOffline"
+      | "isVerified"
+      | "dealBadge"
+      | "priceLabel"
+      | "editorChoice"
+      | "featuredTier"
+    >
+  >
+> = {
+  localsend: {
+    isOpenSource: true,
+    githubStars: 58200,
+    isOffline: true,
+    isVerified: true,
+    priceLabel: "Free",
+  },
+  anytype: {
+    isOpenSource: true,
+    githubStars: 4900,
+    isOffline: true,
+    isVerified: true,
+    priceLabel: "Free+",
+  },
+  macwhisper: {
+    isOffline: true,
+    isVerified: true,
+    editorChoice: true,
+    featuredTier: "article",
+    priceLabel: "$29",
+    dealBadge: "30% off",
+  },
+  helumi: {
+    isVerified: true,
+    editorChoice: true,
+    featuredTier: "article",
+    priceLabel: "$9/mo",
+  },
+  shottr: {
+    isOffline: true,
+    isVerified: true,
+    priceLabel: "$12",
+    dealBadge: "25% off",
+  },
+  alcove: {
+    isVerified: true,
+    editorChoice: true,
+    featuredTier: "featured",
+    priceLabel: "$16",
+  },
+  mole: {
+    isOpenSource: true,
+    githubStars: 1420,
+    isOffline: true,
+    priceLabel: "Free",
+  },
+  "drop-zone": {
+    isOffline: true,
+    priceLabel: "$14",
+    dealBadge: "40% off",
+  },
+};
+
+function mapCatalogApps(): AppItem[] {
+  const rawApps = Array.isArray(rawCatalog.apps) ? rawCatalog.apps : [];
+  return rawApps.map((raw, idx) => {
+    const item = raw as Record<string, unknown>;
+    const slug = String(item.slug || `app-${idx}`);
+    const extra = ENRICHMENTS[slug] ?? {};
+    const catSlug = normalizeToMacBaseSlug(String(item.category || "productivity"));
+    const isFeatured = Boolean(item.featured) || Boolean(extra.editorChoice);
+
+    return {
+      id: String(item.id || slug),
+      slug,
+      name: String(item.name || "Mac App"),
+      tagline: String(item.tagline || ""),
+      description: String(item.description || ""),
+      icon: String(item.icon || "/site-favicon.svg"),
+      demo: String(item.demo || ""),
+      website: String(item.website || "https://pickmacapps.store"),
+      category: catSlug,
+      categoryName: String(item.categoryName || "Utilities"),
+      categoryIcon: String(item.categoryIcon || "✨"),
+      pricing: (item.pricing as Pricing) || "free",
+      featured: isFeatured,
+      editorChoice: extra.editorChoice ?? Boolean(item.featured),
+      featuredTier: extra.featuredTier ?? (isFeatured ? "featured" : null),
+      appleSilicon: true,
+      developerName: typeof item.developerName === "string" ? item.developerName : undefined,
+      macosVersion: typeof item.macosVersion === "string" ? item.macosVersion : undefined,
+      galleryImages: Array.isArray(item.galleryImages) ? item.galleryImages.map(String) : undefined,
+      secondaryCategories: Array.isArray(item.secondaryCategories)
+        ? item.secondaryCategories.map(String)
+        : undefined,
+      alternatives: Array.isArray(item.alternatives) ? item.alternatives.map(String) : undefined,
+      listedDate: typeof item.listedDate === "string" ? item.listedDate : undefined,
+      related: Array.isArray(item.related) ? item.related.map(String) : undefined,
+      isOpenSource:
+        typeof item.isOpenSource === "boolean" ? item.isOpenSource : extra.isOpenSource ?? false,
+      githubUrl: typeof item.githubUrl === "string" ? item.githubUrl : undefined,
+      githubStars: typeof item.githubStars === "number" ? item.githubStars : extra.githubStars,
+      isOffline: typeof item.isOffline === "boolean" ? item.isOffline : extra.isOffline ?? idx % 3 === 0,
+      isVerified: typeof item.isVerified === "boolean" ? item.isVerified : extra.isVerified ?? idx % 2 === 0,
+      priceLabel: typeof item.priceLabel === "string" ? item.priceLabel : extra.priceLabel,
+      dealBadge: typeof item.dealBadge === "string" ? item.dealBadge : extra.dealBadge,
+      createdAt: String(item.createdAt || new Date().toISOString()),
+    };
+  });
+}
+
+function mapCatalogPosts(): PostItem[] {
+  const rawPosts = Array.isArray(rawCatalog.posts) ? rawCatalog.posts : [];
+  return rawPosts.slice(0, 6).map((p) => {
+    const post = p as Record<string, unknown>;
+    return {
+      slug: String(post.slug || ""),
+      title: String(post.title || ""),
+      excerpt: String(post.excerpt || ""),
+      dateLabel: String(post.dateLabel || "Dec 2026"),
+      minutes: Number(post.minutes || 4),
+      tags: Array.isArray(post.tags) ? post.tags.map(String) : ["Guides"],
+      coverImage: typeof post.coverImage === "string" ? post.coverImage : undefined,
+    };
+  });
+}
+
+function buildCategories(apps: AppItem[]): {
+  categories: CategoryItem[];
+  navCategories: CategoryItem[];
+} {
+  const counts = new Map<string, number>();
+  for (const app of apps) {
+    const slug = normalizeToMacBaseSlug(app.category);
+    counts.set(slug, (counts.get(slug) ?? 0) + 1);
+  }
+
+  const categories: CategoryItem[] = ALL_CATEGORIES.map((cat) => ({
+    slug: cat.slug,
+    name: cat.name,
+    description: cat.description,
+    count: counts.get(cat.slug) ?? 0,
+  }));
+
+  const navCategories: CategoryItem[] = ALL_CATEGORIES
+    .filter((cat) => cat.inNavDropdown)
+    .sort((a, b) => (a.navOrder ?? 99) - (b.navOrder ?? 99))
+    .map((cat) => ({
+      slug: cat.slug,
+      name: cat.name,
+      description: cat.description,
+      count: counts.get(cat.slug) ?? 0,
+    }));
+
+  return { categories, navCategories };
+}
+
+function buildResult(
+  apps: AppItem[],
+  posts: PostItem[],
+  source: "supabase" | "catalog-fallback",
+): HomepageData {
+  const sortedNewest = [...apps].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
+
+  const featuredPool = [
+    ...apps.filter((a) => a.editorChoice && a.featuredTier === "article"),
+    ...apps.filter((a) => (a.editorChoice || a.featured) && a.featuredTier !== "article"),
+    ...sortedNewest,
+  ];
+  const seenFeatured = new Set<string>();
+  const featuredApps: AppItem[] = [];
+  for (const app of featuredPool) {
+    if (seenFeatured.has(app.slug)) continue;
+    seenFeatured.add(app.slug);
+    featuredApps.push(app);
+    if (featuredApps.length >= 9) break;
+  }
+
+  const dealsApps = apps
+    .filter((a) => Boolean(a.dealBadge))
+    .slice(0, 5);
+
+  const openSourceApps = apps.filter((a) => a.isOpenSource).slice(0, 5);
+  const offlineApps = apps.filter((a) => a.isOffline).slice(0, 4);
+  const heroIcons = featuredApps.slice(0, 8);
+
+  const { categories, navCategories } = buildCategories(apps);
+
+  return {
+    source,
+    apps: sortedNewest,
+    featuredApps,
+    dealsApps,
+    dealCampaign: {
+      title: "New Year Mac app deals 2027",
+      windowLabel: "On now, until January 8",
+    },
+    openSourceApps,
+    offlineApps,
+    categories,
+    navCategories,
+    posts: posts.slice(0, 3),
+    alternatives: DEFAULT_ALTERNATIVES,
+    heroIcons,
+  };
+}
+
+export async function getHomepageData(): Promise<HomepageData> {
+  "use cache";
+  const supabase = createSupabasePublicClient();
+
+  if (supabase) {
+    try {
+      const [{ data: dbApps, error: appsErr }, { data: dbPosts }] = await Promise.all([
+        supabase
+          .from("apps")
+          .select("*")
+          .eq("status", "published")
+          .order("created_at", { ascending: false })
+          .limit(1000),
+        supabase
+          .from("posts")
+          .select("*")
+          .order("published_at", { ascending: false })
+          .limit(6),
+      ]);
+
+      if (!appsErr && dbApps && dbApps.length > 0) {
+        const mappedApps: AppItem[] = dbApps.map((row) => {
+          const hasGolden = Boolean(row.editor_choice || row.featured_tier);
+          return {
+            id: String(row.id),
+            slug: String(row.slug),
+            name: String(row.name),
+            tagline: String(row.tagline || ""),
+            description: String(row.description || ""),
+            icon: String(row.icon || "/site-favicon.svg"),
+            demo: String(row.demo || ""),
+            website: String(row.website || "https://pickmacapps.store"),
+            category: normalizeToMacBaseSlug(String(row.category || "productivity")),
+            categoryName: String(row.category_name || "Utilities"),
+            pricing: (row.pricing as Pricing) || "free",
+            priceLabel: row.price_label ? String(row.price_label) : undefined,
+            featured: hasGolden,
+            editorChoice: Boolean(row.editor_choice),
+            featuredTier: (row.featured_tier as FeaturedTier) ?? null,
+            featuredAt: row.featured_at ? String(row.featured_at) : null,
+          isVerified: Boolean(row.is_verified || row.check_badge),
+          isOpenSource: Boolean(row.is_open_source),
+          githubUrl: row.github_url ? String(row.github_url) : undefined,
+          githubStars: typeof row.github_stars === "number" ? row.github_stars : undefined,
+          isOffline: Boolean(row.is_offline),
+          appleSilicon: row.apple_silicon !== false,
+          developerName: row.developer_name ? String(row.developer_name) : undefined,
+          macosVersion: row.macos_version ? String(row.macos_version) : undefined,
+          galleryImages: Array.isArray(row.gallery_images) ? row.gallery_images.map(String) : undefined,
+          secondaryCategories: Array.isArray(row.secondary_categories)
+            ? row.secondary_categories.map(String)
+            : undefined,
+          alternatives: Array.isArray(row.alternatives) ? row.alternatives.map(String) : undefined,
+          listedDate: row.listed_date ? String(row.listed_date) : undefined,
+          dealBadge: row.deal_badge ? String(row.deal_badge) : undefined,
+          dealCode: row.deal_code ? String(row.deal_code) : undefined,
+          dealEndsAt: row.deal_ends_at ? String(row.deal_ends_at) : undefined,
+          dealUrl: row.deal_url ? String(row.deal_url) : undefined,
+          socialLinks:
+            typeof row.social_links === "object" && row.social_links
+              ? (row.social_links as Record<string, string>)
+              : undefined,
+          notarized: Boolean(row.notarized),
+          trialUrl: row.trial_url ? String(row.trial_url) : undefined,
+          views7d: typeof row.views_7d === "number" ? row.views_7d : 0,
+          createdAt: String(row.created_at || new Date().toISOString()),
+          };
+        });
+
+        const mappedPosts: PostItem[] =
+          dbPosts && dbPosts.length > 0
+            ? dbPosts.map((p) => ({
+                slug: String(p.slug),
+                title: String(p.title),
+                excerpt: String(p.excerpt || ""),
+                dateLabel: new Date(String(p.published_at || p.created_at)).toLocaleDateString(
+                  "en-US",
+                  { month: "short", day: "numeric", year: "numeric" },
+                ),
+                minutes: Number(p.read_minutes ?? 4),
+                tags: [String(p.category_label || "Guides")],
+                coverImage: p.cover_image ? String(p.cover_image) : undefined,
+              }))
+            : mapCatalogPosts();
+
+        return buildResult(mappedApps, mappedPosts, "supabase");
+      }
+    } catch {
+      // Fall back cleanly to bundled catalog.json if Supabase tables are not initialized yet
+    }
+  }
+
+  return buildResult(mapCatalogApps(), mapCatalogPosts(), "catalog-fallback");
+}

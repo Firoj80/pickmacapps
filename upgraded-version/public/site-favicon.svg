@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#18181B" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+  </defs>
+  <!-- Squircle Base -->
+  <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="url(#bg)" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+  
+  <!-- Smiling Mac Display -->
+  <!-- Left Eye -->
+  <path d="M 9.5 12.5 Q 12.5 8 15 12.5" stroke="#FFFFFF" stroke-width="1.85" stroke-linecap="round" fill="none" />
+  <!-- Right Eye -->
+  <path d="M 17 12.5 Q 19.5 8 22.5 12.5" stroke="#FFFFFF" stroke-width="1.85" stroke-linecap="round" fill="none" />
+  <!-- Friendly Smile Arc -->
+  <path d="M 9.5 17 Q 16 24 22.5 17" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" fill="none" />
+</svg>
