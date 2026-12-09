@@ -1,6 +1,6 @@
 import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
-import { ALL_CATEGORIES, normalizeToMacBaseSlug } from "@/lib/categories-data";
+import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
 import type {
   AlternativeItem,
   AppItem,
