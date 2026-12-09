@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag } from "next/cache";
 import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
@@ -61,8 +62,6 @@ const ENRICHMENTS: Record<
       | "isVerified"
       | "dealBadge"
       | "priceLabel"
-      | "editorChoice"
-      | "featuredTier"
     >
   >
 > = {
@@ -83,15 +82,11 @@ const ENRICHMENTS: Record<
   macwhisper: {
     isOffline: true,
     isVerified: true,
-    editorChoice: true,
-    featuredTier: "article",
     priceLabel: "$29",
     dealBadge: "30% off",
   },
   helumi: {
     isVerified: true,
-    editorChoice: true,
-    featuredTier: "article",
     priceLabel: "$9/mo",
   },
   shottr: {
@@ -102,8 +97,6 @@ const ENRICHMENTS: Record<
   },
   alcove: {
     isVerified: true,
-    editorChoice: true,
-    featuredTier: "featured",
     priceLabel: "$16",
   },
   mole: {
@@ -126,7 +119,6 @@ function mapCatalogApps(): AppItem[] {
     const slug = String(item.slug || `app-${idx}`);
     const extra = ENRICHMENTS[slug] ?? {};
     const catSlug = normalizeToMacBaseSlug(String(item.category || "productivity"));
-    const isFeatured = Boolean(item.featured) || Boolean(extra.editorChoice);
 
     return {
       id: String(item.id || slug),
@@ -141,9 +133,12 @@ function mapCatalogApps(): AppItem[] {
       categoryName: String(item.categoryName || "Utilities"),
       categoryIcon: String(item.categoryIcon || "✨"),
       pricing: (item.pricing as Pricing) || "free",
-      featured: isFeatured,
-      editorChoice: extra.editorChoice ?? Boolean(item.featured),
-      featuredTier: extra.featuredTier ?? (isFeatured ? "featured" : null),
+      featured: false,
+      editorChoice: false,
+      featuredTier: null,
+      featuredAt: null,
+      featuredUntil: null,
+      featuredSource: null,
       appleSilicon: true,
       developerName: typeof item.developerName === "string" ? item.developerName : undefined,
       macosVersion: typeof item.macosVersion === "string" ? item.macosVersion : undefined,
@@ -323,21 +318,7 @@ function buildResult(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
-  const featuredPool = [
-    ...apps.filter(
-      (a) => (a.editorChoice || a.featured) && a.featuredTier === "article",
-    ),
-    ...apps.filter(
-      (a) => (a.editorChoice || a.featured) && a.featuredTier !== "article",
-    ),
-  ];
-  const seenFeatured = new Set<string>();
-  const featuredApps: AppItem[] = [];
-  for (const app of featuredPool) {
-    if (seenFeatured.has(app.slug)) continue;
-    seenFeatured.add(app.slug);
-    featuredApps.push(app);
-  }
+  const featuredApps = apps.filter((app) => app.featured);
 
   const dealsApps = apps
     .filter((a) => Boolean(a.dealBadge))
@@ -375,6 +356,8 @@ function buildResult(
 
 export async function getHomepageData(): Promise<HomepageData> {
   "use cache";
+  cacheLife({ stale: 0, revalidate: 30, expire: 3600 });
+  cacheTag("catalog-apps");
   const supabase = createSupabasePublicClient();
 
   if (supabase) {
@@ -394,8 +377,20 @@ export async function getHomepageData(): Promise<HomepageData> {
       ]);
 
       if (!appsErr && dbApps && dbApps.length > 0) {
+        const now = Date.now();
         const mappedApps: AppItem[] = dbApps.map((row) => {
-          const hasGolden = Boolean(row.editor_choice || row.featured_tier);
+          const featureSource =
+            row.featured_source === "paid" || row.featured_source === "admin"
+              ? row.featured_source
+              : null;
+          const featuredAt = row.featured_at ? String(row.featured_at) : null;
+          const featuredUntil = row.featured_until ? String(row.featured_until) : null;
+          const startsAtMs = featuredAt ? Date.parse(featuredAt) : Number.NEGATIVE_INFINITY;
+          const endsAtMs = featuredUntil ? Date.parse(featuredUntil) : Number.POSITIVE_INFINITY;
+          const hasGolden =
+            featureSource !== null &&
+            startsAtMs <= now &&
+            endsAtMs > now;
           return {
             id: String(row.id),
             slug: String(row.slug),
@@ -410,9 +405,11 @@ export async function getHomepageData(): Promise<HomepageData> {
             pricing: (row.pricing as Pricing) || "free",
             priceLabel: row.price_label ? String(row.price_label) : undefined,
             featured: hasGolden,
-            editorChoice: Boolean(row.editor_choice),
-            featuredTier: (row.featured_tier as FeaturedTier) ?? null,
-            featuredAt: row.featured_at ? String(row.featured_at) : null,
+            editorChoice: hasGolden,
+            featuredTier: hasGolden ? "featured" : null,
+            featuredAt,
+            featuredUntil,
+            featuredSource: featureSource,
           isVerified: Boolean(row.is_verified || row.check_badge),
           isOpenSource: Boolean(row.is_open_source),
           githubUrl: row.github_url ? String(row.github_url) : undefined,

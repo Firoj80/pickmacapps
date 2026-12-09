@@ -1,12 +1,106 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Award } from "lucide-react";
+import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
   title: "Pricing · PickMacApps",
   description:
     "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
 };
+
+async function LaunchPricingCards() {
+  const prices: Partial<Record<LaunchPlan, number>> = {};
+  let priceError = "";
+  try {
+    const currentPrices = await getLaunchPlanPrices();
+    for (const price of currentPrices) {
+      prices[price.plan] = price.priceCents;
+    }
+  } catch {
+    priceError = "Live launch prices are temporarily unavailable.";
+  }
+
+  const tiers: Array<{
+    plan: LaunchPlan;
+    cta: string;
+    href: string;
+    highlight: boolean;
+    analyticsPlan: string;
+  }> = [
+    { plan: "week", cta: "Book a week", href: "/launch?plan=week", highlight: false, analyticsPlan: "week" },
+    { plan: "month", cta: "Book a month", href: "/launch?plan=month", highlight: false, analyticsPlan: "month" },
+    {
+      plan: "three-months",
+      cta: "Book 3 months",
+      href: "/launch?plan=three-months",
+      highlight: true,
+      analyticsPlan: "three_months",
+    },
+  ];
+
+  const formatPrice = (priceCents: number) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(priceCents / 100);
+
+  return (
+    <>
+      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {tiers.map((tier) => {
+          const priceCents = prices[tier.plan];
+          return (
+            <div
+              key={tier.plan}
+              className={`relative flex flex-col justify-between rounded-2xl border p-5 ${
+                tier.highlight
+                  ? "border-accent bg-surface ring-1 ring-accent/30"
+                  : "border-line bg-surface"
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-[16px] font-bold text-ink">{LAUNCH_PLANS[tier.plan].label}</h2>
+                  {tier.highlight && (
+                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                      Best value
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2 text-[32px] font-bold tracking-tight text-ink">
+                  {priceCents === undefined ? "Unavailable" : formatPrice(priceCents)}
+                </p>
+                <p className="mt-1.5 text-[13.5px] text-muted">
+                  Featured for {LAUNCH_PLANS[tier.plan].days} days.
+                </p>
+              </div>
+              {priceCents !== undefined ? (
+                <Link
+                  href={tier.href}
+                  data-ml-goal="pricing_cta"
+                  data-ml-goal-plan={tier.analyticsPlan}
+                  className={`mt-6 inline-flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold transition ${
+                    tier.highlight
+                      ? "bg-accent text-white hover:bg-accent-hover"
+                      : "border border-line bg-canvas text-ink hover:bg-surface-2"
+                  }`}
+                >
+                  {tier.cta}
+                </Link>
+              ) : (
+                <span aria-disabled="true" className="mt-6 inline-flex h-10 items-center justify-center rounded-full border border-line text-[13.5px] font-semibold text-muted">
+                  Price unavailable
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {priceError && (
+        <p role="status" className="mt-3 text-sm text-rose-500">{priceError}</p>
+      )}
+    </>
+  );
+}
 
 export default function PricingPage() {
   return (
@@ -52,74 +146,9 @@ export default function PricingPage() {
         </div>
       </div>
 
-      {/* 3 Pricing Tier Cards */}
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {[
-          {
-            name: "Week launch",
-            price: "$7",
-            desc: "Featured for 7 days, from the day you pick.",
-            cta: "Book a week",
-            href: "/launch?plan=week",
-            plan: "week",
-            highlight: false,
-          },
-          {
-            name: "Month launch",
-            price: "$25",
-            desc: "Featured for 30 days. About $6 a week.",
-            cta: "Book a month",
-            href: "/launch?plan=month",
-            plan: "month",
-            highlight: false,
-          },
-          {
-            name: "Three-month launch",
-            price: "$70",
-            desc: "Featured for 90 days. About $5.50 a week.",
-            cta: "Book 3 months",
-            href: "/launch?plan=three-months",
-            plan: "three_months",
-            highlight: true,
-          },
-        ].map((tier) => (
-          <div
-            key={tier.name}
-            className={`relative flex flex-col justify-between rounded-2xl border p-5 ${
-              tier.highlight
-                ? "border-accent bg-surface ring-1 ring-accent/30"
-                : "border-line bg-surface"
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[16px] font-bold text-ink">{tier.name}</h2>
-                {tier.highlight && (
-                  <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                    Best value
-                  </span>
-                )}
-              </div>
-              <p className="mt-2 text-[32px] font-bold tracking-tight text-ink">
-                {tier.price}
-              </p>
-              <p className="mt-1.5 text-[13.5px] text-muted">{tier.desc}</p>
-            </div>
-            <Link
-              href={tier.href}
-              data-ml-goal="pricing_cta"
-              data-ml-goal-plan={tier.plan}
-              className={`mt-6 inline-flex h-10 items-center justify-center rounded-full text-[13.5px] font-semibold transition ${
-                tier.highlight
-                  ? "bg-accent text-white hover:bg-accent-hover"
-                  : "border border-line bg-canvas text-ink hover:bg-surface-2"
-              }`}
-            >
-              {tier.cta}
-            </Link>
-          </div>
-        ))}
-      </div>
+      <Suspense fallback={<div className="mt-8 h-56 animate-pulse rounded-3xl bg-surface" />}>
+        <LaunchPricingCards />
+      </Suspense>
 
       <p className="mt-3 text-[12.5px] text-muted">
         Prices in US dollars, with tax included where it applies. One payment, nothing renews.

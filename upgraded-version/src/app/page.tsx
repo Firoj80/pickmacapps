@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
+import { connection } from "next/server";
 import { getHomepageData } from "@/lib/catalog";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
@@ -16,7 +18,8 @@ function AppleLogo({ className }: { className?: string }) {
   );
 }
 
-export default async function HomePage() {
+async function HomeContent() {
+  await connection();
   const data = await getHomepageData();
 
   return (
@@ -115,12 +118,12 @@ export default async function HomePage() {
             <h2 id="categories-heading" className="text-[22px] font-bold tracking-tight text-ink">
               Browse by category
             </h2>
-            <a
+            <Link
               href="/categories"
               className="text-[13px] font-medium text-muted hover:text-ink"
             >
               See all
-            </a>
+            </Link>
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -197,5 +200,13 @@ export default async function HomePage() {
           </div>
         </section>
       </main>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 lg:px-8" />}>
+      <HomeContent />
+    </Suspense>
   );
 }

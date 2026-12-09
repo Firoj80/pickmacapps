@@ -17,29 +17,51 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as {
-    appId?: string;
-    plan?: string;
-    startDate?: string;
-  };
+  let body: { appId?: string; plan?: string; startDate?: string };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 });
+  }
 
   const appId = String(body.appId || "").trim();
   const rawPlan = String(body.plan || "week");
-  const plan = (rawPlan in LAUNCH_PLANS ? rawPlan : "week") as LaunchPlan;
-  const startDate = String(body.startDate || new Date().toISOString().slice(0, 10)).trim();
+  if (!Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, rawPlan)) {
+    return NextResponse.json({ error: "Select a valid featured plan." }, { status: 400 });
+  }
+  const plan = rawPlan as LaunchPlan;
+  const startDate = String(body.startDate || "").trim();
 
   if (!appId) {
     return NextResponse.json({ error: "Please select an app." }, { status: 400 });
   }
+  const startDateMs = Date.parse(`${startDate}T00:00:00.000Z`);
+  const today = new Date().toISOString().slice(0, 10);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
+    !Number.isFinite(startDateMs) ||
+    new Date(startDateMs).toISOString().slice(0, 10) !== startDate ||
+    startDate < today
+  ) {
+    return NextResponse.json({ error: "Choose today or a future start date." }, { status: 400 });
+  }
 
-  const { data: app } = await supabase
+  const { data: app, error: appError } = await supabase
     .from("apps")
-    .select("id, name, slug")
+    .select("id, name, slug, user_id, status")
     .eq("id", appId)
+    .eq("user_id", user.id)
+    .eq("status", "published")
     .maybeSingle();
 
+  if (appError) {
+    return NextResponse.json({ error: "Unable to verify the selected app." }, { status: 500 });
+  }
   if (!app) {
-    return NextResponse.json({ error: "App not found." }, { status: 404 });
+    return NextResponse.json(
+      { error: "Choose a published app from your own account." },
+      { status: 404 },
+    );
   }
 
   const origin = new URL(request.url).origin;
@@ -50,6 +72,7 @@ export async function POST(request: Request) {
     const checkoutUrl = await createLaunchCheckout({
       appId: String(app.id),
       appName: String(app.name),
+      userId: user.id,
       plan,
       startDate,
       email: user.email ?? "",

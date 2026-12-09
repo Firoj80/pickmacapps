@@ -18,6 +18,9 @@ export interface AdminAppItem {
   pricing: string;
   priceLabel: string;
   status: string;
+  featuredSource: "paid" | "admin" | null;
+  featuredAt: string | null;
+  featuredUntil: string | null;
 }
 
 export interface AdminCategoryOption {

@@ -15,15 +15,28 @@ export interface LaunchableApp {
 export function LaunchCheckoutForm({
   apps,
   initialPlan = "week",
+  initialStartDate,
+  priceCentsByPlan,
+  pricingError,
 }: {
   apps: LaunchableApp[];
   initialPlan?: LaunchPlan;
+  initialStartDate: string;
+  priceCentsByPlan: Partial<Record<LaunchPlan, number>>;
+  pricingError: string;
 }) {
   const [plan, setPlan] = useState<LaunchPlan>(initialPlan);
   const [appId, setAppId] = useState(apps[0]?.id ?? "");
-  const [startDate, setStartDate] = useState("2026-12-09");
+  const [startDate, setStartDate] = useState(initialStartDate);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const formatPrice = (priceCents: number | undefined) =>
+    typeof priceCents === "number"
+      ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(
+          priceCents / 100,
+        )
+      : "Unavailable";
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,7 +102,9 @@ export function LaunchCheckoutForm({
                 }`}
               >
                 <p className="text-[13px] font-semibold text-ink">{info.label}</p>
-                <p className="mt-1 text-[20px] font-bold text-ink">{info.price}</p>
+                <p className="mt-1 text-[20px] font-bold text-ink">
+                  {formatPrice(priceCentsByPlan[key])}
+                </p>
                 <p className="text-[11.5px] text-muted">{info.days} days</p>
               </button>
             ),
@@ -135,15 +150,22 @@ export function LaunchCheckoutForm({
           {error}
         </p>
       )}
+      {pricingError && (
+        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-500">
+          Plan prices could not be verified. Checkout is disabled until they can be loaded.
+        </p>
+      )}
 
       <button
         type="submit"
-        disabled={loading}
+        disabled={loading || Boolean(pricingError) || priceCentsByPlan[plan] === undefined}
         data-ml-goal="checkout_click"
         data-ml-goal-plan={plan}
         className="flex h-12 w-full items-center justify-center rounded-full bg-accent text-[15px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
       >
-        {loading ? "Redirecting to checkout…" : `Continue to checkout · ${LAUNCH_PLANS[plan].price}`}
+        {loading
+          ? "Redirecting to checkout…"
+          : `Continue to checkout · ${formatPrice(priceCentsByPlan[plan])}`}
       </button>
     </form>
   );

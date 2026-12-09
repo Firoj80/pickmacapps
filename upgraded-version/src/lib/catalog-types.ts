@@ -19,6 +19,8 @@ export interface AppItem {
   editorChoice?: boolean;
   featuredTier?: FeaturedTier;
   featuredAt?: string | null;
+  featuredUntil?: string | null;
+  featuredSource?: "paid" | "admin" | null;
   isVerified?: boolean;
   isOpenSource?: boolean;
   githubUrl?: string;

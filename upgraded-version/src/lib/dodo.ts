@@ -4,17 +4,23 @@ export type LaunchPlan = "week" | "month" | "three-months";
 
 export const LAUNCH_PLANS: Record<
   LaunchPlan,
-  { label: string; price: string; days: number; envKey: string }
+  { label: string; days: number; envKey: string }
 > = {
-  week: { label: "Week launch", price: "$7", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
-  month: { label: "Month launch", price: "$25", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
+  week: { label: "Week launch", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
+  month: { label: "Month launch", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
   "three-months": {
     label: "Three-month launch",
-    price: "$70",
     days: 90,
     envKey: "DODO_PRODUCT_ID_THREE_MONTHS",
   },
 };
+
+export interface LaunchPlanPrice {
+  plan: LaunchPlan;
+  label: string;
+  days: number;
+  priceCents: number;
+}
 
 export function dodoBase() {
   return process.env.DODO_PAYMENTS_ENVIRONMENT === "live_mode"
@@ -22,14 +28,122 @@ export function dodoBase() {
     : "https://test.dodopayments.com";
 }
 
-export function getDodoProductId(plan: LaunchPlan): string | null {
-  const specific = process.env[LAUNCH_PLANS[plan].envKey]?.trim();
-  return (
-    specific ||
-    process.env.DODO_PRODUCT_ID_FEATURED?.trim() ||
-    process.env.DODO_PRODUCT_ID?.trim() ||
-    null
+function getConfiguredPlanProductIds(): Record<LaunchPlan, string> {
+  const ids: Record<LaunchPlan, string> = {
+    week: process.env.DODO_PRODUCT_ID_WEEK?.trim() || "",
+    month: process.env.DODO_PRODUCT_ID_MONTH?.trim() || "",
+    "three-months": process.env.DODO_PRODUCT_ID_THREE_MONTHS?.trim() || "",
+  };
+
+  const missing = (Object.keys(LAUNCH_PLANS) as LaunchPlan[]).find((plan) => !ids[plan]);
+  if (missing) {
+    throw new Error(`Missing Dodo product configuration: ${LAUNCH_PLANS[missing].envKey}.`);
+  }
+  if (new Set(Object.values(ids)).size !== Object.keys(LAUNCH_PLANS).length) {
+    throw new Error("Each featured duration must use a different Dodo product.");
+  }
+  return ids;
+}
+
+export function getDodoProductId(plan: LaunchPlan): string {
+  return getConfiguredPlanProductIds()[plan];
+}
+
+function getDodoApiKey(): string {
+  const apiKey = process.env.DODO_PAYMENTS_API_KEY?.trim();
+  if (!apiKey) throw new Error("DODO_PAYMENTS_API_KEY is not configured.");
+  return apiKey;
+}
+
+async function dodoProductRequest(
+  productId: string,
+  init?: RequestInit,
+): Promise<Record<string, unknown>> {
+  const response = await fetch(`${dodoBase()}/products/${encodeURIComponent(productId)}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Authorization: `Bearer ${getDodoApiKey()}`,
+      "Content-Type": "application/json",
+      ...init?.headers,
+    },
+  });
+  const result = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!response.ok) {
+    const message = typeof result.message === "string" ? result.message : "";
+    throw new Error(message || `Dodo product request failed (${response.status}).`);
+  }
+  return result;
+}
+
+function getUsdPriceCents(product: Record<string, unknown>): number {
+  const price =
+    product.price && typeof product.price === "object"
+      ? (product.price as Record<string, unknown>)
+      : null;
+  const amount = price?.price;
+  const currency = price?.currency ?? product.currency;
+  const priceType = price?.type;
+
+  if (
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0 ||
+    currency !== "USD" ||
+    (priceType !== undefined && priceType !== "one_time_price")
+  ) {
+    throw new Error("Featured Dodo products must have a positive, one-time USD price.");
+  }
+  return amount;
+}
+
+export async function getLaunchPlanPrices(): Promise<LaunchPlanPrice[]> {
+  const ids = getConfiguredPlanProductIds();
+  return Promise.all(
+    (Object.keys(LAUNCH_PLANS) as LaunchPlan[]).map(async (plan) => {
+      const product = await dodoProductRequest(ids[plan]);
+      return {
+        plan,
+        label: LAUNCH_PLANS[plan].label,
+        days: LAUNCH_PLANS[plan].days,
+        priceCents: getUsdPriceCents(product),
+      };
+    }),
   );
+}
+
+export async function updateLaunchPlanPrice(
+  plan: LaunchPlan,
+  priceCents: number,
+): Promise<LaunchPlanPrice> {
+  if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {
+    throw new Error("Price must be a positive whole number of cents.");
+  }
+
+  const productId = getDodoProductId(plan);
+  await dodoProductRequest(productId, {
+    method: "PATCH",
+    body: JSON.stringify({
+      price: {
+        type: "one_time_price",
+        currency: "USD",
+        price: priceCents,
+      },
+    }),
+  });
+  const product = await dodoProductRequest(productId);
+
+  const actualPriceCents = getUsdPriceCents(product);
+  if (actualPriceCents !== priceCents) {
+    throw new Error("Dodo did not confirm the requested product price.");
+  }
+
+  return {
+    plan,
+    label: LAUNCH_PLANS[plan].label,
+    days: LAUNCH_PLANS[plan].days,
+    priceCents: actualPriceCents,
+  };
 }
 
 function webhookKey(): Buffer | null {
@@ -71,6 +185,7 @@ export function verifyDodoSignature(input: {
 export async function createLaunchCheckout(input: {
   appId: string;
   appName: string;
+  userId: string;
   plan: LaunchPlan;
   startDate: string;
   email: string;
@@ -79,13 +194,8 @@ export async function createLaunchCheckout(input: {
   mlVisitorId: string;
   mlSessionId: string;
 }) {
-  const apiKey = process.env.DODO_PAYMENTS_API_KEY?.trim();
+  const apiKey = getDodoApiKey();
   const productId = getDodoProductId(input.plan);
-  if (!apiKey || !productId) {
-    throw new Error(
-      "Dodo Payments is not configured yet. Add DODO_PAYMENTS_API_KEY and DODO_PRODUCT_ID_FEATURED (or plan-specific IDs) to .env.local.",
-    );
-  }
 
   const res = await fetch(`${dodoBase()}/checkouts`, {
     method: "POST",
@@ -100,7 +210,9 @@ export async function createLaunchCheckout(input: {
       metadata: {
         app_id: input.appId,
         app_name: input.appName,
+        user_id: input.userId,
         plan: input.plan,
+        product_id: productId,
         start_date: input.startDate,
         days: String(LAUNCH_PLANS[input.plan].days),
         ml_visitor_id: input.mlVisitorId,

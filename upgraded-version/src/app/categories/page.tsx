@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ChevronRight } from "lucide-react";
 import { getHomepageData } from "@/lib/catalog";
 import { CategoryIcon } from "@/components/category-icon";
@@ -10,7 +12,8 @@ export const metadata: Metadata = {
   description: "Browse all 49 Mac app categories on PickMacApps.",
 };
 
-export default async function CategoriesPage() {
+async function CategoriesContent() {
+  await connection();
   const data = await getHomepageData();
 
   return (
@@ -61,5 +64,13 @@ export default async function CategoriesPage() {
         ))}
       </div>
     </main>
+  );
+}
+
+export default function CategoriesPage() {
+  return (
+    <Suspense fallback={<main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8" />}>
+      <CategoriesContent />
+    </Suspense>
   );
 }

@@ -6,11 +6,13 @@ import {
   AdminDashboard,
   type AdminDashboardSubmission,
 } from "@/components/admin-dashboard";
+import type { AdminFeaturedOrder } from "@/components/admin-featured-manager";
 import { AdminLoginForm } from "@/components/admin-login-form";
 import type {
   AdminAppItem,
   AdminCategoryOption,
 } from "@/components/admin-app-manager";
+import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard · PickMacApps",
@@ -40,6 +42,7 @@ async function AdminContent() {
     { data: submissionRows, error: submissionError },
     { data: appRows, error: appError },
     { data: categoryRows, error: categoryError },
+    { data: orderRows, error: orderError },
   ] = await Promise.all([
     supabase
       .from("submissions")
@@ -49,10 +52,15 @@ async function AdminContent() {
       .limit(100),
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status")
+      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until")
       .order("created_at", { ascending: false })
       .limit(1000),
     supabase.from("categories").select("slug, name").order("sort_order").order("name"),
+    supabase
+      .from("featured_orders")
+      .select("payment_id, app_id, app_name, plan, duration_days, amount_minor, currency, paid_at, starts_at, expires_at, status")
+      .order("paid_at", { ascending: false })
+      .limit(500),
   ]);
 
   if (submissionError) {
@@ -60,6 +68,7 @@ async function AdminContent() {
   }
   if (appError) throw new Error(`Unable to load apps: ${appError.message}`);
   if (categoryError) throw new Error(`Unable to load app categories: ${categoryError.message}`);
+  if (orderError) throw new Error(`Unable to load paid featured orders: ${orderError.message}`);
 
   const submissions: AdminDashboardSubmission[] = (submissionRows ?? []).map((row) => ({
     id: String(row.id),
@@ -88,6 +97,12 @@ async function AdminContent() {
     pricing: String(row.pricing || "free"),
     priceLabel: String(row.price_label || ""),
     status: String(row.status || "draft"),
+    featuredSource:
+      row.featured_source === "paid" || row.featured_source === "admin"
+        ? row.featured_source
+        : null,
+    featuredAt: row.featured_at ? String(row.featured_at) : null,
+    featuredUntil: row.featured_until ? String(row.featured_until) : null,
   }));
 
   const categories: AdminCategoryOption[] = (categoryRows ?? []).map((category) => ({
@@ -95,12 +110,32 @@ async function AdminContent() {
     name: String(category.name),
   }));
 
+  const orders: AdminFeaturedOrder[] = (orderRows ?? []).map((row) => ({
+    paymentId: String(row.payment_id),
+    appId: row.app_id ? String(row.app_id) : null,
+    appName: String(row.app_name),
+    plan: String(row.plan) as LaunchPlan,
+    durationDays: Number(row.duration_days),
+    amountMinor: Number(row.amount_minor),
+    currency: String(row.currency),
+    paidAt: String(row.paid_at),
+    startsAt: String(row.starts_at),
+    expiresAt: String(row.expires_at),
+    status: String(row.status) as AdminFeaturedOrder["status"],
+  }));
+  for (const order of orders) {
+    if (!Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, order.plan)) {
+      throw new Error(`Featured order ${order.paymentId} has an invalid plan.`);
+    }
+  }
+
   return (
     <AdminDashboard
       adminEmail={user.email ?? ""}
       apps={apps}
       categories={categories}
       submissions={submissions}
+      orders={orders}
     />
   );
 }

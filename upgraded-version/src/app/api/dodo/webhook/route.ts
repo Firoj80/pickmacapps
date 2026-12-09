@@ -1,74 +1,133 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { createSupabasePublicClient } from "@/lib/supabase/server";
-import { verifyDodoSignature } from "@/lib/dodo";
+import {
+  getDodoProductId,
+  LAUNCH_PLANS,
+  type LaunchPlan,
+  verifyDodoSignature,
+} from "@/lib/dodo";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+
+type DodoPaymentEvent = {
+  type?: string;
+  data?: {
+    payment_id?: string;
+    total_amount?: number;
+    currency?: string;
+    created_at?: string;
+    metadata?: Record<string, string>;
+  };
+};
+
+function isLaunchPlan(value: string): value is LaunchPlan {
+  return Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, value);
+}
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const id = request.headers.get("webhook-id") ?? "";
-  const timestamp = request.headers.get("webhook-timestamp") ?? "";
-  const signature = request.headers.get("webhook-signature") ?? "";
-
-  if (process.env.DODO_PAYMENTS_WEBHOOK_KEY?.trim()) {
-    const valid = verifyDodoSignature({ id, timestamp, signature, body: rawBody });
-    if (!valid) {
-      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
-    }
+  const webhookKey = process.env.DODO_PAYMENTS_WEBHOOK_KEY?.trim();
+  if (!webhookKey) {
+    console.error("DODO_PAYMENTS_WEBHOOK_KEY is not configured.");
+    return NextResponse.json({ error: "Webhook is not configured." }, { status: 500 });
   }
 
-  let event: {
-    type?: string;
-    data?: {
-      payment_id?: string;
-      total_amount?: number;
-      metadata?: Record<string, string>;
-    };
-  };
+  const validSignature = verifyDodoSignature({
+    id: request.headers.get("webhook-id") ?? "",
+    timestamp: request.headers.get("webhook-timestamp") ?? "",
+    signature: request.headers.get("webhook-signature") ?? "",
+    body: rawBody,
+  });
+  if (!validSignature) {
+    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  }
+
+  let event: DodoPaymentEvent;
   try {
-    event = JSON.parse(rawBody);
+    event = JSON.parse(rawBody) as DodoPaymentEvent;
   } catch {
-    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ error: "Invalid webhook JSON." }, { status: 400 });
   }
 
   if (event.type !== "payment.succeeded") {
     return NextResponse.json({ ok: true, ignored: event.type ?? "unknown" });
   }
 
-  const meta = event.data?.metadata ?? {};
-  const appId = String(meta.app_id || "").trim();
-  const days = Math.max(1, Number(meta.days || 7));
-  const startMs = meta.start_date ? Date.parse(meta.start_date) : Date.now();
-  const featuredAt = new Date(Number.isFinite(startMs) ? startMs : Date.now());
-  const featuredUntil = new Date(featuredAt.getTime() + days * 24 * 60 * 60 * 1000);
-
-  if (appId) {
-    const supabase = createSupabasePublicClient();
-    if (supabase) {
-      await supabase
-        .from("apps")
-        .update({
-          editor_choice: true,
-          featured_tier: "featured",
-          featured_at: featuredAt.toISOString(),
-          featured_until: featuredUntil.toISOString(),
-        })
-        .eq("id", appId);
-
-      await supabase
-        .from("submissions")
-        .update({
-          tier: "featured",
-          plan: "choice",
-          status: "approved",
-          featured_until: featuredUntil.toISOString(),
-          payment_id: event.data?.payment_id ?? null,
-          payment_amount:
-            typeof event.data?.total_amount === "number"
-              ? event.data.total_amount / 100
-              : null,
-        })
-        .eq("id", appId);
-    }
+  const data = event.data;
+  const metadata = data?.metadata ?? {};
+  const appId = metadata.app_id?.trim() ?? "";
+  const userId = metadata.user_id?.trim() ?? "";
+  const paymentId = data?.payment_id?.trim() ?? "";
+  const planValue = metadata.plan?.trim() ?? "";
+  if (!appId || !userId || !paymentId || !isLaunchPlan(planValue)) {
+    return NextResponse.json({ error: "Payment is missing valid checkout metadata." }, { status: 400 });
   }
 
+  const plan = planValue;
+  const productId = getDodoProductId(plan);
+  if (metadata.product_id !== productId) {
+    return NextResponse.json({ error: "Payment product does not match the selected plan." }, { status: 400 });
+  }
+
+  if (
+    typeof data?.total_amount !== "number" ||
+    !Number.isSafeInteger(data.total_amount) ||
+    data.total_amount <= 0 ||
+    data.currency !== "USD"
+  ) {
+    return NextResponse.json({ error: "Payment amount or currency is invalid." }, { status: 400 });
+  }
+
+  const requestedDate = metadata.start_date ?? "";
+  const requestedStartMs = Date.parse(`${requestedDate}T00:00:00.000Z`);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ||
+    !Number.isFinite(requestedStartMs) ||
+    new Date(requestedStartMs).toISOString().slice(0, 10) !== requestedDate
+  ) {
+    return NextResponse.json({ error: "Payment has an invalid feature start date." }, { status: 400 });
+  }
+
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) {
+    console.error("Supabase service key is not configured for Dodo payment fulfillment.");
+    return NextResponse.json({ error: "Payment fulfillment is not configured." }, { status: 500 });
+  }
+
+  const { data: app, error: appError } = await supabase
+    .from("apps")
+    .select("id, name, user_id, status")
+    .eq("id", appId)
+    .maybeSingle();
+
+  if (appError) {
+    console.error("Unable to verify app for Dodo payment:", appError.message);
+    return NextResponse.json({ error: "Unable to verify the paid app." }, { status: 500 });
+  }
+  if (!app || app.status !== "published" || app.user_id !== userId) {
+    return NextResponse.json({ error: "Payment does not match a published app owner." }, { status: 400 });
+  }
+
+  const paidAtMs = data?.created_at ? Date.parse(data.created_at) : Date.now();
+  const paidAt = new Date(Number.isFinite(paidAtMs) ? paidAtMs : Date.now());
+  const requestedStart = new Date(Math.max(requestedStartMs, paidAt.getTime()));
+
+  const { error: fulfillmentError } = await supabase.rpc("apply_featured_payment", {
+    p_payment_id: paymentId,
+    p_app_id: appId,
+    p_app_name: app.name,
+    p_plan: plan,
+    p_duration_days: LAUNCH_PLANS[plan].days,
+    p_amount_minor: data.total_amount,
+    p_currency: data.currency,
+    p_paid_at: paidAt.toISOString(),
+    p_requested_start: requestedStart.toISOString(),
+  });
+
+  if (fulfillmentError) {
+    console.error("Unable to fulfill Dodo payment:", fulfillmentError.message);
+    return NextResponse.json({ error: "Unable to fulfill payment." }, { status: 500 });
+  }
+
+  revalidateTag("catalog-apps", "max");
   return NextResponse.json({ ok: true });
 }

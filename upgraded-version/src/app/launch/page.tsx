@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LaunchCheckoutForm, type LaunchableApp } from "@/components/launch-checkout-form";
-import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
   title: "Book a Launch · PickMacApps",
@@ -44,7 +44,27 @@ async function LaunchContent({
     icon: String(a.icon || ""),
   }));
 
-  return <LaunchCheckoutForm apps={apps} initialPlan={initialPlan} />;
+  const priceCentsByPlan: Partial<Record<LaunchPlan, number>> = {};
+  let pricingError = "";
+  try {
+    const prices = await getLaunchPlanPrices();
+    for (const price of prices) {
+      priceCentsByPlan[price.plan] = price.priceCents;
+    }
+  } catch (error) {
+    pricingError =
+      error instanceof Error ? error.message : "Unable to load current plan prices.";
+  }
+
+  return (
+    <LaunchCheckoutForm
+      apps={apps}
+      initialPlan={initialPlan}
+      initialStartDate={new Date().toISOString().slice(0, 10)}
+      priceCentsByPlan={priceCentsByPlan}
+      pricingError={pricingError}
+    />
+  );
 }
 
 export default function LaunchPage({

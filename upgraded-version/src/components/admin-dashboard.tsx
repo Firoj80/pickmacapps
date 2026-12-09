@@ -10,6 +10,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AdminAppManager, type AdminAppItem, type AdminCategoryOption } from "@/components/admin-app-manager";
+import { AdminFeaturedManager, type AdminFeaturedOrder } from "@/components/admin-featured-manager";
 import { AdminReviewList } from "@/components/admin-review-list";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -35,11 +36,13 @@ export function AdminDashboard({
   apps,
   categories,
   submissions,
+  orders,
 }: {
   adminEmail: string;
   apps: AdminAppItem[];
   categories: AdminCategoryOption[];
   submissions: AdminDashboardSubmission[];
+  orders: AdminFeaturedOrder[];
 }) {
   const router = useRouter();
   const [section, setSection] = useState<DashboardSection>("overview");
@@ -212,6 +215,7 @@ export function AdminDashboard({
             ) : (
               <section aria-label="Manage apps">
                 <AdminAppManager apps={apps} categories={categories} />
+                <AdminFeaturedManager apps={apps} orders={orders} />
               </section>
             )}
           </div>
