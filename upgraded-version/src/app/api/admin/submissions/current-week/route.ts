@@ -47,6 +47,7 @@ export async function POST() {
 
   const appRows = apps ?? [];
   const updatedIds = new Set<string>();
+  const seenSubmissionKeys = new Set<string>();
   const now = new Date().toISOString();
   let unmatchedSubmissions = 0;
 
@@ -54,6 +55,10 @@ export async function POST() {
     const submissionId = String(submission.id);
     const submissionName = normalize(submission.app_name);
     const submissionWebsite = normalize(submission.website);
+    const submissionKey = submissionWebsite || submissionName || submissionId;
+    if (seenSubmissionKeys.has(submissionKey)) continue;
+    seenSubmissionKeys.add(submissionKey);
+
     const app = appRows.find((candidate) =>
       String(candidate.id) === submissionId ||
       (submissionName !== "" && normalize(candidate.name) === submissionName) ||

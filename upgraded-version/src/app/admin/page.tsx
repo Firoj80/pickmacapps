@@ -116,16 +116,23 @@ async function AdminContent() {
   }));
 
   const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase();
+  const seenOrphanKeys = new Set<string>();
   const orphanedApprovedSubmissions: AdminDashboardSubmission[] = (approvedSubmissionRows ?? [])
     .filter((submission) => {
       const submissionId = String(submission.id);
       const appName = normalize(submission.app_name);
       const website = normalize(submission.website);
-      return !(appRows ?? []).some((app) =>
+      const alreadyListed = (appRows ?? []).some((app) =>
         String(app.id) === submissionId ||
         normalize(app.name) === appName ||
         (website !== "" && normalize(app.website) === website),
       );
+      if (alreadyListed) return false;
+
+      const duplicateKey = website || appName || submissionId;
+      if (seenOrphanKeys.has(duplicateKey)) return false;
+      seenOrphanKeys.add(duplicateKey);
+      return true;
     })
     .map((row) => ({
       id: String(row.id),
