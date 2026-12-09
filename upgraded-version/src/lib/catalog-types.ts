@@ -22,6 +22,7 @@ export interface AppItem {
   featuredUntil?: string | null;
   featuredSource?: "paid" | "admin" | null;
   isVerified?: boolean;
+  hasPaidBacklink?: boolean;
   isOpenSource?: boolean;
   githubUrl?: string;
   githubStars?: number;
@@ -97,6 +98,27 @@ export interface HomepageData {
   posts: PostItem[];
   alternatives: AlternativeItem[];
   heroIcons: AppItem[];
+}
+
+export function sortAppsByBadgeAndNewest(apps: AppItem[]): AppItem[] {
+  return [...apps].sort((a, b) => {
+    const badgeOrder = Number(Boolean(b.isVerified)) - Number(Boolean(a.isVerified));
+    if (badgeOrder !== 0) return badgeOrder;
+
+    const aCreatedAt = Date.parse(a.createdAt);
+    const bCreatedAt = Date.parse(b.createdAt);
+    const aTimestamp = Number.isFinite(aCreatedAt) ? aCreatedAt : 0;
+    const bTimestamp = Number.isFinite(bCreatedAt) ? bCreatedAt : 0;
+    return bTimestamp - aTimestamp;
+  });
+}
+
+export function appWebsiteRel(
+  app: Pick<AppItem, "isVerified" | "hasPaidBacklink">,
+): string {
+  if (app.isVerified) return "noopener noreferrer";
+  if (app.hasPaidBacklink) return "noopener noreferrer sponsored";
+  return "noopener noreferrer nofollow";
 }
 
 export function pricingText(app: AppItem): string {

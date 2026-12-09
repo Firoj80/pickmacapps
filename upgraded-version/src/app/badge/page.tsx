@@ -43,7 +43,7 @@ export default function BadgePage() {
             },
             {
               title: "A followed link to your site",
-              desc: "Verified listings link to their website with a dofollow link. Unverified listings get a nofollow link.",
+              desc: "Verified listings get a followed link. Other listings use nofollow, while Dodo-verified paid placements use a sponsored link.",
             },
           ].map((card) => (
             <div key={card.title} className="rounded-2xl border border-line bg-surface p-5">

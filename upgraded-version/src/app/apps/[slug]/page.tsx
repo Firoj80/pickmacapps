@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { getHomepageData } from "@/lib/catalog";
-import { pricingText } from "@/lib/catalog-types";
+import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
@@ -152,7 +152,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
           <a
             href={websiteHref}
             target="_blank"
-            rel="noopener noreferrer"
+            rel={appWebsiteRel(app)}
             className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-[14px] font-medium text-white shadow-xs transition hover:brightness-110"
           >
             <Download className="h-4 w-4" />
@@ -273,7 +273,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
                 <a
                   href={websiteHref}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel={appWebsiteRel(app)}
                   className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
                 >
                   <span>{websiteDomain}</span>

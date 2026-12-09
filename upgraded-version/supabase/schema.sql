@@ -30,6 +30,7 @@ create table if not exists public.apps (
   featured_at timestamptz,
   featured_until timestamptz,
   is_verified boolean not null default false,
+  has_paid_backlink boolean not null default false,
   is_open_source boolean not null default false,
   github_url text,
   github_stars integer,
@@ -89,8 +90,14 @@ alter table public.newsletter_subscribers enable row level security;
 
 -- Public read policies
 create policy "Public can read categories" on public.categories for select using (true);
-create policy "Public can read published apps" on public.apps for select using (status = 'published');
+create policy "Public can read published apps"
+  on public.apps
+  for select
+  to anon, authenticated
+  using (status = 'published');
 create policy "Public can read posts" on public.posts for select using (true);
+
+grant select on public.apps to anon, authenticated;
 
 -- Public insert policy for newsletter
 create policy "Anyone can subscribe to newsletter" on public.newsletter_subscribers for insert with check (true);

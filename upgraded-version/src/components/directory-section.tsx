@@ -26,7 +26,7 @@ export function DirectorySection({
             New on PickMacApps
           </h2>
           <p className="mt-0.5 text-[13.5px] text-muted">
-            The latest hand-picked Mac apps, newest first.
+            Badge-verified apps first, followed by the newest listings.
           </p>
         </div>
         <span className="text-[12px] font-medium text-muted">

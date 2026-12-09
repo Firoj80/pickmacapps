@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, Code2 } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
-import { pricingText } from "@/lib/catalog-types";
+import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
   return (
@@ -116,7 +116,7 @@ export function DirectoryAppCard({ app }: { app: AppItem }) {
       <a
         href={websiteHref}
         target="_blank"
-        rel="noopener noreferrer"
+        rel={appWebsiteRel(app)}
         title={`Visit ${app.name} website`}
         className="absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-surface text-muted opacity-0 shadow-xs transition group-hover:opacity-100 focus:opacity-100 hover:border-line-2 hover:text-ink"
       >

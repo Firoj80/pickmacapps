@@ -1,9 +1,12 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { isAdminUser } from "@/lib/admin-auth";
+import { countAlternativeTargets, mapCatalogPosts } from "@/lib/catalog";
 import {
   AdminDashboard,
+  type AdminOverviewStats,
   type AdminDashboardSubmission,
 } from "@/components/admin-dashboard";
 import type { AdminFeaturedOrder } from "@/components/admin-featured-manager";
@@ -18,6 +21,97 @@ export const metadata: Metadata = {
   title: "Admin Dashboard · PickMacApps",
   description: "Manage apps and review submissions.",
 };
+
+type ServiceClient = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;
+type ServerClient = NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>;
+
+async function countRegisteredUsers(client: ServiceClient): Promise<number> {
+  const pageSize = 1000;
+  let page = 1;
+  let total = 0;
+
+  while (true) {
+    const { data, error } = await client.auth.admin.listUsers({
+      page,
+      perPage: pageSize,
+    });
+    if (error) {
+      throw new Error(`Unable to count registered users: ${error.message}`);
+    }
+
+    total += data.users.length;
+    if (data.users.length < pageSize) return total;
+    page += 1;
+  }
+}
+
+async function getTotalRevenueMinor(client: ServerClient): Promise<number> {
+  const pageSize = 1000;
+  let offset = 0;
+  let total = 0;
+
+  while (true) {
+    const { data, error } = await client
+      .from("featured_orders")
+      .select("payment_id, amount_minor")
+      .in("status", ["paid", "revoked"])
+      .order("paid_at", { ascending: true })
+      .order("payment_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Unable to calculate total Dodo revenue: ${error.message}`);
+    }
+
+    const rows = data ?? [];
+    for (const row of rows) {
+      const amount = Number(row.amount_minor);
+      if (!Number.isSafeInteger(amount) || amount < 0) {
+        throw new Error("A featured order has an invalid revenue amount.");
+      }
+      total += amount;
+      if (!Number.isSafeInteger(total)) {
+        throw new Error("Total featured revenue exceeds the supported amount.");
+      }
+    }
+
+    if (rows.length < pageSize) return total;
+    offset += pageSize;
+  }
+}
+
+async function countPublishedAlternativePages(client: ServerClient): Promise<number> {
+  const pageSize = 1000;
+  let offset = 0;
+  const appRows: Array<{ alternatives: string[] }> = [];
+
+  while (true) {
+    const { data, error } = await client
+      .from("apps")
+      .select("id, alternatives")
+      .eq("status", "published")
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) {
+      throw new Error(`Unable to count alternative pages: ${error.message}`);
+    }
+
+    const rows = data ?? [];
+    appRows.push(
+      ...rows.map((row) => ({
+        alternatives: Array.isArray(row.alternatives)
+          ? row.alternatives.map(String)
+          : [],
+      })),
+    );
+
+    if (rows.length < pageSize) {
+      return countAlternativeTargets(appRows);
+    }
+    offset += pageSize;
+  }
+}
 
 async function AdminContent() {
   const supabase = await createSupabaseServerClient();
@@ -38,12 +132,22 @@ async function AdminContent() {
     return <AdminLoginForm accessDeniedEmail={user.email ?? "this account"} />;
   }
 
+  const serviceClient = createSupabaseServiceClient();
+  if (!serviceClient) {
+    throw new Error("Supabase service client is required for registered-user statistics.");
+  }
+
   const [
     { data: submissionRows, error: submissionError },
     { data: approvedSubmissionRows, error: approvedSubmissionError },
     { data: appRows, error: appError },
     { data: categoryRows, error: categoryError },
     { data: orderRows, error: orderError },
+    { count: totalApps, error: totalAppsError },
+    { count: publishedApps, error: publishedAppsError },
+    registeredUsers,
+    totalRevenueMinor,
+    alternativePages,
   ] = await Promise.all([
     supabase
       .from("submissions")
@@ -68,6 +172,14 @@ async function AdminContent() {
       .select("payment_id, app_id, app_name, plan, duration_days, amount_minor, currency, paid_at, starts_at, expires_at, status")
       .order("paid_at", { ascending: false })
       .limit(500),
+    supabase.from("apps").select("id", { count: "exact", head: true }),
+    supabase
+      .from("apps")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    countRegisteredUsers(serviceClient),
+    getTotalRevenueMinor(supabase),
+    countPublishedAlternativePages(supabase),
   ]);
 
   if (submissionError) {
@@ -79,6 +191,13 @@ async function AdminContent() {
   if (appError) throw new Error(`Unable to load apps: ${appError.message}`);
   if (categoryError) throw new Error(`Unable to load app categories: ${categoryError.message}`);
   if (orderError) throw new Error(`Unable to load paid featured orders: ${orderError.message}`);
+  if (totalAppsError) throw new Error(`Unable to count apps: ${totalAppsError.message}`);
+  if (publishedAppsError) {
+    throw new Error(`Unable to count published apps: ${publishedAppsError.message}`);
+  }
+  if (totalApps === null || publishedApps === null) {
+    throw new Error("Supabase did not return the app counts.");
+  }
 
   const submissions: AdminDashboardSubmission[] = (submissionRows ?? []).map((row) => ({
     id: String(row.id),
@@ -172,9 +291,19 @@ async function AdminContent() {
     }
   }
 
+  const overviewStats: AdminOverviewStats = {
+    registeredUsers,
+    totalApps,
+    publishedApps,
+    totalRevenueMinor,
+    blogPosts: mapCatalogPosts().length,
+    alternativePages,
+  };
+
   return (
     <AdminDashboard
       adminEmail={user.email ?? ""}
+      overviewStats={overviewStats}
       apps={apps}
       categories={categories}
       submissions={submissions}

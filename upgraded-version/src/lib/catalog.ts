@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
+import { sortAppsByBadgeAndNewest } from "@/lib/catalog-types";
 import type {
   AlternativeItem,
   AppItem,
@@ -223,6 +224,19 @@ function slugifyAlt(name: string): string {
     .replace(/^-|-$/g, "");
 }
 
+export function countAlternativeTargets(
+  apps: Array<Pick<AppItem, "alternatives">>,
+): number {
+  const slugs = new Set<string>();
+  for (const app of apps) {
+    for (const name of app.alternatives ?? []) {
+      const slug = slugifyAlt(String(name || "").trim());
+      if (slug) slugs.add(slug);
+    }
+  }
+  return slugs.size;
+}
+
 export function buildAlternativeTargets(apps: AppItem[]): AlternativeTarget[] {
   const bySlug = new Map<string, { name: string; apps: AppItem[] }>();
 
@@ -314,9 +328,7 @@ function buildResult(
   posts: PostItem[],
   source: "supabase" | "catalog-fallback",
 ): HomepageData {
-  const sortedNewest = [...apps].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+  const sortedNewest = sortAppsByBadgeAndNewest(apps);
 
   const featuredApps = sortedNewest.filter((app) => app.featured);
 
@@ -411,6 +423,7 @@ export async function getHomepageData(): Promise<HomepageData> {
             featuredUntil,
             featuredSource: featureSource,
           isVerified: Boolean(row.is_verified || row.check_badge),
+          hasPaidBacklink: Boolean(row.has_paid_backlink),
           isOpenSource: Boolean(row.is_open_source),
           githubUrl: row.github_url ? String(row.github_url) : undefined,
           githubStars: typeof row.github_stars === "number" ? row.github_stars : undefined,
