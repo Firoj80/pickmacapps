@@ -51,7 +51,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Unable to feature this app." }, { status: 400 });
   }
 
-  revalidateTag("catalog-apps", "max");
+  revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });
 }
 
@@ -69,6 +69,6 @@ export async function DELETE(
     return NextResponse.json({ error: "Unable to remove this app from featured." }, { status: 400 });
   }
 
-  revalidateTag("catalog-apps", "max");
+  revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });
 }

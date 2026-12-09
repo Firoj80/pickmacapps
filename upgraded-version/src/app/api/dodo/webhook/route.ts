@@ -128,6 +128,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unable to fulfill payment." }, { status: 500 });
   }
 
-  revalidateTag("catalog-apps", "max");
+  revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });
 }
