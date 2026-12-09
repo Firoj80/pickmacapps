@@ -8,6 +8,7 @@ import {
   LogOut,
   PackageCheck,
   ShieldCheck,
+  Star,
 } from "lucide-react";
 import { AdminAppManager, type AdminAppItem, type AdminCategoryOption } from "@/components/admin-app-manager";
 import { AdminFeaturedManager, type AdminFeaturedOrder } from "@/components/admin-featured-manager";
@@ -29,7 +30,7 @@ export interface AdminDashboardSubmission {
   createdAt: string;
 }
 
-type DashboardSection = "overview" | "apps";
+type DashboardSection = "overview" | "apps" | "featured";
 
 export function AdminDashboard({
   adminEmail,
@@ -80,6 +81,7 @@ export function AdminDashboard({
   }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "apps", label: "Manage Apps", icon: Boxes },
+    { id: "featured", label: "Featured & Payments", icon: Star },
   ];
 
   return (
@@ -153,12 +155,18 @@ export function AdminDashboard({
                   PickMacApps / Admin
                 </p>
                 <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                  {section === "overview" ? "Overview" : "Manage Apps"}
+                  {section === "overview"
+                    ? "Overview"
+                    : section === "apps"
+                      ? "Manage Apps"
+                      : "Featured & Payments"}
                 </h1>
                 <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
                   {section === "overview"
                     ? "A quick view of your app directory and pending reviews."
-                    : "Edit, remove, and review the published app directory."}
+                    : section === "apps"
+                      ? "Edit, remove, and review the published app directory."
+                      : "Manage featured pricing, placements, and paid orders."}
                 </p>
               </div>
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -212,9 +220,12 @@ export function AdminDashboard({
                   <AdminReviewList items={submissions} />
                 </section>
               </section>
-            ) : (
+            ) : section === "apps" ? (
               <section aria-label="Manage apps">
                 <AdminAppManager apps={apps} categories={categories} />
+              </section>
+            ) : (
+              <section aria-label="Featured and payments">
                 <AdminFeaturedManager apps={apps} orders={orders} />
               </section>
             )}
