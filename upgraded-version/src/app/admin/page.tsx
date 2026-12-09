@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
@@ -23,8 +24,28 @@ async function AdminContent() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  if (!user) {
+    redirect("/login?next=%2Fadmin");
+  }
+
   if (!isAdminUser(user)) {
-    redirect("/");
+    return (
+      <div className="mx-auto max-w-2xl rounded-3xl border border-line bg-surface p-8">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">Admin access not enabled</h1>
+        <p className="mt-3 text-sm leading-6 text-muted">
+          This account is signed in, but it does not have confirmed admin access. An administrator
+          must set <code className="rounded bg-surface-2 px-1.5 py-0.5">app_metadata.role</code> to{" "}
+          <code className="rounded bg-surface-2 px-1.5 py-0.5">admin</code> in Supabase Auth.
+          After the role is set, sign out and sign back in to refresh your session.
+        </p>
+        <Link
+          href="/"
+          className="mt-6 inline-flex rounded-full border border-line px-4 py-2 text-sm font-semibold text-ink transition hover:bg-surface-2"
+        >
+          Return to PickMacApps
+        </Link>
+      </div>
+    );
   }
 
   const [
