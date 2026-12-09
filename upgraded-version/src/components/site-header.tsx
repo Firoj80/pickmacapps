@@ -35,6 +35,7 @@ export function SiteHeader({
   const isCategoriesActive = pathname?.startsWith("/categories") || openDropdown === "categories";
   const isAlternativesActive = pathname === "/alternatives" || pathname?.startsWith("/alternatives/");
   const isBlogActive = pathname === "/blog" || pathname?.startsWith("/blog/");
+  const isPricingActive = pathname === "/pricing";
   const isDevelopersActive = openDropdown === "developers";
 
   useEffect(() => {
@@ -214,8 +215,12 @@ export function SiteHeader({
               Blog
             </Link>
             <Link
-              href="/#sponsor"
-              className="rounded-lg px-2.5 py-1.5 text-body transition hover:bg-surface-2 hover:text-ink"
+              href="/pricing"
+              className={`rounded-lg px-2.5 py-1.5 transition ${
+                isPricingActive
+                  ? "text-accent font-semibold"
+                  : "text-body hover:bg-surface-2 hover:text-ink"
+              }`}
             >
               Pricing
             </Link>
@@ -278,7 +283,7 @@ export function SiteHeader({
                       },
                       {
                         label: "Pricing",
-                        desc: "Free launch, or featured from $7 a week",
+                        desc: "Free launch, or feature your app",
                         href: "/pricing",
                         icon: <DollarSign className="h-4 w-4 text-white" />,
                         bg: "bg-rose-500",
@@ -465,15 +470,16 @@ export function SiteHeader({
                 { label: "Categories", href: "/categories" },
                 { label: "Alternatives", href: "/alternatives" },
                 { label: "Blog", href: "/blog" },
+                { label: "Pricing", href: "/pricing" },
               ].map((item) => (
-                <a
+                <Link
                   key={item.label}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className="rounded-xl px-3 py-2 text-body hover:bg-surface-2 hover:text-ink"
                 >
                   {item.label}
-                </a>
+                </Link>
               ))}
               <Link
                 href="/login"

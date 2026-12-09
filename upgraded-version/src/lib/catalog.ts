@@ -318,7 +318,7 @@ function buildResult(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
 
-  const featuredApps = apps.filter((app) => app.featured);
+  const featuredApps = sortedNewest.filter((app) => app.featured);
 
   const dealsApps = apps
     .filter((a) => Boolean(a.dealBadge))
