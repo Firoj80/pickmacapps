@@ -18,6 +18,12 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
+## Admin dashboard
+
+The admin dashboard at `/admin` supports app edits and deletion, plus submission approval and rejection. Admin access requires a confirmed Supabase user whose trusted `app_metadata.role` is `admin`.
+
+Run [`supabase/admin-app-management.sql`](./supabase/admin-app-management.sql) in the Supabase SQL Editor to grant admin-only database access for these actions. The SQL uses row-level security; it does not require exposing a service-role key to the app.
+
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
 ## Learn More

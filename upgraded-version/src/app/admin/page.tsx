@@ -4,10 +4,15 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
 import { AdminReviewList, type AdminSubmissionItem } from "@/components/admin-review-list";
+import {
+  AdminAppManager,
+  type AdminAppItem,
+  type AdminCategoryOption,
+} from "@/components/admin-app-manager";
 
 export const metadata: Metadata = {
-  title: "Admin Review · PickMacApps",
-  description: "Review and publish submitted Mac apps.",
+  title: "Admin Dashboard · PickMacApps",
+  description: "Manage apps and review submissions.",
 };
 
 async function AdminContent() {
@@ -22,18 +27,32 @@ async function AdminContent() {
     redirect("/");
   }
 
-  const { data: rows, error } = await supabase
-    .from("submissions")
-    .select("id, app_name, tagline, website, icon, email, status, category_name, badge_ok, deal_offer, created_at")
-    .in("status", ["pending", "awaiting_payment", "draft"])
-    .order("created_at", { ascending: false })
-    .limit(50);
+  const [
+    { data: submissionRows, error: submissionError },
+    { data: appRows, error: appError },
+    { data: categoryRows, error: categoryError },
+  ] = await Promise.all([
+    supabase
+      .from("submissions")
+      .select("id, app_name, tagline, website, icon, email, status, category_name, badge_ok, deal_offer, created_at")
+      .in("status", ["pending", "awaiting_payment"])
+      .order("created_at", { ascending: false })
+      .limit(100),
+    supabase
+      .from("apps")
+      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status")
+      .order("created_at", { ascending: false })
+      .limit(1000),
+    supabase.from("categories").select("slug, name").order("sort_order").order("name"),
+  ]);
 
-  if (error) {
-    throw new Error(`Unable to load admin submissions: ${error.message}`);
+  if (submissionError) {
+    throw new Error(`Unable to load admin submissions: ${submissionError.message}`);
   }
+  if (appError) throw new Error(`Unable to load apps: ${appError.message}`);
+  if (categoryError) throw new Error(`Unable to load app categories: ${categoryError.message}`);
 
-  const items: AdminSubmissionItem[] = (rows ?? []).map((r) => ({
+  const submissions: AdminSubmissionItem[] = (submissionRows ?? []).map((r) => ({
     id: String(r.id),
     appName: String(r.app_name || "Untitled"),
     tagline: String(r.tagline || ""),
@@ -47,17 +66,45 @@ async function AdminContent() {
     createdAt: String(r.created_at || ""),
   }));
 
+  const apps: AdminAppItem[] = (appRows ?? []).map((r) => ({
+    id: String(r.id),
+    slug: String(r.slug || ""),
+    name: String(r.name || "Untitled"),
+    tagline: String(r.tagline || ""),
+    description: String(r.description || ""),
+    website: String(r.website || ""),
+    icon: String(r.icon || ""),
+    category: String(r.category || ""),
+    categoryName: String(r.category_name || ""),
+    pricing: String(r.pricing || "free"),
+    priceLabel: String(r.price_label || ""),
+    status: String(r.status || "draft"),
+  }));
+  const categories: AdminCategoryOption[] = (categoryRows ?? []).map((category) => ({
+    slug: String(category.slug),
+    name: String(category.name),
+  }));
+
   return (
-    <div className="mx-auto max-w-4xl">
-      <h1 className="text-[28px] font-bold tracking-tight text-ink sm:text-[32px]">
-        Submission Review
-      </h1>
-      <p className="mt-1 text-[14.5px] text-muted">
-        Approve pending apps to publish them live into PickMacApps.
-      </p>
-      <div className="mt-8">
-        <AdminReviewList items={items} />
-      </div>
+    <div className="mx-auto max-w-6xl">
+      <h1 className="text-[28px] font-bold tracking-tight text-ink sm:text-[32px]">Admin Dashboard</h1>
+      <p className="mt-1 text-[14.5px] text-muted">Manage app listings and review submissions.</p>
+
+      <section className="mt-9">
+        <h2 className="text-xl font-bold tracking-tight text-ink">Pending submissions</h2>
+        <p className="mt-1 text-sm text-muted">Approve submissions to publish them, or reject them.</p>
+        <div className="mt-4">
+          <AdminReviewList items={submissions} />
+        </div>
+      </section>
+
+      <section className="mt-12">
+        <h2 className="text-xl font-bold tracking-tight text-ink">App management</h2>
+        <p className="mt-1 text-sm text-muted">Edit listing details or permanently remove an app.</p>
+        <div className="mt-4">
+          <AdminAppManager apps={apps} categories={categories} />
+        </div>
+      </section>
     </div>
   );
 }

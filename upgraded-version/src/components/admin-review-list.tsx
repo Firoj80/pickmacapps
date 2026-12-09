@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { Check, ExternalLink, X } from "lucide-react";
 
 export interface AdminSubmissionItem {
@@ -48,7 +49,7 @@ export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
   if (items.length === 0) {
     return (
       <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
-        No pending or recent submissions to review.
+        No pending submissions to review.
       </div>
     );
   }
@@ -68,9 +69,12 @@ export function AdminReviewList({ items }: { items: AdminSubmissionItem[] }) {
         >
           <div className="flex min-w-0 flex-1 items-center gap-3.5">
             {item.icon ? (
-              <img
+              <Image
                 src={item.icon}
                 alt={item.appName}
+                width={44}
+                height={44}
+                unoptimized
                 className="h-11 w-11 shrink-0 rounded-xl border border-line object-cover"
               />
             ) : (
