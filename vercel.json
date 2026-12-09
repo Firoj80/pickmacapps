@@ -1,10 +1,5 @@
 {
   "installCommand": "npm install --omit=dev --no-audit --no-fund",
-  "crons": [
-    { "path": "/api/cron/badges", "schedule": "0 8 * * *" },
-    { "path": "/api/cron/expire-hot", "schedule": "0 3 * * *" },
-    { "path": "/api/cron/upvote-promote", "schedule": "0 4 * * *" }
-  ],
   "redirects": [
     {
       "source": "/",
@@ -27,24 +22,6 @@
       ],
       "destination": "https://pickmacapps.store/$1",
       "permanent": true
-    }
-  ],
-  "headers": [
-    {
-      "source": "/_serverFn/(.*)",
-      "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, *" }
-      ]
-    },
-    {
-      "source": "/api/(.*)",
-      "headers": [
-        { "key": "Access-Control-Allow-Origin", "value": "*" },
-        { "key": "Access-Control-Allow-Methods", "value": "GET, POST, OPTIONS" },
-        { "key": "Access-Control-Allow-Headers", "value": "Content-Type, Authorization, *" }
-      ]
     }
   ]
 }
