@@ -54,6 +54,7 @@ export async function POST(request: Request) {
 
     const { error } = await supabase.from("submissions").insert({
       id,
+      user_id: user.id,
       app_name: appName,
       website,
       tagline,
