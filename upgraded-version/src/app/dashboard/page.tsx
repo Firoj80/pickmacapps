@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SubmitMcpCard } from "@/components/submit-mcp-card";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
   title: "Dashboard · PickMacApps",
@@ -104,9 +105,11 @@ async function DashboardContent() {
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3.5">
                   {item.icon ? (
-                    <img
+                    <OptimizedImage
                       src={String(item.icon)}
                       alt={String(item.app_name || "App")}
+                      width={48}
+                      height={48}
                       className="h-12 w-12 shrink-0 rounded-xl border border-line bg-surface-2 object-cover"
                     />
                   ) : (

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export function BadgeShowcase() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -38,9 +39,11 @@ export function BadgeShowcase() {
             : "border-white/10 bg-[#14161c]"
         }`}
       >
-        <img
+        <OptimizedImage
           src={svgPath}
           alt="Your app is featured on PickMacApps"
+          width={220}
+          height={54}
           className="h-[54px] w-auto"
         />
       </div>

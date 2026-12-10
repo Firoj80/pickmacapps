@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { buildAlternativeTargets, getHomepageData } from "@/lib/catalog";
 import { AskAiSection } from "@/components/ask-ai";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
   title: "Mac app alternatives · PickMacApps",
@@ -42,9 +43,11 @@ async function AlternativesContent() {
           >
             <div className="flex min-w-0 items-center gap-3">
               {item.icon ? (
-                <img
+                <OptimizedImage
                   src={item.icon}
                   alt={item.name}
+                  width={40}
+                  height={40}
                   className="h-10 w-10 shrink-0 rounded-xl border border-line bg-surface-2 object-cover"
                 />
               ) : (

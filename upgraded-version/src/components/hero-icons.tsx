@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import type { AppItem } from "@/lib/catalog-types";
+import { OptimizedImage } from "@/components/optimized-image";
 
 const FAN_PRESETS = [
   { rotate: -3.5, translateY: 0 },
@@ -53,13 +54,15 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
                   ? "rotate(0deg) translateY(-6px) scale(1.08)"
                   : `rotate(${preset.rotate}deg) translateY(${preset.translateY}px)`,
               }}
-              className={`block h-9 w-9 sm:h-10 sm:w-10 overflow-hidden rounded-[11px] bg-surface ring-2 ring-canvas shadow-md transition-all duration-200 ${
+              className={`relative block h-9 w-9 sm:h-10 sm:w-10 overflow-hidden rounded-[11px] bg-surface ring-2 ring-canvas shadow-md transition-all duration-200 ${
                 isHovered ? "ring-accent shadow-xl" : "hover:ring-line-2"
               }`}
             >
-              <img
+              <OptimizedImage
                 src={app.icon}
                 alt={app.name}
+                fill
+                sizes="40px"
                 className="h-full w-full object-cover"
               />
             </Link>
@@ -76,23 +79,33 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
                 href={`/apps/${app.slug}`}
                 className="block overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl"
               >
-                <div className="aspect-16/10 w-full overflow-hidden border-b border-line bg-surface-2">
+                <div className="relative aspect-16/10 w-full overflow-hidden border-b border-line bg-surface-2">
                   {hasDemo ? (
-                    <img
+                    <OptimizedImage
                       src={app.demo}
                       alt={`${app.name} preview`}
+                      fill
+                      sizes="256px"
                       className="h-full w-full object-cover"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <img src={app.icon} alt={app.name} className="h-10 w-10 rounded-xl" />
+                      <OptimizedImage
+                        src={app.icon}
+                        alt={app.name}
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 rounded-xl"
+                      />
                     </div>
                   )}
                 </div>
                 <div className="flex items-start gap-2.5 p-3">
-                  <img
+                  <OptimizedImage
                     src={app.icon}
                     alt={app.name}
+                    width={32}
+                    height={32}
                     className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
                   />
                   <div className="min-w-0">

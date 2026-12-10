@@ -603,6 +603,7 @@ export async function getHomepageData(): Promise<HomepageData> {
             description: String(row.description || ""),
             icon: String(row.icon || "/site-favicon.svg"),
             demo: String(row.demo || ""),
+            youtubeUrl: row.youtube_url ? String(row.youtube_url) : undefined,
             website: String(row.website || "https://pickmacapps.store"),
             category: normalizeToMacBaseSlug(String(row.category || "productivity")),
             categoryName: String(row.category_name || "Utilities"),

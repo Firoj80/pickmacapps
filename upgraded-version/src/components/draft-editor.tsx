@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import { ALL_CATEGORIES } from "@/lib/categories-data";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export interface DraftListingData {
   id: string;
@@ -93,6 +94,29 @@ function fileToDataUrl(file: File, maxDim = 1440): Promise<string> {
   });
 }
 
+async function uploadListingImage(
+  submissionId: string,
+  kind: "icon" | "screenshot",
+  file: File,
+  maxDim: number,
+): Promise<string> {
+  const dataUrl = await fileToDataUrl(file, maxDim);
+  const blob = await (await fetch(dataUrl)).blob();
+  const formData = new FormData();
+  formData.append("kind", kind);
+  formData.append("file", blob, `${kind}.${blob.type.split("/")[1] || "webp"}`);
+
+  const response = await fetch(`/api/submit/${submissionId}/media`, {
+    method: "POST",
+    body: formData,
+  });
+  const result = (await response.json()) as { url?: string; error?: string };
+  if (!response.ok || !result.url) {
+    throw new Error(result.error || "Could not upload image.");
+  }
+  return result.url;
+}
+
 function ToggleSwitch({
   checked,
   onChange,
@@ -163,6 +187,7 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
 
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -348,9 +373,11 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
             <div className="flex items-center gap-4">
               {icon ? (
-                <img
+                <OptimizedImage
                   src={icon}
                   alt={appName}
+                  width={56}
+                  height={56}
                   className="h-14 w-14 rounded-2xl border border-line bg-surface object-cover"
                 />
               ) : (
@@ -466,9 +493,11 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
               <label className="block text-[13px] font-medium text-ink">Icon</label>
               <div className="mt-2 flex items-center gap-4">
                 {icon ? (
-                  <img
+                  <OptimizedImage
                     src={icon}
                     alt="App icon"
+                    width={64}
+                    height={64}
                     className="h-16 w-16 rounded-2xl border border-line bg-surface object-cover"
                   />
                 ) : (
@@ -483,16 +512,31 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
                   className="hidden"
                   onChange={async (e) => {
                     const f = e.target.files?.[0];
-                    if (f) setIcon(await fileToDataUrl(f, 512));
+                    e.target.value = "";
+                    if (!f) return;
+                    setError("");
+                    setUploadingMedia(true);
+                    try {
+                      setIcon(await uploadListingImage(initial.id, "icon", f, 512));
+                    } catch (uploadError) {
+                      setError(
+                        uploadError instanceof Error
+                          ? uploadError.message
+                          : "Could not upload app icon.",
+                      );
+                    } finally {
+                      setUploadingMedia(false);
+                    }
                   }}
                 />
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
+                    disabled={uploadingMedia}
                     onClick={() => iconInputRef.current?.click()}
-                    className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold text-ink hover:bg-surface-2 cursor-pointer"
+                    className="rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold text-ink hover:bg-surface-2 disabled:opacity-50 cursor-pointer"
                   >
-                    Replace icon
+                    {uploadingMedia ? "Uploading…" : "Replace icon"}
                   </button>
                   {icon && (
                     <button
@@ -520,7 +564,13 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
                 <div className="mt-2.5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {screenshots.map((src, idx) => (
                     <div key={`${src.slice(0, 24)}-${idx}`} className="group relative aspect-16/10 overflow-hidden rounded-xl border border-line bg-surface">
-                      <img src={src} alt={`Screenshot ${idx + 1}`} className="h-full w-full object-cover" />
+                      <OptimizedImage
+                        src={src}
+                        alt={`Screenshot ${idx + 1}`}
+                        fill
+                        sizes="(min-width: 768px) 25vw, 50vw"
+                        className="h-full w-full object-cover"
+                      />
                       <button
                         type="button"
                         onClick={() => setScreenshots((prev) => prev.filter((_, i) => i !== idx))}
@@ -544,17 +594,43 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
                     className="hidden"
                     onChange={async (e) => {
                       const files = Array.from(e.target.files ?? []).slice(0, 6 - screenshots.length);
-                      const converted = await Promise.all(files.map((f) => fileToDataUrl(f, 1440)));
-                      setScreenshots((prev) => [...prev, ...converted].slice(0, 6));
+                      e.target.value = "";
+                      if (files.length === 0) return;
+                      setError("");
+                      setUploadingMedia(true);
+                      try {
+                        const results = await Promise.allSettled(
+                          files.map((file) =>
+                            uploadListingImage(initial.id, "screenshot", file, 1440),
+                          ),
+                        );
+                        const uploaded = results.flatMap((result) =>
+                          result.status === "fulfilled" ? [result.value] : [],
+                        );
+                        if (uploaded.length > 0) {
+                          setScreenshots((prev) => [...prev, ...uploaded].slice(0, 6));
+                        }
+                        if (uploaded.length !== results.length) {
+                          const failure = results.find((result) => result.status === "rejected");
+                          setError(
+                            failure?.status === "rejected" && failure.reason instanceof Error
+                              ? failure.reason.message
+                              : "One or more screenshots could not be uploaded.",
+                          );
+                        }
+                      } finally {
+                        setUploadingMedia(false);
+                      }
                     }}
                   />
                   <button
                     type="button"
+                    disabled={uploadingMedia}
                     onClick={() => shotsInputRef.current?.click()}
-                    className="mt-2.5 flex h-24 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line-2 bg-surface text-[13.5px] font-medium text-muted transition hover:border-accent hover:text-ink cursor-pointer"
+                    className="mt-2.5 flex h-24 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line-2 bg-surface text-[13.5px] font-medium text-muted transition hover:border-accent hover:text-ink disabled:opacity-50 cursor-pointer"
                   >
                     <Upload className="h-4 w-4" />
-                    <span>Add screenshots</span>
+                    <span>{uploadingMedia ? "Uploading…" : "Add screenshots"}</span>
                   </button>
                 </>
               )}
@@ -576,7 +652,7 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
                 className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink placeholder:text-muted/60 outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
               />
               <p className="mt-1 text-[12px] text-muted">
-                A short demo of the app in use, on YouTube or Vimeo or as an MP4 file.
+                Add a YouTube link. The video plays from YouTube; PickMacApps does not upload or store the video file.
               </p>
             </div>
           </section>
@@ -1012,9 +1088,11 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
                   : "border-white/10 bg-[#14161c]"
               }`}
             >
-              <img
+              <OptimizedImage
                 src={badgeSvgPath}
                 alt="Featured on PickMacApps"
+                width={220}
+                height={54}
                 className="h-[54px] w-auto"
               />
             </div>
@@ -1101,7 +1179,15 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
           <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-line bg-canvas p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                {icon && <img src={icon} alt={appName} className="h-14 w-14 rounded-2xl border border-line object-cover" />}
+                {icon && (
+                  <OptimizedImage
+                    src={icon}
+                    alt={appName}
+                    width={56}
+                    height={56}
+                    className="h-14 w-14 rounded-2xl border border-line object-cover"
+                  />
+                )}
                 <div>
                   <h3 className="text-[20px] font-bold text-ink">{appName}</h3>
                   <p className="text-[13.5px] text-muted">{tagline}</p>

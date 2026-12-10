@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import {
+  decodeImageDataUrl,
+  InvalidImageError,
+  uploadPublicImage,
+} from "@/lib/public-media-storage";
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
@@ -79,6 +85,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
   }
 
+  let storedAvatarUrl = avatarUrl;
+  if (avatarUrl?.startsWith("data:")) {
+    const serviceClient = createSupabaseServiceClient();
+    if (!serviceClient) {
+      return NextResponse.json(
+        { error: "Image storage is not configured on the server." },
+        { status: 500 },
+      );
+    }
+
+    try {
+      const { bytes, contentType } = decodeImageDataUrl(avatarUrl);
+      storedAvatarUrl = await uploadPublicImage(
+        serviceClient,
+        `user-uploads/profiles/${user.id}/avatar`,
+        bytes,
+        contentType,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not upload profile photo.";
+      const status = error instanceof InvalidImageError ? 400 : 500;
+      return NextResponse.json({ error: message }, { status });
+    }
+  }
+
   const { data: existing } = await supabase
     .from("profiles")
     .select("id")
@@ -100,7 +131,7 @@ export async function POST(request: Request) {
       headline,
       x_handle: xHandle,
       website,
-      avatar_url: avatarUrl,
+      avatar_url: storedAvatarUrl,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },

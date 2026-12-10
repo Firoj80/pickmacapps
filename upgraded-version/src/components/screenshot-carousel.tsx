@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export function ScreenshotCarousel({
   appName,
@@ -72,9 +73,11 @@ export function ScreenshotCarousel({
                   : "aspect-16/10 w-[85%] sm:w-[480px]"
               }`}
             >
-              <img
+              <OptimizedImage
                 src={src}
                 alt={`${appName} screenshot ${idx + 1}`}
+                fill
+                sizes={images.length === 1 ? "(min-width: 1024px) 768px, 100vw" : "(min-width: 640px) 480px, 85vw"}
                 className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.015]"
               />
             </button>
@@ -127,9 +130,11 @@ export function ScreenshotCarousel({
             </>
           )}
 
-          <img
+          <OptimizedImage
             src={images[lightboxIdx]}
             alt={`${appName} screenshot ${lightboxIdx + 1}`}
+            width={1600}
+            height={1000}
             onClick={(e) => e.stopPropagation()}
             className="max-h-[85vh] max-w-[92vw] rounded-2xl border border-white/15 object-contain shadow-2xl"
           />

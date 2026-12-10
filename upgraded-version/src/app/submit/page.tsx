@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { SubmitForm } from "@/components/submit-form";
 import { SubmitMcpCard } from "@/components/submit-mcp-card";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
   title: "Submit your Mac app · PickMacApps",
@@ -86,9 +87,11 @@ async function SubmitContent() {
               >
                 <div className="flex min-w-0 items-center gap-3">
                   {d.icon ? (
-                    <img
+                    <OptimizedImage
                       src={String(d.icon)}
                       alt={String(d.app_name || "Draft")}
+                      width={36}
+                      height={36}
                       className="h-9 w-9 shrink-0 rounded-xl border border-line object-cover"
                     />
                   ) : (

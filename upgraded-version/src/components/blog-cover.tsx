@@ -1,3 +1,5 @@
+import { OptimizedImage } from "@/components/optimized-image";
+
 const CATEGORY_DOTS: Record<string, string> = {
   Guides: "bg-blue-500",
   Roundups: "bg-purple-500",
@@ -34,11 +36,13 @@ export function BlogCover({
 }) {
   if (coverImage) {
     return (
-      <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-surface">
-        <img
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-line bg-surface">
+        <OptimizedImage
           src={coverImage}
           alt={title}
-          loading={priority ? "eager" : "lazy"}
+          fill
+          priority={priority}
+          sizes="(min-width: 1024px) 768px, (min-width: 768px) 50vw, 100vw"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
         />
       </div>

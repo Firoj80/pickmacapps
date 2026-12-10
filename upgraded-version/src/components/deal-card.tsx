@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Check, ChevronRight, Copy, Tag } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { pricingText } from "@/lib/catalog-types";
+import { OptimizedImage } from "@/components/optimized-image";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
@@ -216,10 +217,11 @@ export function DealCard({ app, code }: { app: AppItem; code: string }) {
     <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 transition hover:border-line-2">
       {/* App Header */}
       <Link href={`/apps/${app.slug}`} className="group flex items-start gap-3.5">
-        <img
+        <OptimizedImage
           src={app.icon}
           alt={app.name}
-          loading="lazy"
+          width={44}
+          height={44}
           className="h-11 w-11 shrink-0 rounded-[12px] border border-line bg-surface-2 object-cover"
         />
         <div className="min-w-0 flex-1">

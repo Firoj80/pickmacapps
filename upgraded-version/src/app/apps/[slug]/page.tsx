@@ -9,6 +9,8 @@ import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
 import { CategoryIcon } from "@/components/category-icon";
 import { CATEGORY_MAP } from "@/lib/categories-data";
+import { OptimizedImage } from "@/components/optimized-image";
+import { YouTubeVideo } from "@/components/youtube-video";
 
 function GoldenBadge({ className = "h-5 w-5 shrink-0" }: { className?: string }) {
   return (
@@ -120,9 +122,11 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
       {/* 2. App Header Row */}
       <div className="mt-5 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
         <div className="flex items-start gap-5">
-          <img
+          <OptimizedImage
             src={app.icon}
             alt={app.name}
+            width={96}
+            height={96}
             className="h-20 w-20 shrink-0 rounded-[20px] border border-line bg-surface-2 object-cover shadow-sm sm:h-24 sm:w-24 sm:rounded-[24px]"
           />
           <div className="min-w-0">
@@ -163,6 +167,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
       {/* 3. Screenshot Carousel */}
       <ScreenshotCarousel appName={app.name} images={screenshots} />
+      {app.youtubeUrl && <YouTubeVideo appName={app.name} url={app.youtubeUrl} />}
 
       {/* 4. Two-Column Split: About + Alternatives (Left) & Metadata Sidebar (Right) */}
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">

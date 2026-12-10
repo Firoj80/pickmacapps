@@ -7,6 +7,7 @@ import { ArrowUpRight, Search, X } from "lucide-react";
 import type { AlternativeItem, AppSearchItem, CategoryItem } from "@/lib/catalog-types";
 import { pricingText } from "@/lib/catalog-types";
 import { CategoryIcon } from "@/components/category-icon";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export function SearchModal({
   isOpen,
@@ -153,9 +154,11 @@ export function SearchModal({
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <img
+                      <OptimizedImage
                         src={app.icon}
                         alt={app.name}
+                        width={36}
+                        height={36}
                         className="h-9 w-9 shrink-0 rounded-xl border border-line object-cover"
                       />
                       <div className="min-w-0">
@@ -197,9 +200,11 @@ export function SearchModal({
                       onClick={onClose}
                       className="group flex flex-col items-center gap-1.5 rounded-xl p-2 text-center transition hover:bg-surface-2"
                     >
-                      <img
+                      <OptimizedImage
                         src={app.icon}
                         alt={app.name}
+                        width={40}
+                        height={40}
                         className="h-10 w-10 rounded-xl border border-line object-cover transition group-hover:scale-105"
                       />
                       <span className="w-full truncate text-[11px] font-medium text-body">

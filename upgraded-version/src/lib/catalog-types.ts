@@ -9,6 +9,7 @@ export interface AppItem {
   description: string;
   icon: string;
   demo: string;
+  youtubeUrl?: string;
   website: string;
   category: string;
   categoryName: string;

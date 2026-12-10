@@ -10,6 +10,7 @@ import { SearchModal } from "@/components/search-modal";
 import { CategoryIcon } from "@/components/category-icon";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import { PickMacAppsIcon } from "@/components/brand-logo";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export function SiteHeader({
   appCount,
@@ -354,9 +355,11 @@ export function SiteHeader({
                       className="inline-flex rounded-full transition hover:opacity-85 cursor-pointer"
                     >
                       {user.avatarUrl ? (
-                        <img
+                        <OptimizedImage
                           src={user.avatarUrl}
                           alt={user.name || user.email || "Account"}
+                          width={28}
+                          height={28}
                           className="h-7 w-7 rounded-full border border-line object-cover"
                         />
                       ) : (
@@ -371,9 +374,11 @@ export function SiteHeader({
                         <div className="rounded-2xl border border-line bg-surface p-2 shadow-2xl">
                           <div className="flex items-center gap-2.5 border-b border-line px-3 py-2.5">
                             {user.avatarUrl ? (
-                              <img
+                              <OptimizedImage
                                 src={user.avatarUrl}
                                 alt={user.name || "Account"}
+                                width={32}
+                                height={32}
                                 className="h-8 w-8 shrink-0 rounded-full border border-line object-cover"
                               />
                             ) : (

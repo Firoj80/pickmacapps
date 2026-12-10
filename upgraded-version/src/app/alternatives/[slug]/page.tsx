@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { buildAlternativeTargets, getHomepageData } from "@/lib/catalog";
 import { AskAiSection } from "@/components/ask-ai";
 import { AlternativesFilterGrid } from "@/components/alternatives-filter-grid";
+import { OptimizedImage } from "@/components/optimized-image";
 
 export async function generateMetadata({
   params,
@@ -50,9 +51,11 @@ async function AlternativeDetailContent({
       <div className="mt-5 flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
         <div className="flex items-start gap-4">
           {target.icon ? (
-            <img
+            <OptimizedImage
               src={target.icon}
               alt={target.name}
+              width={56}
+              height={56}
               className="h-14 w-14 shrink-0 rounded-2xl border border-line bg-surface object-cover"
             />
           ) : (

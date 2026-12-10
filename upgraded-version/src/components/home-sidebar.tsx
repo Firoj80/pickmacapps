@@ -3,6 +3,7 @@ import { ArrowRight, Code2, WifiOff } from "lucide-react";
 import type { AlternativeItem, AppItem } from "@/lib/catalog-types";
 import { pricingText } from "@/lib/catalog-types";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import { OptimizedImage } from "@/components/optimized-image";
 
 function CompactSidebarList({
   id,
@@ -39,10 +40,11 @@ function CompactSidebarList({
             className="group flex items-center justify-between gap-2.5 rounded-xl p-1.5 transition hover:bg-surface-2"
           >
             <div className="flex min-w-0 items-center gap-2.5">
-              <img
+              <OptimizedImage
                 src={app.icon}
                 alt={app.name}
-                loading="lazy"
+                width={32}
+                height={32}
                 className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
               />
               <div className="min-w-0">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { CATEGORY_MAP } from "@/lib/categories-data";
+import { getYouTubeVideoId } from "@/lib/youtube";
 
 export async function PATCH(
   request: Request,
@@ -45,7 +46,15 @@ export async function PATCH(
   const tagline = String(body.tagline ?? "").trim();
   const description = String(body.description ?? "").trim();
   const website = String(body.website ?? "").trim();
+  const videoUrl = String(body.videoUrl ?? "").trim();
   const screenshots = Array.isArray(body.screenshots) ? body.screenshots.map(String).filter(Boolean) : [];
+
+  if (videoUrl && !getYouTubeVideoId(videoUrl)) {
+    return NextResponse.json(
+      { error: "Please enter a valid YouTube video URL. Video files are not uploaded." },
+      { status: 400 },
+    );
+  }
 
   if (action === "publish") {
     if (!appName || !tagline || description.length < 80 || !website) {
@@ -65,7 +74,7 @@ export async function PATCH(
     icon: String(body.icon ?? "").trim() || "/site-favicon.svg",
     screenshots,
     demo: screenshots[0] || "",
-    video_url: String(body.videoUrl ?? "").trim() || null,
+    video_url: videoUrl || null,
     website,
     mac_app_store_url: String(body.macAppStoreUrl ?? "").trim() || null,
     trial_url: String(body.trialUrl ?? "").trim() || null,

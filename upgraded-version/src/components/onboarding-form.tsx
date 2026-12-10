@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
+import { OptimizedImage } from "@/components/optimized-image";
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
@@ -170,9 +171,11 @@ export function OnboardingForm({
       {/* Avatar + Change photo */}
       <div className="flex flex-col items-center text-center">
         {avatarUrl ? (
-          <img
+          <OptimizedImage
             src={avatarUrl}
             alt={name || "Profile photo"}
+            width={72}
+            height={72}
             className="h-18 w-18 rounded-full border border-line object-cover"
           />
         ) : (

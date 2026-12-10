@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, Code2 } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
+import { OptimizedImage } from "@/components/optimized-image";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
   return (
@@ -53,17 +54,20 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
       {/* 16:9 Preview Screenshot */}
       <div className="relative aspect-16/9 w-full overflow-hidden border-b border-line bg-surface-2">
         {hasDemo ? (
-          <img
+          <OptimizedImage
             src={app.demo}
             alt={`${app.name} preview`}
-            loading="lazy"
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-surface-2 to-canvas">
-            <img
+            <OptimizedImage
               src={app.icon}
               alt={app.name}
+              width={56}
+              height={56}
               className="h-14 w-14 rounded-2xl border border-line object-cover shadow-md"
             />
           </div>
@@ -72,10 +76,11 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
 
       {/* Footer Info */}
       <div className="flex flex-1 items-start gap-3 p-4">
-        <img
+        <OptimizedImage
           src={app.icon}
           alt={app.name}
-          loading="lazy"
+          width={40}
+          height={40}
           className="h-10 w-10 shrink-0 rounded-[11px] border border-line bg-surface-2 object-cover"
         />
         <div className="min-w-0 flex-1">
@@ -127,10 +132,11 @@ export function DirectoryAppCard({ app }: { app: AppItem }) {
         href={`/apps/${app.slug}`}
         className="flex items-start gap-3.5 pr-7"
       >
-        <img
+        <OptimizedImage
           src={app.icon}
           alt={app.name}
-          loading="lazy"
+          width={44}
+          height={44}
           className="h-11 w-11 shrink-0 rounded-[12px] border border-line bg-surface-2 object-cover"
         />
         <div className="min-w-0 flex-1">
