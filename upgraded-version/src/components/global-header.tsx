@@ -1,10 +1,10 @@
-import { getHomepageData } from "@/lib/catalog";
+import { getGlobalHeaderData } from "@/lib/catalog";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 
 export async function GlobalHeader() {
   const [data, supabase] = await Promise.all([
-    getHomepageData(),
+    getGlobalHeaderData(),
     createSupabaseServerClient(),
   ]);
 
@@ -38,7 +38,7 @@ export async function GlobalHeader() {
 
   return (
     <SiteHeader
-      apps={data.apps}
+      appCount={data.appCount}
       featuredApps={data.featuredApps}
       categories={data.categories}
       navCategories={data.navCategories}

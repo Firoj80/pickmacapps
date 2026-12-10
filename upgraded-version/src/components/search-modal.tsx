@@ -1,48 +1,70 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Search, X } from "lucide-react";
-import type { AlternativeItem, AppItem, CategoryItem } from "@/lib/catalog-types";
+import type { AlternativeItem, AppSearchItem, CategoryItem } from "@/lib/catalog-types";
 import { pricingText } from "@/lib/catalog-types";
 import { CategoryIcon } from "@/components/category-icon";
 
 export function SearchModal({
   isOpen,
   onClose,
-  apps,
+  appCount,
   featuredApps,
   categories,
   alternatives,
 }: {
   isOpen: boolean;
   onClose: () => void;
-  apps: AppItem[];
-  featuredApps: AppItem[];
+  appCount: number;
+  featuredApps: AppSearchItem[];
   categories: CategoryItem[];
   alternatives: AlternativeItem[];
 }) {
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [results, setResults] = useState<AppSearchItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
   const router = useRouter();
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return [];
-    return apps
-      .filter(
-        (app) =>
-          app.name.toLowerCase().includes(q) ||
-          app.tagline.toLowerCase().includes(q) ||
-          app.categoryName.toLowerCase().includes(q),
-      )
-      .slice(0, 8);
-  }, [apps, query]);
-
   useEffect(() => {
-    setActiveIndex(0);
-  }, [query, isOpen]);
+    const searchQuery = query.trim();
+    if (!isOpen || searchQuery.length < 2) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setSearchError("");
+      try {
+        const params = new URLSearchParams({ q: searchQuery });
+        const response = await fetch(`/api/apps/search?${params}`, {
+          signal: controller.signal,
+        });
+        const result = (await response.json()) as {
+          results?: AppSearchItem[];
+          error?: string;
+        };
+        if (!response.ok || !result.results) {
+          throw new Error(result.error || "Unable to search apps.");
+        }
+        setResults(result.results);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setResults([]);
+        setSearchError(error instanceof Error ? error.message : "Unable to search apps.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 150);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOpen, query]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,7 +105,14 @@ export function SearchModal({
             autoFocus
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const nextQuery = e.target.value;
+              setQuery(nextQuery);
+              setActiveIndex(0);
+              setResults([]);
+              setSearchError("");
+              setLoading(nextQuery.trim().length >= 2);
+            }}
             placeholder="Search Mac apps, categories, or tags..."
             className="w-full bg-transparent text-[14.5px] text-ink placeholder:text-muted focus:outline-none"
           />
@@ -101,7 +130,17 @@ export function SearchModal({
         {/* Results or Quick-Jump Empty State */}
         <div className="max-h-[420px] overflow-y-auto p-4">
           {query.trim() ? (
-            results.length > 0 ? (
+            loading ? (
+              <p className="py-8 text-center text-[13px] text-muted">Searching apps…</p>
+            ) : searchError ? (
+              <p role="alert" className="py-8 text-center text-[13px] text-rose-600 dark:text-rose-400">
+                {searchError}
+              </p>
+            ) : query.trim().length < 2 ? (
+              <p className="py-8 text-center text-[13px] text-muted">
+                Type at least 2 characters to search {appCount} apps.
+              </p>
+            ) : results.length > 0 ? (
               <div className="space-y-1">
                 {results.map((app, i) => (
                   <Link
@@ -178,7 +217,7 @@ export function SearchModal({
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {categories.slice(0, 6).map((cat) => (
-                    <a
+                    <Link
                       key={cat.slug}
                       href={`/#latest`}
                       onClick={onClose}
@@ -186,7 +225,7 @@ export function SearchModal({
                     >
                       <CategoryIcon slug={cat.slug} size="sm" />
                       <span>{cat.name}</span>
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </div>

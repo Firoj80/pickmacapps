@@ -5,6 +5,7 @@ import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/cate
 import { sortAppsByBadgeAndNewest } from "@/lib/catalog-types";
 import type {
   AlternativeItem,
+  AppSearchItem,
   AppItem,
   CategoryItem,
   FeaturedTier,
@@ -15,6 +16,7 @@ import type {
 
 export type {
   AlternativeItem,
+  AppSearchItem,
   AppItem,
   CategoryItem,
   FeaturedTier,
@@ -321,6 +323,196 @@ function buildCategories(apps: AppItem[]): {
     }));
 
   return { categories, navCategories };
+}
+
+function buildCategoriesFromCounts(counts: Map<string, number>): {
+  categories: CategoryItem[];
+  navCategories: CategoryItem[];
+} {
+  const categories: CategoryItem[] = ALL_CATEGORIES.map((cat) => ({
+    slug: cat.slug,
+    name: cat.name,
+    description: cat.description,
+    count: counts.get(cat.slug) ?? 0,
+  }));
+  const navCategories = categories
+    .filter((category) => ALL_CATEGORIES.find((item) => item.slug === category.slug)?.inNavDropdown)
+    .sort((a, b) => {
+      const aOrder = ALL_CATEGORIES.find((item) => item.slug === a.slug)?.navOrder ?? 99;
+      const bOrder = ALL_CATEGORIES.find((item) => item.slug === b.slug)?.navOrder ?? 99;
+      return aOrder - bOrder;
+    });
+
+  return { categories, navCategories };
+}
+
+export interface GlobalHeaderData {
+  appCount: number;
+  featuredApps: AppSearchItem[];
+  categories: CategoryItem[];
+  navCategories: CategoryItem[];
+  alternatives: AlternativeItem[];
+}
+
+export async function getGlobalHeaderData(): Promise<GlobalHeaderData> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  cacheTag("catalog-apps");
+
+  const supabase = createSupabasePublicClient();
+  if (supabase) {
+    try {
+      const now = new Date().toISOString();
+      const [countResult, categoriesResult, featuredResult] = await Promise.all([
+        supabase
+          .from("apps")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "published"),
+        supabase
+          .from("apps")
+          .select("category")
+          .eq("status", "published")
+          .limit(1000),
+        supabase
+          .from("apps")
+          .select("slug, name, tagline, category_name, icon, pricing, price_label")
+          .eq("status", "published")
+          .in("featured_source", ["paid", "admin"])
+          .lte("featured_at", now)
+          .gt("featured_until", now)
+          .order("featured_at", { ascending: false })
+          .limit(6),
+      ]);
+
+      if (countResult.error) throw new Error(countResult.error.message);
+      if (categoriesResult.error) throw new Error(categoriesResult.error.message);
+      if (featuredResult.error) throw new Error(featuredResult.error.message);
+      if (countResult.count !== null && categoriesResult.data) {
+        const categoryCounts = new Map<string, number>();
+        for (const row of categoriesResult.data) {
+          const category = normalizeToMacBaseSlug(String(row.category || "productivity"));
+          categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+        }
+
+        const { categories, navCategories } = buildCategoriesFromCounts(categoryCounts);
+        const featuredApps: AppSearchItem[] = (featuredResult.data ?? []).map((row) => ({
+          slug: String(row.slug),
+          name: String(row.name),
+          tagline: String(row.tagline || ""),
+          categoryName: String(row.category_name || "Utilities"),
+          icon: String(row.icon || "/site-favicon.svg"),
+          pricing: (row.pricing as Pricing) || "free",
+          priceLabel: row.price_label ? String(row.price_label) : undefined,
+        }));
+
+        return {
+          appCount: countResult.count,
+          featuredApps,
+          categories,
+          navCategories,
+          alternatives: DEFAULT_ALTERNATIVES,
+        };
+      }
+    } catch (error) {
+      console.error("Unable to load compact global header data; using bundled catalog.", error);
+    }
+  }
+
+  const apps = mapCatalogApps();
+  const { categories, navCategories } = buildCategories(apps);
+  return {
+    appCount: apps.length,
+    featuredApps: apps.filter((app) => app.featured).slice(0, 6),
+    categories,
+    navCategories,
+    alternatives: DEFAULT_ALTERNATIVES,
+  };
+}
+
+export async function searchCatalogApps(query: string): Promise<AppSearchItem[]> {
+  const searchTerm = query.replace(/[\\%_,()]/g, "").trim();
+  if (!searchTerm) return [];
+
+  const supabase = createSupabasePublicClient();
+  if (!supabase) {
+    return mapCatalogApps()
+      .filter(
+        (app) =>
+          app.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          app.tagline.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          app.categoryName.toLowerCase().includes(searchTerm.toLowerCase()),
+      )
+      .slice(0, 8)
+      .map(({ slug, name, tagline, categoryName, icon, pricing, priceLabel }) => ({
+        slug,
+        name,
+        tagline,
+        categoryName,
+        icon,
+        pricing,
+        priceLabel,
+      }));
+  }
+
+  const selection =
+    "slug, name, tagline, category_name, icon, pricing, price_label, is_verified, check_badge, created_at";
+  const pattern = `%${searchTerm}%`;
+  const [nameResult, taglineResult, categoryResult] = await Promise.all([
+    supabase
+      .from("apps")
+      .select(selection)
+      .eq("status", "published")
+      .ilike("name", pattern)
+      .order("created_at", { ascending: false })
+      .limit(8),
+    supabase
+      .from("apps")
+      .select(selection)
+      .eq("status", "published")
+      .ilike("tagline", pattern)
+      .order("created_at", { ascending: false })
+      .limit(8),
+    supabase
+      .from("apps")
+      .select(selection)
+      .eq("status", "published")
+      .ilike("category_name", pattern)
+      .order("created_at", { ascending: false })
+      .limit(8),
+  ]);
+  for (const result of [nameResult, taglineResult, categoryResult]) {
+    if (result.error) {
+      throw new Error(`Unable to search the app directory: ${result.error.message}`);
+    }
+  }
+
+  const uniqueRows = new Map<string, NonNullable<typeof nameResult.data>[number]>();
+  for (const row of [
+    ...(nameResult.data ?? []),
+    ...(taglineResult.data ?? []),
+    ...(categoryResult.data ?? []),
+  ]) {
+    uniqueRows.set(String(row.slug), row);
+  }
+
+  return [...uniqueRows.values()]
+    .sort((a, b) => {
+      const verifiedDifference =
+        Number(Boolean(b.is_verified || b.check_badge)) -
+        Number(Boolean(a.is_verified || a.check_badge));
+      if (verifiedDifference !== 0) return verifiedDifference;
+      return Date.parse(String(b.created_at)) - Date.parse(String(a.created_at));
+    })
+    .slice(0, 8)
+    .map((row) => ({
+      slug: String(row.slug),
+      name: String(row.name),
+      tagline: String(row.tagline || ""),
+      categoryName: String(row.category_name || "Utilities"),
+      icon: String(row.icon || "/site-favicon.svg"),
+      pricing: (row.pricing as Pricing) || "free",
+      priceLabel: row.price_label ? String(row.price_label) : undefined,
+    }));
 }
 
 function buildResult(

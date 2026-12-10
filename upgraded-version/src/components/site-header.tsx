@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BadgeCheck, Bot, ChevronDown, Code2, DollarSign, LayoutGrid, LogOut, Menu, Pencil, Search, Sparkles, Terminal, WifiOff, X } from "lucide-react";
-import type { AlternativeItem, AppItem, CategoryItem } from "@/lib/catalog-types";
+import type { AlternativeItem, AppSearchItem, CategoryItem } from "@/lib/catalog-types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { SearchModal } from "@/components/search-modal";
 import { CategoryIcon } from "@/components/category-icon";
@@ -12,15 +12,15 @@ import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 
 export function SiteHeader({
-  apps,
+  appCount,
   featuredApps,
   categories,
   navCategories,
   alternatives,
   user = null,
 }: {
-  apps: AppItem[];
-  featuredApps: AppItem[];
+  appCount: number;
+  featuredApps: AppSearchItem[];
   categories: CategoryItem[];
   navCategories: CategoryItem[];
   alternatives: AlternativeItem[];
@@ -54,7 +54,7 @@ export function SiteHeader({
       <SearchModal
         isOpen={searchOpen}
         onClose={() => setSearchOpen(false)}
-        apps={apps}
+        appCount={appCount}
         featuredApps={featuredApps}
         categories={categories}
         alternatives={alternatives}
@@ -186,7 +186,7 @@ export function SiteHeader({
                         className="inline-flex items-center gap-1.5 text-muted hover:text-ink"
                       >
                         <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
-                        <span>{apps.length} apps listed. <strong className="font-semibold text-ink">Add yours</strong></span>
+                        <span>{appCount} apps listed. <strong className="font-semibold text-ink">Add yours</strong></span>
                       </Link>
                     </div>
                   </div>

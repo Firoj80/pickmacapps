@@ -54,6 +54,11 @@ export interface CategoryItem {
   count: number;
 }
 
+export type AppSearchItem = Pick<
+  AppItem,
+  "slug" | "name" | "tagline" | "categoryName" | "icon" | "pricing" | "priceLabel"
+>;
+
 export interface PostTocItem {
   id: string;
   label: string;
@@ -121,7 +126,7 @@ export function appWebsiteRel(
   return "noopener noreferrer nofollow";
 }
 
-export function pricingText(app: AppItem): string {
+export function pricingText(app: Pick<AppItem, "pricing" | "priceLabel">): string {
   if (app.priceLabel) return app.priceLabel;
   if (app.pricing === "free") return "Free";
   if (app.pricing === "freemium") return "Freemium";
