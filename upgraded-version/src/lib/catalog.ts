@@ -2,7 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
-import { sortAppsByBadgeAndNewest } from "@/lib/catalog-types";
+import { sortAppsByDofollowPriority } from "@/lib/catalog-types";
 import type {
   AlternativeItem,
   AppSearchItem,
@@ -520,7 +520,7 @@ function buildResult(
   posts: PostItem[],
   source: "supabase" | "catalog-fallback",
 ): HomepageData {
-  const sortedNewest = sortAppsByBadgeAndNewest(apps);
+  const sortedNewest = sortAppsByDofollowPriority(apps);
 
   const featuredApps = sortedNewest.filter((app) => app.featured);
 

@@ -1,5 +1,7 @@
+import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 export async function POST(
   _request: Request,
@@ -72,16 +74,33 @@ export async function POST(
     });
   }
 
-  await supabase
+  const serviceClient = createSupabaseServiceClient();
+  if (!serviceClient) {
+    return NextResponse.json(
+      { error: "Server-side badge updates are not configured." },
+      { status: 500 },
+    );
+  }
+
+  const { error: submissionUpdateError } = await serviceClient
     .from("submissions")
     .update({ badge_ok: true, updated_at: new Date().toISOString() })
     .eq("id", id);
+  if (submissionUpdateError) {
+    console.error("Unable to save submission badge status:", submissionUpdateError.message);
+    return NextResponse.json({ error: "Unable to update badge status." }, { status: 500 });
+  }
 
-  // Also update live app if already published
-  await supabase
+  const { error: appUpdateError } = await serviceClient
     .from("apps")
     .update({ check_badge: true, is_verified: true })
-    .eq("website", targetUrl);
+    .eq("id", id);
+  if (appUpdateError) {
+    console.error("Unable to update published app badge status:", appUpdateError.message);
+    return NextResponse.json({ error: "Unable to update the published app badge." }, { status: 500 });
+  }
+
+  revalidateTag("catalog-apps", { expire: 0 });
 
   return NextResponse.json({
     ok: true,

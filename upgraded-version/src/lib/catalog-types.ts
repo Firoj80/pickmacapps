@@ -106,20 +106,7 @@ export interface HomepageData {
   heroIcons: AppItem[];
 }
 
-export function sortAppsByBadgeAndNewest(apps: AppItem[]): AppItem[] {
-  return [...apps].sort((a, b) => {
-    const badgeOrder = Number(Boolean(b.isVerified)) - Number(Boolean(a.isVerified));
-    if (badgeOrder !== 0) return badgeOrder;
-
-    const aCreatedAt = Date.parse(a.createdAt);
-    const bCreatedAt = Date.parse(b.createdAt);
-    const aTimestamp = Number.isFinite(aCreatedAt) ? aCreatedAt : 0;
-    const bTimestamp = Number.isFinite(bCreatedAt) ? bCreatedAt : 0;
-    return bTimestamp - aTimestamp;
-  });
-}
-
-export function sortAppsByDofollowAndNewest(apps: AppItem[]): AppItem[] {
+export function sortAppsByDofollowPriority(apps: AppItem[]): AppItem[] {
   return [...apps].sort((a, b) => {
     const aHasDofollow = Boolean(a.isVerified || a.hasPaidBacklink);
     const bHasDofollow = Boolean(b.isVerified || b.hasPaidBacklink);
@@ -129,7 +116,7 @@ export function sortAppsByDofollowAndNewest(apps: AppItem[]): AppItem[] {
     const bCreatedAt = Date.parse(b.createdAt);
     const aTimestamp = Number.isFinite(aCreatedAt) ? aCreatedAt : 0;
     const bTimestamp = Number.isFinite(bCreatedAt) ? bCreatedAt : 0;
-    return bTimestamp - aTimestamp;
+    return aHasDofollow ? bTimestamp - aTimestamp : aTimestamp - bTimestamp;
   });
 }
 
