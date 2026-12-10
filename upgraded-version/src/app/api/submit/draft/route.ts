@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 function normalizeUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -158,6 +159,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const serviceClient = createSupabaseServiceClient();
+  if (!serviceClient) {
+    return NextResponse.json(
+      { error: "Server-side submission writes are not configured." },
+      { status: 500 },
+    );
+  }
+
   const body = (await request.json().catch(() => ({}))) as { url?: string };
   const targetUrl = normalizeUrl(String(body.url || ""));
   if (!targetUrl) {
@@ -176,7 +185,7 @@ export async function POST(request: Request) {
   const scraped = await scrapeMetadata(targetUrl);
   const id = randomUUID();
 
-  const { error } = await supabase.from("submissions").insert({
+  const { error } = await serviceClient.from("submissions").insert({
     id,
     user_id: user.id,
     app_name: scraped.appName,
