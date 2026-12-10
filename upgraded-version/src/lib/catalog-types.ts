@@ -119,6 +119,20 @@ export function sortAppsByBadgeAndNewest(apps: AppItem[]): AppItem[] {
   });
 }
 
+export function sortAppsByDofollowAndNewest(apps: AppItem[]): AppItem[] {
+  return [...apps].sort((a, b) => {
+    const aHasDofollow = Boolean(a.isVerified || a.hasPaidBacklink);
+    const bHasDofollow = Boolean(b.isVerified || b.hasPaidBacklink);
+    if (aHasDofollow !== bHasDofollow) return Number(bHasDofollow) - Number(aHasDofollow);
+
+    const aCreatedAt = Date.parse(a.createdAt);
+    const bCreatedAt = Date.parse(b.createdAt);
+    const aTimestamp = Number.isFinite(aCreatedAt) ? aCreatedAt : 0;
+    const bTimestamp = Number.isFinite(bCreatedAt) ? bCreatedAt : 0;
+    return bTimestamp - aTimestamp;
+  });
+}
+
 export function appWebsiteRel(
   app: Pick<AppItem, "isVerified" | "hasPaidBacklink">,
 ): string {

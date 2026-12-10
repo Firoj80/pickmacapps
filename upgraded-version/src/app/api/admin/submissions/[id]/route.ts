@@ -1,5 +1,9 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import {
+  findDuplicateAppIdentity,
+  loadExistingAppIdentities,
+} from "@/lib/app-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
 
@@ -69,7 +73,30 @@ export async function POST(
     if (error) {
       return NextResponse.json({ error: "Unable to reject submission." }, { status: 500 });
     }
+    revalidatePath("/admin");
     return NextResponse.json({ ok: true, status: "rejected" });
+  }
+
+  const { records, error: identityError } = await loadExistingAppIdentities(supabase);
+  if (identityError) {
+    console.error("Unable to check for duplicate published apps:", identityError);
+    return NextResponse.json({ error: "Unable to check for an existing app listing." }, { status: 500 });
+  }
+  const duplicate = findDuplicateAppIdentity(
+    records,
+    {
+      urls: [String(sub.website || ""), String(sub.mac_app_store_url || "")],
+      name: String(sub.app_name || ""),
+      userId: sub.user_id ? String(sub.user_id) : null,
+      email: String(sub.email || ""),
+    },
+    { publishedOnly: true, excludeId: id },
+  );
+  if (duplicate) {
+    return NextResponse.json(
+      { error: "A matching app is already published. Reject this duplicate submission instead." },
+      { status: 409 },
+    );
   }
 
   const baseSlug = slugify(String(sub.app_name || "mac-app"));
@@ -155,5 +182,6 @@ export async function POST(
     );
   }
 
+  revalidatePath("/admin");
   return NextResponse.json({ ok: true, status: "approved", slug: finalSlug });
 }

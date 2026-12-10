@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { getHomepageData } from "@/lib/catalog";
-import { sortAppsByBadgeAndNewest, type AppItem } from "@/lib/catalog-types";
+import { sortAppsByDofollowAndNewest, type AppItem } from "@/lib/catalog-types";
 import { AskAiSection } from "@/components/ask-ai";
 import { DirectoryAppCard } from "@/components/app-cards";
 
@@ -64,21 +64,21 @@ function groupAppsChronologically(apps: AppItem[], nowMs: number): AppGroup[] {
     groups.push({
       key: "this-week",
       label: "This week",
-      apps: sortAppsByBadgeAndNewest(thisWeek),
+      apps: sortAppsByDofollowAndNewest(thisWeek),
     });
   }
   if (lastWeek.length > 0) {
     groups.push({
       key: "last-week",
       label: "Last week",
-      apps: sortAppsByBadgeAndNewest(lastWeek),
+      apps: sortAppsByDofollowAndNewest(lastWeek),
     });
   }
   for (const [key, bucket] of monthBuckets.entries()) {
     groups.push({
       key,
       label: bucket.label,
-      apps: sortAppsByBadgeAndNewest(bucket.apps),
+      apps: sortAppsByDofollowAndNewest(bucket.apps),
     });
   }
 

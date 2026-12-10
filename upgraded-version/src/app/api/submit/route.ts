@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import {
+  findDuplicateAppIdentity,
+  loadExistingAppIdentities,
+} from "@/lib/app-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { CATEGORY_MAP } from "@/lib/categories-data";
 
 export async function POST(request: Request) {
@@ -31,6 +36,14 @@ export async function POST(request: Request) {
       );
     }
 
+    const serviceClient = createSupabaseServiceClient();
+    if (!serviceClient) {
+      return NextResponse.json(
+        { ok: false, error: "Server-side submission writes are not configured." },
+        { status: 500 },
+      );
+    }
+
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const appName = String(body.appName ?? "").trim();
     const website = String(body.website ?? "").trim();
@@ -46,6 +59,28 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { ok: false, error: "App name, website, tagline, and description are required." },
         { status: 400 },
+      );
+    }
+
+    const { records, error: identityError } = await loadExistingAppIdentities(serviceClient);
+    if (identityError) {
+      console.error("Unable to check for duplicate app submissions:", identityError);
+      return NextResponse.json(
+        { ok: false, error: "Unable to check for an existing app submission. Please try again." },
+        { status: 500 },
+      );
+    }
+    if (
+      findDuplicateAppIdentity(records, {
+        urls: [website],
+        name: appName,
+        userId: user.id,
+        email: user.email,
+      })
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "This app already has a listing or an active submission." },
+        { status: 409 },
       );
     }
 

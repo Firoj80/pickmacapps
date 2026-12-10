@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import {
+  findDuplicateAppIdentity,
+  loadExistingAppIdentities,
+} from "@/lib/app-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -182,7 +186,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please enter a valid URL." }, { status: 400 });
   }
 
+  const { records, error: identityError } = await loadExistingAppIdentities(serviceClient);
+  if (identityError) {
+    console.error("Unable to check for duplicate app submissions:", identityError);
+    return NextResponse.json(
+      { error: "Unable to check for an existing app submission. Please try again." },
+      { status: 500 },
+    );
+  }
+
+  const candidate = {
+    urls: [targetUrl],
+    userId: user.id,
+    email: user.email,
+  };
+  if (findDuplicateAppIdentity(records, candidate)) {
+    return NextResponse.json(
+      { error: "This app already has a listing or an active submission." },
+      { status: 409 },
+    );
+  }
+
   const scraped = await scrapeMetadata(targetUrl);
+  if (findDuplicateAppIdentity(records, { ...candidate, name: scraped.appName })) {
+    return NextResponse.json(
+      { error: "This app already has a listing or an active submission." },
+      { status: 409 },
+    );
+  }
+
   const id = randomUUID();
 
   const { error } = await serviceClient.from("submissions").insert({

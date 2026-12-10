@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Check, ExternalLink, X } from "lucide-react";
+import { normalizeAppUrl } from "@/lib/app-identity";
 
 export interface AdminSubmissionItem {
   id: string;
@@ -29,9 +30,25 @@ export function AdminReviewList({
   const router = useRouter();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
+
+  const duplicateIds = new Set<string>();
+  const seenUrls = new Set<string>();
+  const seenNameSubmitters = new Set<string>();
+  for (const item of items) {
+    const url = normalizeAppUrl(item.website);
+    const nameSubmitter = `${item.appName.trim().toLowerCase()}|${item.email.trim().toLowerCase()}`;
+    if ((url && seenUrls.has(url)) || (item.email && seenNameSubmitters.has(nameSubmitter))) {
+      duplicateIds.add(item.id);
+    }
+    if (url) seenUrls.add(url);
+    if (item.email) seenNameSubmitters.add(nameSubmitter);
+  }
 
   const handleAction = async (id: string, action: "approve" | "reject") => {
     setError("");
+    setSuccess("");
     setBusyId(id);
     try {
       const res = await fetch(`/api/admin/submissions/${id}`, {
@@ -44,6 +61,14 @@ export function AdminReviewList({
         setError(json.error || "Action failed.");
         return;
       }
+      setHandledIds((current) => new Set(current).add(id));
+      setSuccess(
+        action === "reject"
+          ? "Submission rejected."
+          : mode === "restore"
+            ? "App listing restored."
+            : "Submission approved and app published.",
+      );
       router.refresh();
     } catch {
       setError("Network error.");
@@ -52,23 +77,29 @@ export function AdminReviewList({
     }
   };
 
-  if (items.length === 0) {
-    return (
-      <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
-        {mode === "restore" ? "No approved listings need restoring." : "No pending submissions to review."}
-      </div>
-    );
-  }
+  const visibleItems = items.filter((item) => !handledIds.has(item.id));
 
   return (
     <div className="space-y-3">
+      {success && (
+        <p
+          role="status"
+          className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-[13px] text-emerald-600 dark:text-emerald-400"
+        >
+          {success}
+        </p>
+      )}
       {error && (
         <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-[13px] text-rose-500">
           {error}
         </div>
       )}
 
-      {items.map((item) => (
+      {visibleItems.length === 0 ? (
+        <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
+          {mode === "restore" ? "No approved listings need restoring." : "No pending submissions to review."}
+        </div>
+      ) : visibleItems.map((item) => (
         <div
           key={item.id}
           className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4"
@@ -94,6 +125,11 @@ export function AdminReviewList({
                 <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-muted">
                   {item.status}
                 </span>
+                {duplicateIds.has(item.id) && (
+                  <span className="rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-500">
+                    Possible duplicate
+                  </span>
+                )}
                 {item.badgeOk && (
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">
                     Badge verified
