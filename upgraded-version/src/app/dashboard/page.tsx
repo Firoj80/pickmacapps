@@ -12,7 +12,12 @@ export const metadata: Metadata = {
   description: "Manage your Mac app drafts and submissions on PickMacApps.",
 };
 
-async function DashboardContent() {
+async function DashboardContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ submitted?: string }>;
+}) {
+  const { submitted } = await searchParams;
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     redirect("/login?next=%2Fdashboard");
@@ -74,6 +79,15 @@ async function DashboardContent() {
           <span>Submit app</span>
         </Link>
       </div>
+
+      {submitted === "1" && (
+        <p
+          role="status"
+          className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] font-medium text-emerald-600 dark:text-emerald-400"
+        >
+          Your app was submitted for review. We usually review listings within a day.
+        </p>
+      )}
 
       {listings.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-line bg-surface p-10 text-center">
@@ -158,11 +172,15 @@ async function DashboardContent() {
   );
 }
 
-export default function DashboardPage() {
+export default function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ submitted?: string }>;
+}) {
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       <Suspense fallback={<div className="mx-auto h-72 max-w-3xl animate-pulse rounded-3xl bg-surface" />}>
-        <DashboardContent />
+        <DashboardContent searchParams={searchParams} />
       </Suspense>
     </main>
   );

@@ -255,11 +255,11 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
         return;
       }
       if (json.status) setStatus(json.status);
-      setNotice(
-        action === "publish"
-          ? "Submitted for review! We usually review listings within a day."
-          : "Draft saved.",
-      );
+      if (action === "publish") {
+        router.push("/dashboard?submitted=1");
+        return;
+      }
+      setNotice("Draft saved.");
       router.refresh();
     } catch {
       setError("Network error while saving.");
@@ -329,7 +329,7 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
   ];
 
   return (
-    <div className="mx-auto max-w-5xl pb-28">
+    <div className="mx-auto max-w-5xl">
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[220px_1fr]">
         {/* Left Sticky Sidebar */}
         <aside className="hidden lg:block">
@@ -1140,8 +1140,7 @@ export function DraftEditor({ initial }: { initial: DraftListingData }) {
         </div>
       </div>
 
-      {/* Sticky Bottom Action Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-canvas/90 backdrop-blur-xl">
+      <div className="sticky bottom-0 z-30 mt-8 border-t border-line bg-canvas/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <div className="text-[13px] font-medium text-muted">
             {missingItems.length > 0 ? (
