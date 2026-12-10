@@ -1,7 +1,6 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { getHomepageData } from "@/lib/catalog";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
@@ -19,7 +18,10 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  await connection();
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  cacheTag("catalog-apps");
+
   const data = await getHomepageData();
 
   return (
@@ -103,7 +105,11 @@ async function HomeContent() {
         {/* 3. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-            <DirectorySection apps={data.apps} categories={data.categories} />
+            <DirectorySection
+              apps={data.apps.slice(0, 12)}
+              categories={data.categories}
+              totalAppCount={data.apps.length}
+            />
             <HomeSidebar
               openSourceApps={data.openSourceApps}
               offlineApps={data.offlineApps}
@@ -204,9 +210,5 @@ async function HomeContent() {
 }
 
 export default function HomePage() {
-  return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 lg:px-8" />}>
-      <HomeContent />
-    </Suspense>
-  );
+  return <HomeContent />;
 }

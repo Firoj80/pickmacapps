@@ -560,7 +560,7 @@ function buildResult(
 
 export async function getHomepageData(): Promise<HomepageData> {
   "use cache";
-  cacheLife({ stale: 0, revalidate: 30, expire: 3600 });
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
   cacheTag("catalog-apps");
   const supabase = createSupabasePublicClient();
 

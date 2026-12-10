@@ -49,6 +49,30 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       return;
     }
 
+    if (provider === "google") {
+      try {
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`,
+          { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "" } },
+        );
+        if (!response.ok) throw new Error("Unable to check Google sign-in configuration.");
+        const settings = (await response.json()) as {
+          external?: { google?: boolean };
+        };
+        if (settings.external?.google !== true) {
+          setError(
+            "Google sign-in is disabled in this Supabase project. Enable Google under Authentication → Sign In / Providers and add its OAuth credentials.",
+          );
+          setLoading(null);
+          return;
+        }
+      } catch {
+        setError("Unable to check Google sign-in configuration. Please try again.");
+        setLoading(null);
+        return;
+      }
+    }
+
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
     const { error: authErr } = await supabase.auth.signInWithOAuth({
       provider,
@@ -56,7 +80,14 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
     });
 
     if (authErr) {
-      setError(authErr.message);
+      const providerDisabled =
+        provider === "google" &&
+        /unsupported provider|provider.{0,30}not enabled/i.test(authErr.message);
+      setError(
+        providerDisabled
+          ? "Google sign-in is disabled in this Supabase project. Enable Google under Authentication → Sign In / Providers and add its OAuth credentials."
+          : authErr.message,
+      );
       setLoading(null);
     }
   };

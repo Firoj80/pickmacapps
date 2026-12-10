@@ -1,7 +1,6 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { ChevronRight } from "lucide-react";
 import { getHomepageData } from "@/lib/catalog";
 import { CategoryIcon } from "@/components/category-icon";
@@ -13,7 +12,10 @@ export const metadata: Metadata = {
 };
 
 async function CategoriesContent() {
-  await connection();
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  cacheTag("catalog-apps");
+
   const data = await getHomepageData();
 
   return (
@@ -68,9 +70,5 @@ async function CategoriesContent() {
 }
 
 export default function CategoriesPage() {
-  return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8" />}>
-      <CategoriesContent />
-    </Suspense>
-  );
+  return <CategoriesContent />;
 }

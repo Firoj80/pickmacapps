@@ -1,6 +1,5 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { getHomepageData } from "@/lib/catalog";
 import { sortAppsByBadgeAndNewest, type AppItem } from "@/lib/catalog-types";
 import { AskAiSection } from "@/components/ask-ai";
@@ -15,6 +14,13 @@ interface AppGroup {
   key: string;
   label: string;
   apps: AppItem[];
+}
+
+async function getCurrentDirectoryTime(): Promise<number> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+
+  return Date.now();
 }
 
 function groupAppsChronologically(apps: AppItem[], nowMs: number): AppGroup[] {
@@ -80,9 +86,12 @@ function groupAppsChronologically(apps: AppItem[], nowMs: number): AppGroup[] {
 }
 
 async function AppsDirectoryContent() {
-  await connection();
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  cacheTag("catalog-apps");
+
   const data = await getHomepageData();
-  const groups = groupAppsChronologically(data.apps, Date.now());
+  const groups = groupAppsChronologically(data.apps, await getCurrentDirectoryTime());
 
   return (
     <>
@@ -136,9 +145,7 @@ async function AppsDirectoryContent() {
 export default function AppsPage() {
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
-      <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-surface" />}>
-        <AppsDirectoryContent />
-      </Suspense>
+      <AppsDirectoryContent />
     </main>
   );
 }
