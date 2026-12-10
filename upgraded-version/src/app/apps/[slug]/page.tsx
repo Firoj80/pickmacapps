@@ -12,6 +12,59 @@ import { CATEGORY_MAP } from "@/lib/categories-data";
 import { OptimizedImage } from "@/components/optimized-image";
 import { YouTubeVideo } from "@/components/youtube-video";
 
+const SOCIAL_LINK_LABELS: Record<string, string> = {
+  x: "X",
+  bluesky: "Bluesky",
+  threads: "Threads",
+  mastodon: "Mastodon",
+  linkedin: "LinkedIn",
+  github: "GitHub",
+  discord: "Discord",
+  youtube: "YouTube",
+};
+
+function safeExternalUrl(value: string): string | null {
+  const raw = value.trim();
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function socialHref(platform: string, value: string): string | null {
+  const raw = value.trim();
+  const directUrl = /^https?:\/\//i.test(raw) ? safeExternalUrl(raw) : null;
+  if (directUrl) return directUrl;
+
+  const handle = raw.replace(/^@/, "");
+  if (!handle || /\s/.test(handle)) return null;
+
+  const profileBases: Record<string, string> = {
+    x: "https://x.com/",
+    bluesky: "https://bsky.app/profile/",
+    threads: "https://threads.net/@",
+    github: "https://github.com/",
+    youtube: "https://youtube.com/@",
+  };
+  const base = profileBases[platform];
+  if (!base) return null;
+
+  const path = platform === "github"
+    ? handle.split("/").map(encodeURIComponent).join("/")
+    : encodeURIComponent(handle);
+  return `${base}${path}`;
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
+
 function GoldenBadge({ className = "h-5 w-5 shrink-0" }: { className?: string }) {
   return (
     <svg
@@ -59,6 +112,15 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
       return app.website;
     }
   })();
+  const appStoreHref = app.macAppStoreUrl ? safeExternalUrl(app.macAppStoreUrl) : null;
+  const trialHref = app.trialUrl ? safeExternalUrl(app.trialUrl) : null;
+  const socialLinks = Object.entries(app.socialLinks ?? {}).flatMap(([platform, value]) => {
+    if (typeof value !== "string") return [];
+    const href = socialHref(platform, value);
+    return href
+      ? [{ platform, href, label: SOCIAL_LINK_LABELS[platform] ?? platform }]
+      : [];
+  });
 
   const screenshots = Array.from(
     new Set(
@@ -234,9 +296,47 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted">Apple silicon</dt>
                 <dd className="font-medium text-ink">
-                  {app.appleSilicon !== false ? "Runs natively" : "Universal"}
+                  {app.appleSilicon !== false ? "Native or Universal" : "Intel only"}
                 </dd>
               </div>
+              {app.languages && app.languages.length > 0 && (
+                <div className="flex items-start justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-muted">Languages</dt>
+                  <dd className="text-right font-medium text-ink">{app.languages.join(", ")}</dd>
+                </div>
+              )}
+              {app.trialDuration && (
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-muted">Free trial</dt>
+                  <dd className="font-medium text-ink">{app.trialDuration}</dd>
+                </div>
+              )}
+              {app.notarized && (
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-muted">Apple notarized</dt>
+                  <dd className="font-medium text-accent">Yes</dd>
+                </div>
+              )}
+              {appStoreHref && (
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-muted">Mac App Store</dt>
+                  <dd>
+                    <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                      View app ↗
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {trialHref && (
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-muted">Trial download</dt>
+                  <dd>
+                    <a href={trialHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                      Get trial ↗
+                    </a>
+                  </dd>
+                </div>
+              )}
               {app.isOpenSource && (
                 <div className="flex items-center justify-between py-2.5">
                   <dt className="text-muted">Open source</dt>
@@ -287,6 +387,40 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               </div>
             </dl>
           </div>
+
+          {app.dealBadge && (
+            <section aria-label="App deal" className="rounded-2xl border border-line bg-surface-2/75 p-4 dark:bg-[#161618]">
+              <p className="text-[12px] font-medium text-muted">App deal</p>
+              <p className="mt-1 text-[15px] font-semibold text-ink">{app.dealBadge}</p>
+              {app.dealCode && (
+                <p className="mt-2 text-[13px] text-body">
+                  Code: <code className="font-semibold text-ink">{app.dealCode}</code>
+                </p>
+              )}
+              {app.dealEndsAt && (
+                <p className="mt-1 text-[12px] text-muted">Ends {formatDate(app.dealEndsAt)}</p>
+              )}
+            </section>
+          )}
+
+          {socialLinks.length > 0 && (
+            <section aria-label="Social links" className="space-y-2.5 px-1">
+              <p className="text-[12.5px] font-medium text-muted">Follow {app.name}</p>
+              <div className="flex flex-wrap gap-2">
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.platform}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full bg-surface-2 px-3 py-1.5 text-[12.5px] font-medium text-ink transition hover:bg-surface-2/80 dark:bg-[#161618] dark:hover:bg-[#222226]"
+                  >
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Ask AI about this app */}
           <div className="space-y-2.5 px-1">

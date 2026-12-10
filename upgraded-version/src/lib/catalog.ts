@@ -142,9 +142,18 @@ function mapCatalogApps(): AppItem[] {
       featuredAt: null,
       featuredUntil: null,
       featuredSource: null,
-      appleSilicon: true,
+      appleSilicon: typeof item.appleSilicon === "boolean" ? item.appleSilicon : true,
       developerName: typeof item.developerName === "string" ? item.developerName : undefined,
       macosVersion: typeof item.macosVersion === "string" ? item.macosVersion : undefined,
+      macAppStoreUrl: typeof item.macAppStoreUrl === "string" ? item.macAppStoreUrl : undefined,
+      trialUrl: typeof item.trialUrl === "string" ? item.trialUrl : undefined,
+      trialDuration: typeof item.trialDuration === "string" ? item.trialDuration : undefined,
+      languages: Array.isArray(item.languages) ? item.languages.map(String) : undefined,
+      notarized: typeof item.notarized === "boolean" ? item.notarized : undefined,
+      socialLinks:
+        typeof item.socialLinks === "object" && item.socialLinks
+          ? (item.socialLinks as Record<string, string>)
+          : undefined,
       galleryImages: Array.isArray(item.galleryImages) ? item.galleryImages.map(String) : undefined,
       secondaryCategories: Array.isArray(item.secondaryCategories)
         ? item.secondaryCategories.map(String)
@@ -160,6 +169,8 @@ function mapCatalogApps(): AppItem[] {
       isVerified: typeof item.isVerified === "boolean" ? item.isVerified : extra.isVerified ?? idx % 2 === 0,
       priceLabel: typeof item.priceLabel === "string" ? item.priceLabel : extra.priceLabel,
       dealBadge: typeof item.dealBadge === "string" ? item.dealBadge : extra.dealBadge,
+      dealCode: typeof item.dealCode === "string" ? item.dealCode : undefined,
+      dealEndsAt: typeof item.dealEndsAt === "string" ? item.dealEndsAt : undefined,
       createdAt: String(item.createdAt || new Date().toISOString()),
     };
   });
@@ -624,6 +635,9 @@ export async function getHomepageData(): Promise<HomepageData> {
           appleSilicon: row.apple_silicon !== false,
           developerName: row.developer_name ? String(row.developer_name) : undefined,
           macosVersion: row.macos_version ? String(row.macos_version) : undefined,
+          macAppStoreUrl: row.mac_app_store_url ? String(row.mac_app_store_url) : undefined,
+          trialDuration: row.trial_duration ? String(row.trial_duration) : undefined,
+          languages: Array.isArray(row.languages) ? row.languages.map(String) : undefined,
           galleryImages: Array.isArray(row.gallery_images) ? row.gallery_images.map(String) : undefined,
           secondaryCategories: Array.isArray(row.secondary_categories)
             ? row.secondary_categories.map(String)

@@ -1,4 +1,4 @@
-export type Pricing = "free" | "freemium" | "paid";
+export type Pricing = "free" | "freemium" | "paid" | "subscription";
 export type FeaturedTier = "article" | "featured" | null;
 
 export interface AppItem {
@@ -11,6 +11,7 @@ export interface AppItem {
   demo: string;
   youtubeUrl?: string;
   website: string;
+  macAppStoreUrl?: string;
   category: string;
   categoryName: string;
   categoryIcon?: string;
@@ -31,6 +32,8 @@ export interface AppItem {
   appleSilicon?: boolean;
   developerName?: string;
   macosVersion?: string;
+  trialDuration?: string;
+  languages?: string[];
   galleryImages?: string[];
   secondaryCategories?: string[];
   alternatives?: string[];
@@ -132,6 +135,7 @@ export function pricingText(app: Pick<AppItem, "pricing" | "priceLabel">): strin
   if (app.priceLabel) return app.priceLabel;
   if (app.pricing === "free") return "Free";
   if (app.pricing === "freemium") return "Freemium";
+  if (app.pricing === "subscription") return "Subscription";
   return "Paid";
 }
 
