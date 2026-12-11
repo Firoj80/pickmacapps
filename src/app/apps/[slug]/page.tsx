@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
@@ -14,6 +15,21 @@ import { OptimizedImage } from "@/components/optimized-image";
 import { YouTubeVideo } from "@/components/youtube-video";
 import { ClaimButton } from "@/components/claim-button";
 import { getClaimStateForApp, getProfileDisplayName } from "@/lib/claims";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const app = await getAppBySlug(slug);
+  if (!app) {
+    return { title: "PickMacApps" };
+  }
+  return {
+    title: `${app.name} for Mac - PickMacApps`,
+  };
+}
 
 const SOCIAL_LINK_LABELS: Record<string, string> = {
   x: "X",
