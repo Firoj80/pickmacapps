@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, Copy, Sparkles } from "lucide-react";
+import { useToast } from "@/components/toast";
 
 function ClaudeSmallIcon() {
   return (
@@ -72,6 +73,7 @@ export function SubmitMcpCard({
   initialCreatedAt?: string | null;
   initialLastUsedAt?: string | null;
 }) {
+  const { toast } = useToast();
   const [token, setToken] = useState<string | null>(initialToken);
   const [createdAt, setCreatedAt] = useState<string | null>(initialCreatedAt);
   const [lastUsedAt, setLastUsedAt] = useState<string | null>(initialLastUsedAt);
@@ -111,6 +113,7 @@ export function SubmitMcpCard({
       setCreatedAt(json.createdAt ?? new Date().toISOString());
       setLastUsedAt(json.lastUsedAt ?? null);
       setConfirmRotate(false);
+      toast.success("MCP link created.");
     } catch {
       setError("Network error while creating MCP link.");
     } finally {
@@ -132,6 +135,7 @@ export function SubmitMcpCard({
       setCreatedAt(null);
       setLastUsedAt(null);
       setConfirmRotate(false);
+      toast.success("MCP link turned off.");
     } catch {
       setError("Network error while turning off MCP link.");
     } finally {

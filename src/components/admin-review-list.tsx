@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Check, ExternalLink, X } from "lucide-react";
 import { normalizeAppUrl } from "@/lib/app-identity";
 import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export interface AdminSubmissionItem {
   id: string;
@@ -29,6 +30,7 @@ export function AdminReviewList({
   mode?: "review" | "restore";
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -63,13 +65,14 @@ export function AdminReviewList({
         return;
       }
       setHandledIds((current) => new Set(current).add(id));
-      setSuccess(
+      const successMessage =
         action === "reject"
           ? "Submission rejected."
           : mode === "restore"
             ? "App listing restored."
-            : "Submission approved and app published.",
-      );
+            : "Submission approved and app published.";
+      setSuccess(successMessage);
+      toast.success(successMessage);
       router.refresh();
     } catch {
       setError("Network error.");

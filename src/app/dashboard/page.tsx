@@ -9,6 +9,7 @@ import { OptimizedImage } from "@/components/optimized-image";
 import { DashboardShell, DASHBOARD_CONTAINER_CLASS } from "@/components/dashboard-shell";
 import { ClaimedAppActions } from "@/components/claimed-app-actions";
 import { InlineAlert } from "@/components/inline-alert";
+import { LaunchSuccessToast } from "@/components/launch-success-toast";
 
 export const metadata: Metadata = {
   title: "Dashboard · PickMacApps",
@@ -169,6 +170,8 @@ async function DashboardContent({
           </Link>
         )}
       </div>
+
+      {tab === "apps" && launch === "success" && <LaunchSuccessToast />}
 
       {tab === "apps" && submitted === "1" && (
         <InlineAlert variant="success" className="mt-6">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, X } from "lucide-react";
 import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export interface AdminClaimItem {
   id: string;
@@ -22,6 +23,7 @@ export interface AdminClaimItem {
 
 export function AdminClaimsList({ items }: { items: AdminClaimItem[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -43,11 +45,12 @@ export function AdminClaimsList({ items }: { items: AdminClaimItem[] }) {
         return;
       }
       setHandledIds((current) => new Set(current).add(id));
-      setSuccess(
+      const successMessage =
         action === "reject"
           ? "Claim rejected."
-          : "Claim approved — the app is now bound to the user.",
-      );
+          : "Claim approved — the app is now bound to the user.";
+      setSuccess(successMessage);
+      toast.success(successMessage);
       router.refresh();
     } catch {
       setError("Network error.");

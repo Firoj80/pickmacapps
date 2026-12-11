@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, ExternalLink } from "lucide-react";
 import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export function ClaimForm({
   appId,
@@ -16,6 +17,7 @@ export function ClaimForm({
   appWebsite?: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [claimUrl, setClaimUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +39,7 @@ export function ClaimForm({
         return;
       }
       setSubmitted(true);
+      toast.success("Claim submitted for review.");
       router.refresh();
     } catch {
       setError("Network error. Please try again.");

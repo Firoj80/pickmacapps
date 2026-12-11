@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme-provider";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { AskAiSection } from "@/components/ask-ai";
+import { useToast } from "@/components/toast";
 
 export function SiteFooter() {
+  const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -31,6 +34,7 @@ export function SiteFooter() {
       }
       setStatus("success");
       setMessage("Subscribed! We'll send you fresh Mac apps weekly.");
+      toast.success("Subscribed successfully!");
       setEmail("");
     } catch {
       setStatus("error");
@@ -116,18 +120,18 @@ export function SiteFooter() {
           <div className="col-span-1 lg:col-span-2">
             <p className="text-[13px] font-semibold text-ink">Discover</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
-              <li><a href="/#featured" className="hover:text-ink">Featured</a></li>
-              <li><a href="/apps" className="hover:text-ink">Latest apps</a></li>
-              <li><a href="/categories" className="hover:text-ink">Categories</a></li>
-              <li><a href="/alternatives" className="hover:text-ink">Alternatives</a></li>
-              <li><a href="/blog" className="hover:text-ink">Blog</a></li>
+              <li><Link href="/#featured" className="hover:text-ink">Featured</Link></li>
+              <li><Link href="/apps" className="hover:text-ink">Latest apps</Link></li>
+              <li><Link href="/categories" className="hover:text-ink">Categories</Link></li>
+              <li><Link href="/alternatives" className="hover:text-ink">Alternatives</Link></li>
+              <li><Link href="/blog" className="hover:text-ink">Blog</Link></li>
             </ul>
           </div>
 
           <div className="col-span-1 lg:col-span-2">
             <p className="text-[13px] font-semibold text-ink">Developers</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
-              <li><a href="/submit" className="hover:text-ink">Submit an app</a></li>
+              <li><Link href="/submit" className="hover:text-ink">Submit an app</Link></li>
               <li><a href="https://pickmacapps.store/sponsor" className="hover:text-ink">Sponsor & Featured</a></li>
               <li><a href="https://pickmacapps.store/dashboard" className="hover:text-ink">Maker Dashboard</a></li>
               <li><a href="https://pickmacapps.store/how-we-pick" className="hover:text-ink">How we pick</a></li>

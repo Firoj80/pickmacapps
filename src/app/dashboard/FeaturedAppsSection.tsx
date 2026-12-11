@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Clock } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
 import { useToast } from "@/components/toast";
@@ -35,6 +36,7 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
     return featuredUntil > now;
   });
 
+  const router = useRouter();
   const { toast } = useToast();
   const [removeLoading, setRemoveLoading] = useState<Set<string>>(new Set());
 
@@ -50,7 +52,8 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
         toast.error("Failed to remove featured app.");
         return;
       }
-      window.location.reload();
+      toast.success("Featured removed.");
+      router.refresh();
     } catch {
       toast.error("Failed to remove featured app.");
     } finally {

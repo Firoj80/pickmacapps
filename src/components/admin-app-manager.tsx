@@ -91,7 +91,7 @@ export function AdminAppManager({
   categories: AdminCategoryOption[];
 }) {
   const router = useRouter();
-  const { confirm } = useToast();
+  const { confirm, toast } = useToast();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AppFilter>("all");
   const [nowTs, setNowTs] = useState<number | null>(null);
@@ -158,6 +158,7 @@ export function AdminAppManager({
         setError(result.error || "Unable to delete app.");
         return;
       }
+      toast.success(`${app.name} deleted.`);
       router.refresh();
     } catch {
       setError("Network error while deleting the app.");
@@ -212,6 +213,7 @@ export function AdminAppManager({
       setVerifyMsg(
         `Badge check complete: ${totals.granted} granted, ${totals.revoked} revoked, ${totals.unchanged} unchanged, ${totals.unreachable} unreachable.`,
       );
+      toast.success("Badge verification complete.");
       router.refresh();
     } catch (caught) {
       setError(

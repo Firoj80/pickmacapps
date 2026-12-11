@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
+import { useToast } from "@/components/toast";
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
@@ -62,6 +63,7 @@ export function OnboardingForm({
   nextPath?: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [username, setUsername] = useState(initialUsername);
@@ -156,6 +158,7 @@ export function OnboardingForm({
         return;
       }
 
+      toast.success("Profile saved!");
       router.push(safeNext);
       router.refresh();
     } catch {

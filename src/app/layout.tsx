@@ -38,17 +38,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen flex flex-col bg-canvas text-ink">
         <MinilyticsIntegration />
-        <div data-site-chrome>
-          <Suspense fallback={<header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85 backdrop-blur-xl" />}>
-            <GlobalHeader />
-          </Suspense>
-        </div>
         <ToastProvider>
+          <div data-site-chrome>
+            <Suspense fallback={<header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85 backdrop-blur-xl" />}>
+              <GlobalHeader />
+            </Suspense>
+          </div>
           <div className="flex-1 flex flex-col">{children}</div>
+          <div data-site-chrome>
+            <SiteFooter />
+          </div>
         </ToastProvider>
-        <div data-site-chrome>
-          <SiteFooter />
-        </div>
       </body>
     </html>
   );

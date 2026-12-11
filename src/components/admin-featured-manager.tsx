@@ -11,6 +11,7 @@ import {
   formatAdminPrice as formatPrice,
 } from "@/components/admin-format";
 import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export interface AdminFeaturedOrder {
   paymentId: string;
@@ -40,6 +41,7 @@ export interface AdminLegacyHotOrder {
 
 export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [plans, setPlans] = useState<LaunchPlanPrice[]>([]);
   const [draftPrices, setDraftPrices] = useState<Partial<Record<LaunchPlan, string>>>({});
   const [loadingPrices, setLoadingPrices] = useState(true);
@@ -123,6 +125,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
         [plan]: (result.plan!.priceCents / 100).toFixed(2),
       }));
       setMessage(`${LAUNCH_PLANS[plan].label} price updated in Dodo.`);
+      toast.success(`${LAUNCH_PLANS[plan].label} price updated in Dodo.`);
     } catch {
       setError("Network error while updating the Dodo price.");
     } finally {
@@ -151,6 +154,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
       }
 
       setMessage(method === "PATCH" ? "App added to Featured." : "App removed from Featured.");
+      toast.success(method === "PATCH" ? "App featured (Golden)." : "Removed from Featured.");
       router.refresh();
     } catch {
       setError("Network error while changing featured status.");

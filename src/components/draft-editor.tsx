@@ -156,7 +156,7 @@ export function DraftEditor({
   isAdmin?: boolean;
 }) {
   const router = useRouter();
-  const { confirm } = useToast();
+  const { confirm, toast } = useToast();
   const iconInputRef = useRef<HTMLInputElement>(null);
   const shotsInputRef = useRef<HTMLInputElement>(null);
 
@@ -269,6 +269,13 @@ export function DraftEditor({
         return;
       }
       if (json.status) setStatus(json.status);
+      if (effectiveAction === "publish") {
+        toast.success("App submitted for review!");
+      } else if (isLive) {
+        toast.success("Changes saved.");
+      } else {
+        toast.success("Draft saved.");
+      }
       // Every save leaves the editor: new drafts, submissions for review,
       // and live edits all return to the listing overview instead.
       if (effectiveAction === "publish" && !isAdmin) {
@@ -297,6 +304,7 @@ export function DraftEditor({
     try {
       const res = await fetch(`/api/submit/${initial.id}`, { method: "DELETE" });
       if (res.ok) {
+        toast.success("Listing deleted.");
         router.push(isAdmin ? "/admin" : "/dashboard");
         router.refresh();
       } else {
@@ -329,6 +337,7 @@ export function DraftEditor({
       if (json.found) {
         setBadgeOk(true);
         setBadgeMsg(json.message || "Badge verified!");
+        toast.success(json.message || "Badge verified!");
       } else {
         // Reachable-but-missing revokes the blue badge server-side too.
         if (json.ok && json.found === false) setBadgeOk(false);

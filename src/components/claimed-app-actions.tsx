@@ -17,7 +17,7 @@ export function ClaimedAppActions({
   slug: string;
 }) {
   const router = useRouter();
-  const { confirm } = useToast();
+  const { confirm, toast } = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,6 +39,7 @@ export function ClaimedAppActions({
         setError(json.error || "Unable to delete this app.");
         return;
       }
+      toast.success(`${appName} deleted.`);
       router.refresh();
     } catch {
       setError("Network error. Please try again.");
