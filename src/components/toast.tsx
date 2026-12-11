@@ -114,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={{ toast, confirm }}>
       {children}
 
-      <div className="pointer-events-none fixed top-4 left-1/2 z-[110] flex w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 sm:top-6">
+      <div className="pointer-events-none fixed top-1/2 left-1/2 z-[110] flex w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col gap-2">
         {toasts.map((item) => {
           const Icon = TOAST_ICONS[item.variant];
           return (
