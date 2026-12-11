@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ExternalLink, X } from "lucide-react";
+import { InlineAlert } from "@/components/inline-alert";
 
 export interface AdminClaimItem {
   id: string;
@@ -59,19 +60,8 @@ export function AdminClaimsList({ items }: { items: AdminClaimItem[] }) {
 
   return (
     <div className="space-y-3">
-      {success && (
-        <p
-          role="status"
-          className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-[13px] text-emerald-600 dark:text-emerald-400"
-        >
-          {success}
-        </p>
-      )}
-      {error && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-[13px] text-rose-500">
-          {error}
-        </div>
-      )}
+      {success && <InlineAlert variant="success">{success}</InlineAlert>}
+      {error && <InlineAlert variant="error">{error}</InlineAlert>}
 
       {visibleItems.length === 0 ? (
         <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">

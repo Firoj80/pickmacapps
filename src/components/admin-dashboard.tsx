@@ -22,6 +22,7 @@ import {
   type AdminLegacyHotOrder,
 } from "@/components/admin-featured-manager";
 import { AdminReviewList } from "@/components/admin-review-list";
+import { InlineAlert } from "@/components/inline-alert";
 import { AdminClaimsList, type AdminClaimItem } from "@/components/admin-claims-list";
 import {
   AdminClaimedAppsList,
@@ -431,9 +432,9 @@ export function AdminDashboard({
             </header>
 
             {error && (
-              <p role="alert" className="mb-5 rounded-xl border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-sm text-rose-600 dark:text-rose-400">
+              <InlineAlert variant="error" className="mb-5">
                 {error}
-              </p>
+              </InlineAlert>
             )}
 
             {section === "overview" ? (

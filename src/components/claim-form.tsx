@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, ExternalLink } from "lucide-react";
+import { InlineAlert } from "@/components/inline-alert";
 
 export function ClaimForm({
   appId,
@@ -102,14 +103,7 @@ export function ClaimForm({
         />
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-500"
-        >
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert variant="error">{error}</InlineAlert>}
 
       <button
         type="submit"

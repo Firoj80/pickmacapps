@@ -6,6 +6,7 @@ import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { isAdminUser } from "@/lib/admin-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PickMacAppsIcon } from "@/components/brand-logo";
+import { InlineAlert } from "@/components/inline-alert";
 
 export function AdminLoginForm({
   accessDeniedEmail,
@@ -150,9 +151,7 @@ export function AdminLoginForm({
               </label>
 
               {(error || configurationError) && (
-                <p role="alert" className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3.5 py-3 text-sm text-rose-600 dark:text-rose-400">
-                  {error || configurationError}
-                </p>
+                <InlineAlert variant="error">{error || configurationError}</InlineAlert>
               )}
 
               <button

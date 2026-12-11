@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { BadgeCheck, ExternalLink, Pencil, Search, Star, Trash2 } from "lucide-react";
 import { isWithinFeaturedWindow } from "@/lib/featured-window";
+import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export interface AdminAppItem {
   id: string;
@@ -89,6 +91,7 @@ export function AdminAppManager({
   categories: AdminCategoryOption[];
 }) {
   const router = useRouter();
+  const { confirm } = useToast();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<AppFilter>("all");
   const [nowTs, setNowTs] = useState<number | null>(null);
@@ -138,7 +141,13 @@ export function AdminAppManager({
   }, [apps, query, filter, nowTs]);
 
   const deleteApp = async (app: AdminAppItem) => {
-    if (!window.confirm(`Permanently delete ${app.name}? This cannot be undone.`)) return;
+    const confirmed = await confirm({
+      title: `Delete ${app.name}?`,
+      message: "This permanently deletes the app listing. This cannot be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     setBusyId(app.id);
     setError("");
@@ -217,11 +226,7 @@ export function AdminAppManager({
 
   return (
     <div className="space-y-4">
-      {error && (
-        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-500">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert variant="error">{error}</InlineAlert>}
 
       <div className="flex flex-wrap items-start gap-3">
         <label className="flex min-w-0 flex-1 max-w-xl items-center gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5">
@@ -269,11 +274,7 @@ export function AdminAppManager({
         ))}
       </div>
 
-      {verifyMsg && (
-        <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-600">
-          {verifyMsg}
-        </p>
-      )}
+      {verifyMsg && <InlineAlert variant="success">{verifyMsg}</InlineAlert>}
 
       {visibleApps.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">

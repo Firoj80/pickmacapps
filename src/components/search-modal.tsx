@@ -8,6 +8,7 @@ import type { AlternativeItem, AppSearchItem, CategoryItem } from "@/lib/catalog
 import { pricingText } from "@/lib/catalog-types";
 import { CategoryIcon } from "@/components/category-icon";
 import { OptimizedImage } from "@/components/optimized-image";
+import { InlineAlert } from "@/components/inline-alert";
 
 export function SearchModal({
   isOpen,
@@ -134,9 +135,7 @@ export function SearchModal({
             loading ? (
               <p className="py-8 text-center text-[13px] text-muted">Searching apps…</p>
             ) : searchError ? (
-              <p role="alert" className="py-8 text-center text-[13px] text-rose-600 dark:text-rose-400">
-                {searchError}
-              </p>
+              <InlineAlert variant="error">{searchError}</InlineAlert>
             ) : query.trim().length < 2 ? (
               <p className="py-8 text-center text-[13px] text-muted">
                 Type at least 2 characters to search {appCount} apps.

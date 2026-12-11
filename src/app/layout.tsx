@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { GlobalHeader } from "@/components/global-header";
 import { MinilyticsIntegration } from "@/components/minilytics-integration";
 import { SiteFooter } from "@/components/site-footer";
+import { ToastProvider } from "@/components/toast";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -42,7 +43,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <GlobalHeader />
           </Suspense>
         </div>
-        <div className="flex-1 flex flex-col">{children}</div>
+        <ToastProvider>
+          <div className="flex-1 flex flex-col">{children}</div>
+        </ToastProvider>
         <div data-site-chrome>
           <SiteFooter />
         </div>

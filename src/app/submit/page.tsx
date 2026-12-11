@@ -128,7 +128,7 @@ async function SubmitContent() {
 
 export default function SubmitPage() {
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:px-8">
       <Suspense fallback={<div className="mx-auto h-96 max-w-[540px] animate-pulse rounded-3xl bg-surface" />}>
         <SubmitContent />
       </Suspense>

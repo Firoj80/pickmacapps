@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Award } from "lucide-react";
 import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { InlineAlert } from "@/components/inline-alert";
 
 export const metadata: Metadata = {
   title: "Pricing · PickMacApps",
@@ -96,7 +97,9 @@ async function LaunchPricingCards() {
         })}
       </div>
       {priceError && (
-        <p role="status" className="mt-3 text-sm text-rose-500">{priceError}</p>
+        <InlineAlert variant="error" className="mt-4">
+          {priceError}
+        </InlineAlert>
       )}
     </>
   );
@@ -104,7 +107,7 @@ async function LaunchPricingCards() {
 
 export default function PricingPage() {
   return (
-    <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       {/* Hero */}
       <div className="max-w-2xl">
         <h1 className="text-[34px] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">

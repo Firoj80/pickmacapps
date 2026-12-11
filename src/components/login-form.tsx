@@ -6,6 +6,7 @@ import type { User } from "@supabase/supabase-js";
 import { ArrowLeft, Mail } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PickMacAppsIcon } from "@/components/brand-logo";
+import { InlineAlert } from "@/components/inline-alert";
 
 // Google sign-in is temporarily disabled; flip to true to re-enable.
 const GOOGLE_LOGIN_ENABLED = false;
@@ -291,15 +292,15 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       </p>
 
       {error && (
-        <div className="mt-5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-left text-[12.5px] text-rose-500">
+        <InlineAlert variant="error" className="mt-5">
           {error}
-        </div>
+        </InlineAlert>
       )}
 
       {notice && (
-        <div className="mt-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-left text-[12.5px] text-emerald-600 dark:text-emerald-400">
+        <InlineAlert variant="success" className="mt-5">
           {notice}
-        </div>
+        </InlineAlert>
       )}
 
       {mode === "providers" ? (

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Clock } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
+import { useToast } from "@/components/toast";
 
 interface FeaturedApp {
   id: string;
@@ -34,6 +35,7 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
     return featuredUntil > now;
   });
 
+  const { toast } = useToast();
   const [removeLoading, setRemoveLoading] = useState<Set<string>>(new Set());
 
   const handleRemove = async (appId: string) => {
@@ -45,12 +47,12 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
         body: JSON.stringify({ app_id: appId }),
       });
       if (!res.ok) {
-        alert("Failed to remove featured app.");
+        toast.error("Failed to remove featured app.");
         return;
       }
       window.location.reload();
     } catch {
-      alert("Failed to remove featured app.");
+      toast.error("Failed to remove featured app.");
     } finally {
       setRemoveLoading((prev) => {
         const next = new Set(prev);

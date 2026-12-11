@@ -10,6 +10,7 @@ import {
   formatAdminDateTime as formatDate,
   formatAdminPrice as formatPrice,
 } from "@/components/admin-format";
+import { InlineAlert } from "@/components/inline-alert";
 
 export interface AdminFeaturedOrder {
   paymentId: string;
@@ -309,16 +310,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
       </section>
 
       {(error || message) && (
-        <p
-          role={error ? "alert" : "status"}
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            error
-              ? "border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400"
-              : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-          }`}
-        >
-          {error || message}
-        </p>
+        <InlineAlert variant={error ? "error" : "success"}>{error || message}</InlineAlert>
       )}
     </div>
   );

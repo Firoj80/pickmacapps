@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import { ALL_CATEGORIES } from "@/lib/categories-data";
 import { OptimizedImage } from "@/components/optimized-image";
+import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export interface DraftListingData {
   id: string;
@@ -154,6 +156,7 @@ export function DraftEditor({
   isAdmin?: boolean;
 }) {
   const router = useRouter();
+  const { confirm } = useToast();
   const iconInputRef = useRef<HTMLInputElement>(null);
   const shotsInputRef = useRef<HTMLInputElement>(null);
 
@@ -283,7 +286,13 @@ export function DraftEditor({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete this listing permanently?")) return;
+    const confirmed = await confirm({
+      title: "Delete this listing?",
+      message: "This permanently deletes the listing. This can't be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
+    if (!confirmed) return;
     setDeleting(true);
     try {
       const res = await fetch(`/api/submit/${initial.id}`, { method: "DELETE" });
@@ -442,16 +451,8 @@ export function DraftEditor({
             </button>
           </div>
 
-          {notice && (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-[13.5px] text-emerald-500">
-              {notice}
-            </div>
-          )}
-          {error && (
-            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-[13.5px] text-rose-500">
-              {error}
-            </div>
-          )}
+          {notice && <InlineAlert variant="success">{notice}</InlineAlert>}
+          {error && <InlineAlert variant="error">{error}</InlineAlert>}
 
           {/* Section 1: About the app */}
           <section id="section-about" className="scroll-mt-24 space-y-5">

@@ -85,7 +85,7 @@ export default function OnboardingPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 sm:pt-16 lg:px-8">
       <Suspense fallback={<div className="mx-auto h-[520px] max-w-[480px] animate-pulse rounded-2xl bg-surface" />}>
         <OnboardingContent searchParams={searchParams} />
       </Suspense>

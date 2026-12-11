@@ -22,7 +22,7 @@ export default function Error({
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 items-center justify-center px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 items-center justify-center px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       <div className="text-center">
         <h1 className="text-[32px] font-bold tracking-tight text-ink sm:text-[40px]">
           Something went wrong

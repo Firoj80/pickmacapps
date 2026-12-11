@@ -65,7 +65,7 @@ async function DraftEditorContent({ params }: { params: Promise<{ id: string }> 
 
 export default function SubmitDraftPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-8 pb-16 sm:px-6 lg:px-8">
       <Suspense fallback={<div className="mx-auto h-96 max-w-5xl animate-pulse rounded-3xl bg-surface" />}>
         <DraftEditorContent params={params} />
       </Suspense>

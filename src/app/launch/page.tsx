@@ -73,17 +73,19 @@ export default function LaunchPage({
   searchParams: Promise<{ plan?: string }>;
 }) {
   return (
-    <main className="mx-auto w-full max-w-[620px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
-      <h1 className="text-[30px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
-        Book your launch
-      </h1>
-      <p className="mt-2 text-[15px] text-muted">
-        Pick your live Mac app, package, and start date. Featured apps get top placement and the Gold mark.
-      </p>
-      <div className="mt-8">
-        <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface" />}>
-          <LaunchContent searchParams={searchParams} />
-        </Suspense>
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[620px]">
+        <h1 className="text-[30px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
+          Book your launch
+        </h1>
+        <p className="mt-2 text-[15px] text-muted">
+          Pick your live Mac app, package, and start date. Featured apps get top placement and the Gold mark.
+        </p>
+        <div className="mt-8">
+          <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface" />}>
+            <LaunchContent searchParams={searchParams} />
+          </Suspense>
+        </div>
       </div>
     </main>
   );

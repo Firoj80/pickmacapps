@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PromptsPage() {
   return (
-    <main className="mx-auto w-full max-w-[920px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="max-w-2xl">
         <h1 className="text-[34px] font-bold tracking-[-0.03em] text-ink sm:text-[40px]">

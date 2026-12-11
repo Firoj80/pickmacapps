@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { InlineAlert } from "@/components/inline-alert";
 
 export interface LaunchableApp {
   id: string;
@@ -145,15 +146,11 @@ export function LaunchCheckoutForm({
         />
       </div>
 
-      {error && (
-        <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-500">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert variant="error">{error}</InlineAlert>}
       {pricingError && (
-        <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-[13px] text-rose-500">
+        <InlineAlert variant="error">
           Plan prices could not be verified. Checkout is disabled until they can be loaded.
-        </p>
+        </InlineAlert>
       )}
 
       <button

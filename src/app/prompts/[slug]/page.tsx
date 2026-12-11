@@ -34,7 +34,8 @@ export default async function PromptDetailPage({
   if (!item) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-[760px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[760px]">
       <Link
         href="/prompts"
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-ink"
@@ -69,6 +70,7 @@ export default async function PromptDetailPage({
           <PromptCopyBox prompt={item.prompt} />
         </div>
       </section>
+      </div>
     </main>
   );
 }

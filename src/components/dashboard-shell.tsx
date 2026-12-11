@@ -6,7 +6,7 @@ import { DashboardSidebar, type DashboardSection } from "@/components/dashboard-
  * so all dashboard pages use the same container width and sidebar.
  */
 export const DASHBOARD_CONTAINER_CLASS =
-  "mx-auto w-full max-w-6xl flex-1 px-4 pt-10 pb-20 sm:px-6 lg:px-8";
+  "mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-20 sm:px-6 lg:px-8";
 
 export function DashboardShell({
   name,

@@ -8,6 +8,7 @@ import { SubmitMcpCard } from "@/components/submit-mcp-card";
 import { OptimizedImage } from "@/components/optimized-image";
 import { DashboardShell, DASHBOARD_CONTAINER_CLASS } from "@/components/dashboard-shell";
 import { ClaimedAppActions } from "@/components/claimed-app-actions";
+import { InlineAlert } from "@/components/inline-alert";
 
 export const metadata: Metadata = {
   title: "Dashboard · PickMacApps",
@@ -170,29 +171,23 @@ async function DashboardContent({
       </div>
 
       {tab === "apps" && submitted === "1" && (
-        <p
-          role="status"
-          className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] font-medium text-emerald-600 dark:text-emerald-400"
-        >
+        <InlineAlert variant="success" className="mt-6">
           Your app was submitted for review. We usually review listings within a day.
-        </p>
+        </InlineAlert>
       )}
 
       {tab === "apps" && launch === "success" && (
-        <p
-          role="status"
-          className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] font-medium text-emerald-600 dark:text-emerald-400"
-        >
+        <InlineAlert variant="success" className="mt-6">
           Launch payment received! Your featured window activates shortly —{" "}
           {appSlug ? (
-            <Link href={`/apps/${appSlug}`} className="underline underline-offset-2">
+            <Link href={`/apps/${appSlug}`} className="font-semibold underline underline-offset-2">
               {appSlug}
             </Link>
           ) : (
             "your app"
           )}{" "}
           will appear in the homepage Featured section from its selected start date.
-        </p>
+        </InlineAlert>
       )}
 
       {tab === "apps" ? (

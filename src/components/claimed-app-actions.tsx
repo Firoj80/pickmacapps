@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Pencil, Trash2 } from "lucide-react";
+import { InlineAlert } from "@/components/inline-alert";
+import { useToast } from "@/components/toast";
 
 export function ClaimedAppActions({
   appId,
@@ -15,13 +17,17 @@ export function ClaimedAppActions({
   slug: string;
 }) {
   const router = useRouter();
+  const { confirm } = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const handleDelete = async () => {
-    const confirmed = window.confirm(
-      `Delete ${appName}? This permanently removes its PickMacApps listing. This can't be undone.`,
-    );
+    const confirmed = await confirm({
+      title: `Delete ${appName}?`,
+      message: "This permanently removes its PickMacApps listing. This can't be undone.",
+      confirmLabel: "Delete",
+      destructive: true,
+    });
     if (!confirmed) return;
 
     setError("");
@@ -74,9 +80,9 @@ export function ClaimedAppActions({
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-right text-[12px] font-medium text-rose-500">
+        <InlineAlert variant="error" className="mt-2">
           {error}
-        </p>
+        </InlineAlert>
       )}
     </div>
   );

@@ -12,7 +12,7 @@ export default async function ComparePage() {
   const data = await getHomepageData();
 
   return (
-    <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
       <CompareContent apps={data.apps} />
     </main>
   );
