@@ -161,7 +161,7 @@ export function CompareContent({
                     </div>
                     <button
                       onClick={() => toggleApp(app.slug)}
-                      className="ml-auto shrink-0 rounded-full p-1 text-muted transition hover:bg-rose-500/10 hover:text-rose-500"
+                      className="shrink-0 rounded-full p-1 text-muted transition hover:bg-rose-500/10 hover:text-rose-500"
                       aria-label={`Remove ${app.name} from comparison`}
                     >
                       <X className="h-3.5 w-3.5" />
