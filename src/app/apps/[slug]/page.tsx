@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { getAppBySlug, getAppsInCategory } from "@/lib/catalog";
+import { getAppBySlug, getAppsInCategory, getHomepageData } from "@/lib/catalog";
 import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
@@ -187,13 +187,34 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
     .filter((a) => a.slug !== app.slug)
     .slice(0, 6);
 
-  const relatedAlternatives =
+  const { apps: catalogApps } = await getHomepageData();
+
+  const slugifyAltName = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  const catalogByAltKey = new Map<string, (typeof catalogApps)[number]>();
+  for (const item of catalogApps) {
+    if (item.slug) catalogByAltKey.set(item.slug.toLowerCase(), item);
+    catalogByAltKey.set(slugifyAltName(item.name), item);
+  }
+
+  const altNames =
     app.alternatives && app.alternatives.length > 0
-      ? app.alternatives.slice(0, 4).map((name) => ({
-          name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
-        }))
-      : DEFAULT_ALTERNATIVES.slice(0, 4);
+      ? app.alternatives.slice(0, 4)
+      : DEFAULT_ALTERNATIVES.slice(0, 4).map((item) => item.name);
+
+  const relatedAlternatives = altNames.map((name) => {
+    const slug = slugifyAltName(name);
+    const matched = catalogByAltKey.get(slug);
+    const isSelf = Boolean(matched && matched.slug === app.slug);
+    return {
+      name,
+      slug,
+      href: matched && !isSelf ? `/apps/${matched.slug}` : `/alternatives/${slug}`,
+      icon: matched && !isSelf ? matched.icon : undefined,
+      tagline: matched && !isSelf ? matched.tagline : undefined,
+    };
+  });
 
   const categoryPills = Array.from(
     new Set([app.category, ...(app.secondaryCategories ?? [])]),
@@ -352,16 +373,26 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               {relatedAlternatives.map((alt) => (
                 <Link
                   key={alt.slug}
-                  href={`/alternatives/${alt.slug}`}
+                  href={alt.href}
                   className="group flex h-[72px] items-center justify-between gap-3 rounded-2xl bg-surface-2/80 px-4 transition hover:bg-surface-2 dark:bg-[#161618] dark:hover:bg-[#222226]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[15px] font-bold text-ink ring-1 ring-line">
-                      {alt.name.charAt(0)}
-                    </span>
+                    {alt.icon ? (
+                      <OptimizedImage
+                        src={alt.icon}
+                        alt={alt.name}
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-line"
+                      />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[15px] font-bold text-ink ring-1 ring-line">
+                        {alt.name.charAt(0)}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold text-ink">{alt.name}</p>
-                      <p className="text-[12px] text-muted">See alternatives</p>
+                      <p className="truncate text-[12px] text-muted">{alt.tagline || "See alternatives"}</p>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />

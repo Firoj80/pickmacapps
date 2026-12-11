@@ -184,6 +184,45 @@ export function DraftEditor({
   const [secondaryCategories, setSecondaryCategories] = useState<string[]>(initial.secondaryCategories);
   const [alternatives, setAlternatives] = useState<string[]>(initial.alternatives);
   const [altInput, setAltInput] = useState("");
+  const [altResults, setAltResults] = useState<
+    Array<{ slug: string; name: string; tagline: string; categoryName: string; icon: string }>
+  >([]);
+  const altSearchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const addAltName = (raw: string) => {
+    const name = raw.trim();
+    if (name && !alternatives.some((a) => a.toLowerCase() === name.toLowerCase())) {
+      setAlternatives((prev) => [...prev, name].slice(0, 4));
+    }
+    setAltInput("");
+    setAltResults([]);
+  };
+
+  const handleAltInput = (value: string) => {
+    setAltInput(value);
+    if (altSearchTimer.current) clearTimeout(altSearchTimer.current);
+    const q = value.trim();
+    if (q.length < 2) {
+      setAltResults([]);
+      return;
+    }
+    altSearchTimer.current = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/apps/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const results = (data.results ?? []) as typeof altResults;
+        setAltResults(
+          results.filter(
+            (r) =>
+              !alternatives.some((a) => a.toLowerCase() === r.name.toLowerCase()) &&
+              r.name.toLowerCase() !== appName.trim().toLowerCase(),
+          ),
+        );
+      } catch {
+        setAltResults([]);
+      }
+    }, 250);
+  };
   const [socialLinks, setSocialLinks] = useState<Record<string, string>>(initial.socialLinks);
   const [dealOffer, setDealOffer] = useState(initial.dealOffer);
   const [dealCode, setDealCode] = useState(initial.dealCode);
@@ -1023,38 +1062,69 @@ export function DraftEditor({
             </div>
 
             {alternatives.length < 4 ? (
-              <div className="flex max-w-sm gap-2">
-                <input
-                  type="text"
-                  value={altInput}
-                  onChange={(e) => setAltInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      const v = altInput.trim();
-                      if (v && !alternatives.includes(v)) {
-                        setAlternatives((prev) => [...prev, v].slice(0, 4));
-                        setAltInput("");
+              <div className="max-w-sm">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={altInput}
+                    onChange={(e) => handleAltInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addAltName(altInput);
                       }
-                    }
-                  }}
-                  placeholder="e.g. Finder, Raycast, CleanMyMac"
-                  className="h-10 flex-1 rounded-xl bg-surface-2 px-3 text-[13.5px] text-ink outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const v = altInput.trim();
-                    if (v && !alternatives.includes(v)) {
-                      setAlternatives((prev) => [...prev, v].slice(0, 4));
-                      setAltInput("");
-                    }
-                  }}
-                  className="inline-flex h-10 items-center gap-1 rounded-xl bg-surface-2 px-3 text-[13px] font-medium text-ink hover:bg-line cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add
-                </button>
+                    }}
+                    placeholder="Search listed apps, e.g. CleanMyMac"
+                    className="h-10 flex-1 rounded-xl bg-surface-2 px-3 text-[13.5px] text-ink outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addAltName(altInput)}
+                    className="inline-flex h-10 items-center gap-1 rounded-xl bg-surface-2 px-3 text-[13px] font-medium text-ink hover:bg-line cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add
+                  </button>
+                </div>
+                {altInput.trim().length >= 2 &&
+                  (altResults.length > 0 ? (
+                    <div className="mt-2 overflow-hidden rounded-xl border border-line bg-surface">
+                      {altResults.map((result) => (
+                        <button
+                          key={result.slug}
+                          type="button"
+                          onClick={() => addAltName(result.name)}
+                          className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-surface-2/70 cursor-pointer"
+                        >
+                          {result.icon ? (
+                            <OptimizedImage
+                              src={result.icon}
+                              alt={result.name}
+                              width={28}
+                              height={28}
+                              className="h-7 w-7 shrink-0 rounded-lg object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-[12px] font-bold text-ink">
+                              {result.name.charAt(0).toUpperCase()}
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium text-ink">{result.name}</span>
+                            <span className="block truncate text-[11px] text-muted">{result.categoryName}</span>
+                          </span>
+                          <Plus className="h-4 w-4 shrink-0 text-muted" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-[12px] text-muted">
+                      No listed app matches — press Add to use “{altInput.trim()}” as a custom name.
+                    </p>
+                  ))}
+                <p className="mt-2 text-[12px] text-muted">
+                  Pick from your directory above, or type any app name and press Add.
+                </p>
               </div>
             ) : (
               <p className="text-[12px] text-muted">That’s the most: 4. Remove one to pick another.</p>
