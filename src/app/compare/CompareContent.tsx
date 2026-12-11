@@ -1,6 +1,6 @@
 "use client";
 
-import { Minimize2, Monitor } from "lucide-react";
+import { Minimize2, Monitor, Plus } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
 import { appWebsiteRel } from "@/lib/catalog-types";
@@ -159,13 +159,6 @@ export function CompareContent({
                       <Minimize2 className="h-3.5 w-3.5" />
                     </button>
                     <div className="flex items-center gap-2 min-w-0">
-                      <OptimizedImage
-                        src={app.icon}
-                        alt={app.name}
-                        width={32}
-                        height={32}
-                        className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
-                      />
                       <span className="truncate text-[14px] font-bold text-ink">{app.name}</span>
                     </div>
                   </div>
@@ -246,7 +239,7 @@ export function CompareContent({
         </div>
 
         {sameCategoryApps.length > 0 && (
-          <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-[320px]">
+          <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-[400px]">
             <div className="rounded-2xl border border-line bg-surface p-4">
               <h2 className="text-[16px] font-bold tracking-tight text-ink">
                 More in {selectedCategoryNames.join(" · ")}
@@ -254,8 +247,18 @@ export function CompareContent({
               <p className="mt-1 text-[12.5px] text-muted">
                 Pick another app to compare side by side.
               </p>
-              <div className="mt-4 space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1">
-                {sameCategoryApps.map(renderPickerCard)}
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:max-h-[calc(100vh-12rem)] lg:grid-cols-2 lg:overflow-y-auto lg:pr-1">
+                {sameCategoryApps.map((app) => (
+                  <button
+                    key={app.slug}
+                    type="button"
+                    onClick={() => toggleApp(app.slug)}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-left transition hover:border-line-2 hover:bg-surface-2/60"
+                  >
+                    <span className="truncate text-[13px] font-medium text-ink">{app.name}</span>
+                    <Plus className="h-4 w-4 shrink-0 text-muted" />
+                  </button>
+                ))}
               </div>
             </div>
           </aside>
