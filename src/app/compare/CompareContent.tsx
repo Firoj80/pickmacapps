@@ -22,8 +22,16 @@ function specRows(app: AppItem): Array<{ label: string; value: string | ReactNod
   ];
 }
 
-export function CompareContent({ apps }: { apps: AppItem[] }) {
-  const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
+export function CompareContent({
+  apps,
+  initialSlugs = [],
+}: {
+  apps: AppItem[];
+  initialSlugs?: string[];
+}) {
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() =>
+    initialSlugs.filter((slug) => apps.some((app) => app.slug === slug)),
+  );
   const selectedApps = apps.filter((app) => selectedSlugs.includes(app.slug));
   const unselectedApps = apps.filter((app) => !selectedSlugs.includes(app.slug));
 
@@ -32,6 +40,30 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
       prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
     );
   };
+
+  const renderPickerCard = (app: AppItem) => (
+    <div
+      key={app.slug}
+      className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition hover:border-line-2 hover:bg-surface-2/40 cursor-pointer"
+      onClick={() => toggleApp(app.slug)}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === "Enter" && toggleApp(app.slug)}
+    >
+      <OptimizedImage
+        src={app.icon}
+        alt={app.name}
+        width={40}
+        height={40}
+        className="h-10 w-10 shrink-0 rounded-lg border border-line bg-surface-2 object-cover"
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[14px] font-semibold text-ink">{app.name}</p>
+        <p className="truncate text-[12px] text-muted">{app.tagline}</p>
+      </div>
+      <span className="shrink-0 text-[11px] font-medium text-body">+ Add</span>
+    </div>
+  );
 
   if (selectedApps.length === 0) {
     return (
@@ -50,29 +82,7 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
             <p className="text-[13px] text-muted">{apps.length} apps available</p>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {unselectedApps.map((app) => (
-              <div
-                key={app.slug}
-                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition hover:border-line-2 hover:bg-surface-2/40 cursor-pointer"
-                onClick={() => toggleApp(app.slug)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && toggleApp(app.slug)}
-              >
-                <OptimizedImage
-                  src={app.icon}
-                  alt={app.name}
-                  width={40}
-                  height={40}
-                  className="h-10 w-10 shrink-0 rounded-lg border border-line bg-surface-2 object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-ink">{app.name}</p>
-                  <p className="truncate text-[12px] text-muted">{app.tagline}</p>
-                </div>
-                <span className="shrink-0 text-[11px] font-medium text-body">+ Add</span>
-              </div>
-            ))}
+            {unselectedApps.map(renderPickerCard)}
           </div>
         </div>
       </>
@@ -80,6 +90,10 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
   }
   const allSpecs = selectedApps.flatMap((app) => specRows(app));
   const specLabels = Array.from(new Set(allSpecs.map((s) => s.label)));
+  const selectedCategories = new Set(selectedApps.map((a) => a.category));
+  const selectedCategoryNames = Array.from(new Set(selectedApps.map((a) => a.categoryName)));
+  const sameCategoryApps = unselectedApps.filter((a) => selectedCategories.has(a.category));
+  const otherApps = unselectedApps.filter((a) => !selectedCategories.has(a.category));
 
   return (
     <>
@@ -122,8 +136,10 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
           Clear all
         </button>
       </div>
-      <div className="mt-10 overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+      <div className="mt-10 flex flex-col gap-10 lg:flex-row lg:items-start">
+        <div className="min-w-0 flex-1">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-line bg-surface-2/50">
               <th className="sticky top-0 z-10 w-48 bg-canvas border-b border-line p-3 text-[13px] font-semibold text-ink">
@@ -174,9 +190,9 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-      <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            </table>
+          </div>
+          <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {selectedApps.map((app) => {
           const websiteHref = (() => {
             try {
@@ -226,37 +242,33 @@ export function CompareContent({ apps }: { apps: AppItem[] }) {
             </div>
           );
         })}
+          </div>
+        </div>
+
+        {sameCategoryApps.length > 0 && (
+          <aside className="w-full shrink-0 lg:sticky lg:top-24 lg:w-[320px]">
+            <div className="rounded-2xl border border-line bg-surface p-4">
+              <h2 className="text-[16px] font-bold tracking-tight text-ink">
+                More in {selectedCategoryNames.join(" · ")}
+              </h2>
+              <p className="mt-1 text-[12.5px] text-muted">
+                Pick another app to compare side by side.
+              </p>
+              <div className="mt-4 space-y-2 lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto lg:pr-1">
+                {sameCategoryApps.map(renderPickerCard)}
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
 
-      {unselectedApps.length > 0 && (
+      {otherApps.length > 0 && (
         <div className="mt-12 border-t border-line pt-8">
           <h2 className="text-[20px] font-bold tracking-tight text-ink mb-4">
-            Add More Apps
+            {sameCategoryApps.length > 0 ? "All apps" : "Add More Apps"}
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {unselectedApps.map((app) => (
-              <div
-                key={app.slug}
-                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 transition hover:border-line-2 hover:bg-surface-2/40 cursor-pointer"
-                onClick={() => toggleApp(app.slug)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && toggleApp(app.slug)}
-              >
-                <OptimizedImage
-                  src={app.icon}
-                  alt={app.name}
-                  width={40}
-                  height={40}
-                  className="h-10 w-10 shrink-0 rounded-lg border border-line bg-surface-2 object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14px] font-semibold text-ink">{app.name}</p>
-                  <p className="truncate text-[12px] text-muted">{app.tagline}</p>
-                </div>
-                <span className="shrink-0 text-[11px] font-medium text-body">+ Add</span>
-              </div>
-            ))}
+            {otherApps.map(renderPickerCard)}
           </div>
         </div>
       )}

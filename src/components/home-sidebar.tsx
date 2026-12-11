@@ -99,22 +99,22 @@ export function HomeSidebar({
       <div id="alternatives" className="rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-center justify-between">
           <h3 className="text-[14px] font-semibold text-ink">Alternatives to</h3>
-          <a
-            href="https://pickmacapps.store/compare"
+          <Link
+            href="/alternatives"
             className="text-[12px] font-medium text-muted hover:text-ink"
           >
             See all
-          </a>
+          </Link>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {alternatives.map((alt) => (
-            <a
+            <Link
               key={alt.slug}
-              href="https://pickmacapps.store/compare"
+              href={`/alternatives/${alt.slug}`}
               className="rounded-full border border-line bg-surface-2/70 px-2.5 py-1 text-[12px] font-medium text-body transition hover:border-line-2 hover:text-ink"
             >
               {alt.name}
-            </a>
+            </Link>
           ))}
         </div>
       </div>

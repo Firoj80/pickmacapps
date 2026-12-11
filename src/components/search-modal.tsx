@@ -241,14 +241,14 @@ export function SearchModal({
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {alternatives.slice(0, 6).map((alt) => (
-                    <a
+                    <Link
                       key={alt.slug}
-                      href={`https://pickmacapps.store/compare`}
+                      href={`/alternatives/${alt.slug}`}
                       onClick={onClose}
                       className="rounded-full border border-line px-3 py-1 text-[12px] font-medium text-muted transition hover:border-line-2 hover:text-ink"
                     >
                       {alt.name}
-                    </a>
+                    </Link>
                   ))}
                 </div>
               </div>

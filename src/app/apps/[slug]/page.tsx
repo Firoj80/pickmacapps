@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { getAppBySlug, getAppsInCategory } from "@/lib/catalog";
 import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
@@ -299,6 +299,13 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               <ArrowUpRight className="h-4 w-4" />
             </a>
           )}
+          <Link
+            href={`/compare?apps=${app.slug}`}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 text-[14px] font-medium text-ink shadow-xs transition hover:bg-surface-2/80"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+            <span>Compare</span>
+          </Link>
           <a
             href={websiteHref}
             target="_blank"
