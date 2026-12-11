@@ -203,18 +203,20 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
       ? app.alternatives.slice(0, 4)
       : DEFAULT_ALTERNATIVES.slice(0, 4).map((item) => item.name);
 
-  const relatedAlternatives = altNames.map((name) => {
-    const slug = slugifyAltName(name);
-    const matched = catalogByAltKey.get(slug);
-    const isSelf = Boolean(matched && matched.slug === app.slug);
-    return {
-      name,
-      slug,
-      href: matched && !isSelf ? `/apps/${matched.slug}` : `/alternatives/${slug}`,
-      icon: matched && !isSelf ? matched.icon : undefined,
-      tagline: matched && !isSelf ? matched.tagline : undefined,
-    };
-  });
+  const relatedAlternatives = altNames
+    .map((name) => {
+      const slug = slugifyAltName(name);
+      const matched = catalogByAltKey.get(slug);
+      if (!matched || matched.slug === app.slug) return null;
+      return {
+        name: matched.name,
+        slug: matched.slug,
+        href: `/apps/${matched.slug}`,
+        icon: matched.icon,
+        tagline: matched.tagline,
+      };
+    })
+    .filter((alt): alt is NonNullable<typeof alt> => alt !== null);
 
   const categoryPills = Array.from(
     new Set([app.category, ...(app.secondaryCategories ?? [])]),
@@ -361,6 +363,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
           </section>
 
           {/* An alternative to */}
+          {relatedAlternatives.length > 0 && (
           <section aria-labelledby="alternatives-heading">
             <h2 id="alternatives-heading" className="text-[21px] font-semibold tracking-[-0.02em] text-ink">
               An alternative to
@@ -400,6 +403,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               ))}
             </div>
           </section>
+          )}
         </div>
 
         {/* Right Sidebar */}
