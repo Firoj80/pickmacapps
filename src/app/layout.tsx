@@ -18,9 +18,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PickMacApps — Discover the best hand-picked Mac apps",
+  title: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
   description:
-    "Explore a hand-picked collection of beautiful, useful, and powerful Mac apps, compare alternatives, and list your own.",
+    "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("pma_theme")||"system";var d=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=m==="system"?(d?"dark":"light"):m;document.documentElement.dataset.theme=r;document.documentElement.classList.toggle("dark",r==="dark");}catch(e){}})();`;

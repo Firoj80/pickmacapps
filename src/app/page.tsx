@@ -40,12 +40,12 @@ async function HomeContent() {
 
           {/* Display H1 */}
           <h1 className="mt-5 max-w-4xl text-[38px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[54px] lg:text-[62px]">
-            Try the best
+            Best Hand-Picked Mac Apps
             <br />
             <span className="inline-flex items-center align-middle text-muted">
               <AppleLogo className="mr-2 inline h-[0.82em] w-[0.82em] -translate-y-[0.06em]" />
             </span>
-            <span className="text-muted">Mac apps, picked by hand.</span>
+            <span className="text-muted">(Free &amp; Indie)</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-[15.5px] leading-relaxed text-muted sm:text-[17px]">
