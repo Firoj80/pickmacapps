@@ -228,15 +228,12 @@ export function CompareContent({
               <p className="mb-4 line-clamp-3 text-[13px] leading-relaxed text-muted">
                 {app.tagline}
               </p>
-              <div className="space-y-2 text-[12px] text-muted">
-                <div className="flex gap-1">
-                  <span className="font-medium text-ink">{app.categoryName}</span>
-                  <span>·</span>
-                  <span>{app.appleSilicon !== false ? "Apple Silicon" : "Intel"}</span>
-                </div>
-                <div className="flex gap-1">
-                  <span className="font-medium text-ink">{app.macosVersion || "macOS 14+"}</span>
-                </div>
+              <div className="flex items-center gap-1.5 text-[12px] text-muted">
+                <span className="font-medium text-ink">{app.categoryName}</span>
+                <span>·</span>
+                <span>{app.appleSilicon !== false ? "Apple Silicon" : "Intel"}</span>
+                <span>·</span>
+                <span className="font-medium text-ink">{app.macosVersion || "macOS 14+"}</span>
               </div>
               <a
                 href={websiteHref}
