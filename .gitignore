@@ -1,4 +1,14 @@
 node_modules
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+coverage
+out
+build
 dist
 .output
 .vercel
@@ -12,3 +22,8 @@ screenshots
 !.env.example
 .DS_Store
 .next
+.open-next/
+.wrangler/
+.dev.vars
+next-env.d.ts
+*.tsbuildinfo

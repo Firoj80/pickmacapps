@@ -1,0 +1,74 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { isAdminUser } from "@/lib/admin-auth";
+import { loadEditorListing } from "@/lib/editor-listing";
+import { DraftEditor } from "@/components/draft-editor";
+
+export const metadata: Metadata = {
+  title: "Your listing · PickMacApps",
+  description: "Edit and submit your Mac app listing on PickMacApps.",
+};
+
+/**
+ * The one editor for every app: drafts and pending submissions come from
+ * `submissions`; approved, claimed, and admin-managed apps come from the
+ * live `apps` row (same id). Either way the same DraftEditor renders.
+ * Admins editing from the admin panel use /admin/apps/[id]/edit instead,
+ * which renders the same editor inside the admin area.
+ */
+async function DraftEditorContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    redirect(`/login?next=${encodeURIComponent(`/submit/${id}`)}`);
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect(`/login?next=${encodeURIComponent(`/submit/${id}`)}`);
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id, name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  // Admins may not have a developer profile; the editor must still open.
+  const isAdmin = isAdminUser(user);
+
+  if (!profile && !isAdmin) {
+    redirect(`/onboarding?next=${encodeURIComponent(`/submit/${id}`)}`);
+  }
+
+  // Reads go through the service client when available so an admin can open
+  // another user's submission; authorization is enforced manually below.
+  const db = createSupabaseServiceClient() ?? supabase;
+  const listing = await loadEditorListing(db, user, id, profile?.name || undefined);
+
+  if (!listing) {
+    notFound();
+  }
+
+  if (!listing.access.canEdit) {
+    redirect("/dashboard");
+  }
+
+  return <DraftEditor initial={listing.initial} isAdmin={listing.access.isAdmin} />;
+}
+
+export default function SubmitDraftPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-8 pb-16 sm:px-6 lg:px-8">
+      <Suspense fallback={<div className="mx-auto h-96 max-w-5xl animate-pulse rounded-3xl bg-surface" />}>
+        <DraftEditorContent params={params} />
+      </Suspense>
+    </main>
+  );
+}

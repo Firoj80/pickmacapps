@@ -1,0 +1,20 @@
+{
+  "name": "PickMacApps",
+  "short_name": "PickMacApps",
+  "description": "Discover the best hand-picked Mac apps",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8f8fa",
+  "theme_color": "#007aff",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/site-favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "productivity", "developer"],
+  "lang": "en"
+}
