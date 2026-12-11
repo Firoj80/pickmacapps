@@ -191,7 +191,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
     app.alternatives && app.alternatives.length > 0
       ? app.alternatives.slice(0, 4).map((name) => ({
           name,
-          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
         }))
       : DEFAULT_ALTERNATIVES.slice(0, 4);
 
@@ -350,9 +350,9 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {relatedAlternatives.map((alt) => (
-                <a
+                <Link
                   key={alt.slug}
-                  href="https://pickmacapps.store/compare"
+                  href={`/alternatives/${alt.slug}`}
                   className="group flex h-[72px] items-center justify-between gap-3 rounded-2xl bg-surface-2/80 px-4 transition hover:bg-surface-2 dark:bg-[#161618] dark:hover:bg-[#222226]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -361,11 +361,11 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold text-ink">{alt.name}</p>
-                      <p className="text-[12px] text-muted">Compare alternatives</p>
+                      <p className="text-[12px] text-muted">See alternatives</p>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
-                </a>
+                </Link>
               ))}
             </div>
           </section>
