@@ -17,9 +17,9 @@ export const metadata: Metadata = {
 async function DashboardContent({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; tab?: string }>;
+  searchParams: Promise<{ submitted?: string; tab?: string; launch?: string; app?: string }>;
 }) {
-  const { submitted, tab: tabParam } = await searchParams;
+  const { submitted, tab: tabParam, launch, app: appSlug } = await searchParams;
   const tab = tabParam === "claimed" ? "claimed" : "apps";
 
   const supabase = await createSupabaseServerClient();
@@ -175,6 +175,23 @@ async function DashboardContent({
           className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] font-medium text-emerald-600 dark:text-emerald-400"
         >
           Your app was submitted for review. We usually review listings within a day.
+        </p>
+      )}
+
+      {tab === "apps" && launch === "success" && (
+        <p
+          role="status"
+          className="mt-6 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-[14px] font-medium text-emerald-600 dark:text-emerald-400"
+        >
+          Launch payment received! Your featured window activates shortly —{" "}
+          {appSlug ? (
+            <Link href={`/apps/${appSlug}`} className="underline underline-offset-2">
+              {appSlug}
+            </Link>
+          ) : (
+            "your app"
+          )}{" "}
+          will appear in the homepage Featured section from its selected start date.
         </p>
       )}
 
@@ -458,7 +475,7 @@ async function DashboardContent({
 export default function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; tab?: string }>;
+  searchParams: Promise<{ submitted?: string; tab?: string; launch?: string; app?: string }>;
 }) {
   return (
     <main className={`${DASHBOARD_CONTAINER_CLASS}`}>

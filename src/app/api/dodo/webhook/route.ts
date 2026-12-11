@@ -76,14 +76,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Payment product does not match the selected plan." }, { status: 400 });
   }
 
+  // A 100% coupon produces a succeeded payment with total_amount 0, and
+  // Dodo reports its presentment currency (e.g. INR) instead of USD for
+  // zero-amount payments. Accept zero-amount payments in any currency and
+  // normalize the stored currency to USD; nonzero payments must be USD.
+  const isZeroAmountCoupon =
+    typeof data?.total_amount === "number" && data.total_amount === 0;
   if (
     typeof data?.total_amount !== "number" ||
     !Number.isSafeInteger(data.total_amount) ||
     data.total_amount < 0 ||
-    data.currency !== "USD"
+    (data.currency !== "USD" && !isZeroAmountCoupon)
   ) {
     return NextResponse.json({ error: "Payment amount or currency is invalid." }, { status: 400 });
   }
+  const currency = isZeroAmountCoupon ? "USD" : data.currency;
 
   const requestedDate = metadata.start_date ?? "";
   const requestedStartMs = Date.parse(`${requestedDate}T00:00:00.000Z`);
@@ -126,7 +133,7 @@ export async function POST(request: Request) {
     p_plan: plan,
     p_duration_days: LAUNCH_PLANS[plan].days,
     p_amount_minor: data.total_amount,
-    p_currency: data.currency,
+    p_currency: currency,
     p_paid_at: paidAt.toISOString(),
     p_requested_start: requestedStart.toISOString(),
   });
