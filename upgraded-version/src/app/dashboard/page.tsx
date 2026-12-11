@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SubmitMcpCard } from "@/components/submit-mcp-card";
 import { OptimizedImage } from "@/components/optimized-image";
+import { UserFeaturedAppsSection, type UserFeaturedApp } from "@/components/user-featured-apps";
 
 export const metadata: Metadata = {
   title: "Dashboard · PickMacApps",
@@ -41,7 +42,7 @@ async function DashboardContent({
     redirect("/onboarding?next=%2Fdashboard");
   }
 
-  const [{ data: rows }, { data: activeToken }] = await Promise.all([
+  const [{ data: rows }, { data: activeToken }, { data: featuredApps }] = await Promise.all([
     supabase
       .from("submissions")
       .select("id, app_name, tagline, icon, status, updated_at, created_at")
@@ -55,9 +56,26 @@ async function DashboardContent({
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("apps")
+      .select("id, slug, name, tagline, website, icon, featured_at, featured_until, status")
+      .eq("user_id", user.id)
+      .eq("status", "published")
+      .order("created_at", { ascending: false }),
   ]);
 
   const listings = rows ?? [];
+  const featured: UserFeaturedApp[] = (featuredApps ?? []).map((row) => ({
+    id: String(row.id),
+    slug: String(row.slug),
+    name: String(row.name),
+    tagline: String(row.tagline || ""),
+    website: String(row.website || ""),
+    icon: String(row.icon || ""),
+    featuredAt: row.featured_at ? String(row.featured_at) : null,
+    featuredUntil: row.featured_until ? String(row.featured_until) : null,
+    status: String(row.status || "published"),
+  }));
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -162,6 +180,8 @@ async function DashboardContent({
           })}
         </div>
       )}
+
+      <UserFeaturedAppsSection apps={featured} />
 
       <SubmitMcpCard
         initialToken={activeToken?.token ?? null}
