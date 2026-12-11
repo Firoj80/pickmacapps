@@ -3,6 +3,7 @@ import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
 import { sortAppsByDofollowPriority } from "@/lib/catalog-types";
+import { isWithinFeaturedWindow } from "@/lib/featured-window";
 import type {
   AlternativeItem,
   AppSearchItem,
@@ -66,17 +67,9 @@ function isFeaturedAppRow(
     row.featured_source === "paid" || row.featured_source === "admin"
       ? row.featured_source
       : null;
-  const startsAtMs = row.featured_at
-    ? Date.parse(String(row.featured_at))
-    : Number.NEGATIVE_INFINITY;
-  const endsAtMs = row.featured_until
-    ? Date.parse(String(row.featured_until))
-    : Number.POSITIVE_INFINITY;
-
   return (
     (featureSource !== null || row.editor_choice === true) &&
-    startsAtMs <= now &&
-    endsAtMs > now
+    isWithinFeaturedWindow(row.featured_at, row.featured_until, now)
   );
 }
 

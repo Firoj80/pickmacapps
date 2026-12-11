@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Clock } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -18,15 +18,16 @@ interface FeaturedAppsSectionProps {
   featured: FeaturedApp[];
 }
 
-const planLabels: Record<string, string> = {
-  week: "Week (7 days)",
-  month: "Month (30 days)",
-  "three-months": "3 Months (90 days)",
-};
-
 export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
-  const now = Date.now();
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNow(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const activeFeatured = featured.filter((app) => {
+    if (now === null) return false;
     const featuredUntil = app.featured_until
       ? Date.parse(String(app.featured_until))
       : 0;
@@ -34,11 +35,6 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
   });
 
   const [removeLoading, setRemoveLoading] = useState<Set<string>>(new Set());
-  const [editLoading, setEditLoading] = useState<Set<string>>(new Set());
-  const [editOpen, setEditOpen] = useState<string | null>(null);
-  const [editPlan, setEditPlan] = useState<"week" | "month" | "three-months">(
-    "week",
-  );
 
   const handleRemove = async (appId: string) => {
     setRemoveLoading((prev) => new Set([...prev, appId]));
@@ -52,37 +48,11 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
         alert("Failed to remove featured app.");
         return;
       }
-      setEditOpen(null);
       window.location.reload();
     } catch {
       alert("Failed to remove featured app.");
     } finally {
       setRemoveLoading((prev) => {
-        const next = new Set(prev);
-        next.delete(appId);
-        return next;
-      });
-    }
-  };
-
-  const handleEditPlan = async (appId: string) => {
-    setEditLoading((prev) => new Set([...prev, appId]));
-    try {
-      const res = await fetch("/api/user/featured/plan", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ app_id: appId, plan: editPlan }),
-      });
-      if (!res.ok) {
-        alert("Failed to update featured plan.");
-        return;
-      }
-      setEditOpen(null);
-      window.location.reload();
-    } catch {
-      alert("Failed to update featured plan.");
-    } finally {
-      setEditLoading((prev) => {
         const next = new Set(prev);
         next.delete(appId);
         return next;
@@ -112,7 +82,6 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
           const featuredUntil = item.featured_until
             ? new Date(String(item.featured_until)).toLocaleDateString()
             : "-";
-          const isEditing = editOpen === item.id;
 
           return (
             <div
@@ -164,56 +133,13 @@ export function FeaturedAppsSection({ featured }: FeaturedAppsSectionProps) {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {isEditing ? (
-                  <div className="flex items-center gap-2">
-                    <select
-                      value={editPlan}
-                      onChange={(e) => {
-                        setEditPlan(
-                          e.target.value as
-                            | "week"
-                            | "month"
-                            | "three-months",
-                        );
-                      }}
-                      className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[12px] font-medium text-ink focus:outline-none focus:border-accent"
-                    >
-                      {Object.entries(planLabels).map(
-                        ([key, label]) => (
-                          <option key={key} value={key}>
-                            {label}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                    <button
-                      onClick={() => handleEditPlan(item.id)}
-                      disabled={editLoading.has(item.id)}
-                      className="rounded-full bg-accent px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50 transition"
-                    >
-                      {editLoading.has(item.id) ? "Updating..." : "Update"}
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => {
-                        setEditOpen(item.id);
-                        setEditPlan("week");
-                      }}
-                      className="rounded-full border border-line bg-canvas px-3 py-1.5 text-[12px] font-semibold text-ink transition hover:bg-surface-2"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => handleRemove(item.id)}
-                      disabled={removeLoading.has(item.id)}
-                      className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-semibold text-rose-600 disabled:opacity-50 transition hover:bg-rose-100"
-                    >
-                      {removeLoading.has(item.id) ? "Removing..." : "Remove"}
-                    </button>
-                  </>
-                )}
+                <button
+                  onClick={() => handleRemove(item.id)}
+                  disabled={removeLoading.has(item.id)}
+                  className="rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-[12px] font-semibold text-rose-600 disabled:opacity-50 transition hover:bg-rose-100"
+                >
+                  {removeLoading.has(item.id) ? "Removing..." : "Remove"}
+                </button>
               </div>
             </div>
           );

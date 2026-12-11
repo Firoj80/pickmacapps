@@ -20,6 +20,7 @@ import type {
 } from "@/components/admin-app-manager";
 import type { AdminClaimItem } from "@/components/admin-claims-list";
 import type { AdminClaimedAppItem } from "@/components/admin-claimed-apps-list";
+import type { AdminUserItem } from "@/components/admin-users-list";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
@@ -30,10 +31,15 @@ export const metadata: Metadata = {
 type ServiceClient = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;
 type ServerClient = NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>;
 
-async function countRegisteredUsers(client: ServiceClient): Promise<number> {
+async function listAllAuthUsers(client: ServiceClient) {
   const pageSize = 1000;
   let page = 1;
-  let total = 0;
+  const users: Array<{
+    id: string;
+    email: string;
+    createdAt: string;
+    lastSignInAt: string;
+  }> = [];
 
   while (true) {
     const { data, error } = await client.auth.admin.listUsers({
@@ -41,11 +47,18 @@ async function countRegisteredUsers(client: ServiceClient): Promise<number> {
       perPage: pageSize,
     });
     if (error) {
-      throw new Error(`Unable to count registered users: ${error.message}`);
+      throw new Error(`Unable to list registered users: ${error.message}`);
     }
 
-    total += data.users.length;
-    if (data.users.length < pageSize) return total;
+    for (const user of data.users) {
+      users.push({
+        id: user.id,
+        email: user.email ?? "",
+        createdAt: user.created_at ?? "",
+        lastSignInAt: user.last_sign_in_at ?? "",
+      });
+    }
+    if (data.users.length < pageSize) return users;
     page += 1;
   }
 }
@@ -187,7 +200,7 @@ async function AdminContent() {
     { data: legacyOrderRows, error: legacyOrderError },
     { count: totalApps, error: totalAppsError },
     { count: activeGoldenApps, error: activeGoldenAppsError },
-    registeredUsers,
+    authUsers,
     totalRevenueMinor,
     legacyHotAppsRevenueMinor,
     alternativePages,
@@ -206,7 +219,7 @@ async function AdminContent() {
       .limit(1000),
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, check_badge, is_verified")
+      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified")
       .order("created_at", { ascending: false })
       .limit(1000),
     supabase.from("categories").select("slug, name").order("sort_order").order("name"),
@@ -228,7 +241,10 @@ async function AdminContent() {
       .in("featured_source", ["paid", "admin"])
       .lte("featured_at", now)
       .gt("featured_until", now),
-    countRegisteredUsers(serviceClient),
+    listAllAuthUsers(serviceClient).catch((err) => {
+      console.error("Unable to list auth users; continuing with an empty users list:", err);
+      return [] as Awaited<ReturnType<typeof listAllAuthUsers>>;
+    }),
     getTotalRevenueMinor(serviceClient),
     getLegacyHotAppsRevenueMinor(serviceClient),
     countPublishedAlternativePages(supabase),
@@ -422,6 +438,78 @@ async function AdminContent() {
     claimedApps = [];
   }
 
+  // Registered users list: auth accounts enriched with profile names,
+  // submission counts (by user_id, falling back to email), and owned-app
+  // counts from appOwnerById. Non-fatal: failures degrade to zero counts.
+  const adminUsers: AdminUserItem[] = await (async () => {
+    const profileById = new Map<string, { name: string; username: string }>();
+    const submittedByUserId = new Map<string, number>();
+    const submittedByEmail = new Map<string, number>();
+    try {
+      const fetchProfiles = async () => {
+        const ids = authUsers.map((user) => user.id);
+        for (let i = 0; i < ids.length; i += 500) {
+          const chunk = ids.slice(i, i + 500);
+          const { data, error } = await serviceClient
+            .from("profiles")
+            .select("id, name, username")
+            .in("id", chunk);
+          if (error || !data) break;
+          for (const row of data) {
+            profileById.set(String(row.id), {
+              name: String(row.name || ""),
+              username: String(row.username || ""),
+            });
+          }
+        }
+      };
+      const fetchSubmissionCounts = async () => {
+        const pageSize = 1000;
+        for (let offset = 0; ; offset += pageSize) {
+          const { data, error } = await serviceClient
+            .from("submissions")
+            .select("user_id, email")
+            .range(offset, offset + pageSize - 1);
+          if (error || !data) break;
+          for (const row of data) {
+            if (row.user_id) {
+              const key = String(row.user_id);
+              submittedByUserId.set(key, (submittedByUserId.get(key) ?? 0) + 1);
+            } else if (row.email) {
+              const key = String(row.email).trim().toLowerCase();
+              if (key) submittedByEmail.set(key, (submittedByEmail.get(key) ?? 0) + 1);
+            }
+          }
+          if (data.length < pageSize) break;
+        }
+      };
+      await Promise.all([fetchProfiles(), fetchSubmissionCounts()]);
+    } catch {
+      // Counts fall back to zero; the auth user list still renders.
+    }
+    const ownedByUserId = new Map<string, number>();
+    if (ownersKnown) {
+      for (const ownerId of appOwnerById.values()) {
+        if (ownerId) ownedByUserId.set(ownerId, (ownedByUserId.get(ownerId) ?? 0) + 1);
+      }
+    }
+    return authUsers
+      .map((user) => ({
+        id: user.id,
+        email: user.email,
+        name: profileById.get(user.id)?.name ?? "",
+        username: profileById.get(user.id)?.username ?? "",
+        submittedCount:
+          submittedByUserId.get(user.id) ??
+          submittedByEmail.get(user.email.trim().toLowerCase()) ??
+          0,
+        ownedCount: ownedByUserId.get(user.id) ?? 0,
+        createdAt: user.createdAt,
+        lastSignInAt: user.lastSignInAt,
+      }))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.email.localeCompare(b.email));
+  })();
+
   const submissions: AdminDashboardSubmission[] = (submissionRows ?? []).map((row) => ({
     id: String(row.id),
     appName: String(row.app_name || "Untitled"),
@@ -455,6 +543,8 @@ async function AdminContent() {
         : null,
     featuredAt: row.featured_at ? String(row.featured_at) : null,
     featuredUntil: row.featured_until ? String(row.featured_until) : null,
+    editorChoice: Boolean(row.editor_choice),
+    hasPaidBacklink: Boolean(row.has_paid_backlink),
     userId: appOwnerById.get(String(row.id)) ?? null,
     badgeVerified: Boolean(row.check_badge || row.is_verified),
   }));
@@ -531,10 +621,20 @@ async function AdminContent() {
     }
   }
 
+  const nowMs = Date.parse(now);
+  const activePaidFeatured = apps.filter(
+    (app) =>
+      app.status === "published" &&
+      app.featuredSource === "paid" &&
+      (!app.featuredAt || Date.parse(app.featuredAt) <= nowMs) &&
+      (!app.featuredUntil || Date.parse(app.featuredUntil) > nowMs),
+  ).length;
+
   const overviewStats: AdminOverviewStats = {
-    registeredUsers,
+    registeredUsers: authUsers.length,
     totalApps,
     activeGoldenApps,
+    activePaidFeatured,
     totalRevenueMinor: combinedRevenueMinor,
     blogPosts: mapCatalogPosts().length,
     alternativePages,
@@ -546,10 +646,10 @@ async function AdminContent() {
   return (
     <AdminDashboard
       adminEmail={user.email ?? ""}
-      supabaseUsersUrl={getSupabaseUsersUrl()}
       overviewStats={overviewStats}
       apps={apps}
       categories={categories}
+      users={adminUsers}
       submissions={submissions}
       orphanedApprovedSubmissions={orphanedApprovedSubmissions}
       claims={claims}
@@ -558,16 +658,6 @@ async function AdminContent() {
       legacyOrders={legacyOrders}
     />
   );
-}
-
-function getSupabaseUsersUrl(): string | undefined {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  if (!supabaseUrl) return undefined;
-
-  const projectRef = /^https?:\/\/([a-z0-9-]+)\.supabase\.co(?:\/|$)/i.exec(supabaseUrl)?.[1];
-  return projectRef
-    ? `https://supabase.com/dashboard/project/${encodeURIComponent(projectRef)}/auth/users`
-    : undefined;
 }
 
 export default function AdminPage() {

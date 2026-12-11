@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { BadgeCheck, ExternalLink, Pencil, Search, Trash2 } from "lucide-react";
+import { BadgeCheck, ExternalLink, Pencil, Search, Star, Trash2 } from "lucide-react";
+import { isWithinFeaturedWindow } from "@/lib/featured-window";
 
 export interface AdminAppItem {
   id: string;
@@ -22,6 +23,8 @@ export interface AdminAppItem {
   featuredSource: "paid" | "admin" | null;
   featuredAt: string | null;
   featuredUntil: string | null;
+  editorChoice?: boolean;
+  hasPaidBacklink?: boolean;
   userId?: string | null;
   badgeVerified?: boolean;
 }
@@ -29,6 +32,54 @@ export interface AdminAppItem {
 export interface AdminCategoryOption {
   slug: string;
   name: string;
+}
+
+type AppFilter =
+  | "all"
+  | "badge"
+  | "paid-featured"
+  | "golden"
+  | "claimed"
+  | "unclaimed"
+  | "paid-pricing";
+
+function isActiveWindow(app: AdminAppItem, now: number | null): boolean {
+  return now !== null && isWithinFeaturedWindow(app.featuredAt, app.featuredUntil, now);
+}
+
+function isGoldenApp(app: AdminAppItem, now: number | null): boolean {
+  return Boolean((app.featuredSource || app.editorChoice) && isActiveWindow(app, now));
+}
+
+function isPaidFeaturedApp(app: AdminAppItem, now: number | null): boolean {
+  return app.featuredSource === "paid" && isActiveWindow(app, now);
+}
+
+function isPaidPricingApp(app: AdminAppItem): boolean {
+  return app.pricing === "paid" || app.pricing === "subscription";
+}
+
+function matchesAppFilter(
+  app: AdminAppItem,
+  filter: AppFilter,
+  now: number | null,
+): boolean {
+  switch (filter) {
+    case "badge":
+      return Boolean(app.badgeVerified);
+    case "paid-featured":
+      return isPaidFeaturedApp(app, now);
+    case "golden":
+      return isGoldenApp(app, now);
+    case "claimed":
+      return Boolean(app.userId);
+    case "unclaimed":
+      return !app.userId;
+    case "paid-pricing":
+      return isPaidPricingApp(app);
+    default:
+      return true;
+  }
 }
 
 export function AdminAppManager({
@@ -39,20 +90,52 @@ export function AdminAppManager({
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<AppFilter>("all");
+  const [nowTs, setNowTs] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [verifying, setVerifying] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState("");
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNowTs(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const filterCounts = useMemo(() => {
+    const count = (predicate: (app: AdminAppItem) => boolean) =>
+      apps.filter(predicate).length;
+    return {
+      all: apps.length,
+      badge: count((app) => Boolean(app.badgeVerified)),
+      "paid-featured": count((app) => isPaidFeaturedApp(app, nowTs)),
+      golden: count((app) => isGoldenApp(app, nowTs)),
+      claimed: count((app) => Boolean(app.userId)),
+      unclaimed: count((app) => !app.userId),
+      "paid-pricing": count(isPaidPricingApp),
+    } satisfies Record<AppFilter, number>;
+  }, [apps, nowTs]);
+
+  const filterOptions: { id: AppFilter; label: string }[] = [
+    { id: "all", label: "All" },
+    { id: "badge", label: "Badge verified" },
+    { id: "paid-featured", label: "Paid featured" },
+    { id: "golden", label: "Golden featured" },
+    { id: "claimed", label: "Claimed" },
+    { id: "unclaimed", label: "Unclaimed" },
+    { id: "paid-pricing", label: "Paid pricing" },
+  ];
+
   const visibleApps = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return apps;
-    return apps.filter((app) =>
-      [app.name, app.slug, app.tagline, app.website].some((value) =>
+    return apps.filter((app) => {
+      if (!matchesAppFilter(app, filter, nowTs)) return false;
+      if (!needle) return true;
+      return [app.name, app.slug, app.tagline, app.website].some((value) =>
         value.toLowerCase().includes(needle),
-      ),
-    );
-  }, [apps, query]);
+      );
+    });
+  }, [apps, query, filter, nowTs]);
 
   const deleteApp = async (app: AdminAppItem) => {
     if (!window.confirm(`Permanently delete ${app.name}? This cannot be undone.`)) return;
@@ -150,7 +233,9 @@ export function AdminAppManager({
             placeholder="Search by app name, slug, tagline, or website"
             className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
           />
-          <span className="shrink-0 text-xs text-muted">{visibleApps.length} apps</span>
+          <span className="shrink-0 text-xs text-muted">
+            {visibleApps.length} of {apps.length} apps
+          </span>
         </label>
         <button
           type="button"
@@ -163,6 +248,27 @@ export function AdminAppManager({
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter apps">
+        {filterOptions.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={filter === option.id}
+            onClick={() => setFilter(option.id)}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-semibold transition ${
+              filter === option.id
+                ? "border-accent/50 bg-accent/15 text-accent"
+                : "border-line bg-surface text-muted hover:bg-surface-2 hover:text-ink"
+            }`}
+          >
+            {option.label}
+            <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[10px] text-muted">
+              {filterCounts[option.id]}
+            </span>
+          </button>
+        ))}
+      </div>
+
       {verifyMsg && (
         <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-600">
           {verifyMsg}
@@ -171,7 +277,11 @@ export function AdminAppManager({
 
       {visibleApps.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
-          {apps.length === 0 ? "No apps found." : "No apps match your search."}
+          {apps.length === 0
+            ? "No apps found."
+            : filter !== "all"
+              ? "No apps match this filter."
+              : "No apps match your search."}
         </div>
       ) : (
         <div className="space-y-3">
@@ -214,6 +324,22 @@ export function AdminAppManager({
                       <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
                         <BadgeCheck className="h-3 w-3" />
                         Badge verified
+                      </span>
+                    )}
+                    {app.featuredSource === "paid" && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Paid featured
+                      </span>
+                    )}
+                    {isGoldenApp(app, nowTs) && app.featuredSource !== "paid" && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                        <Star className="h-3 w-3" />
+                        Golden featured
+                      </span>
+                    )}
+                    {app.hasPaidBacklink && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                        Paid backlink
                       </span>
                     )}
                   </div>

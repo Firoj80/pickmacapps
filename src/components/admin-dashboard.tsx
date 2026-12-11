@@ -27,6 +27,8 @@ import {
   AdminClaimedAppsList,
   type AdminClaimedAppItem,
 } from "@/components/admin-claimed-apps-list";
+import { AdminUsersList, type AdminUserItem } from "@/components/admin-users-list";
+import { AdminPaidFeaturedList } from "@/components/admin-paid-featured-list";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -48,6 +50,7 @@ export interface AdminOverviewStats {
   registeredUsers: number;
   totalApps: number;
   activeGoldenApps: number;
+  activePaidFeatured?: number;
   totalRevenueMinor: number;
   blogPosts: number;
   alternativePages: number;
@@ -56,7 +59,15 @@ export interface AdminOverviewStats {
   claimedApps?: number;
 }
 
-type DashboardSection = "overview" | "apps" | "featured" | "claims" | "claimed";
+type DashboardSection =
+  | "overview"
+  | "submissions"
+  | "apps"
+  | "users"
+  | "featured"
+  | "paid-featured"
+  | "claims"
+  | "claimed";
 
 function formatUsdMinor(amountMinor: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -68,7 +79,6 @@ function formatUsdMinor(amountMinor: number): string {
 
 export function AdminDashboard({
   adminEmail,
-  supabaseUsersUrl,
   overviewStats,
   apps,
   categories,
@@ -76,11 +86,11 @@ export function AdminDashboard({
   orphanedApprovedSubmissions,
   claims = [],
   claimedApps = [],
+  users = [],
   orders,
   legacyOrders,
 }: {
   adminEmail: string;
-  supabaseUsersUrl?: string;
   overviewStats: AdminOverviewStats;
   apps: AdminAppItem[];
   categories: AdminCategoryOption[];
@@ -88,10 +98,12 @@ export function AdminDashboard({
   orphanedApprovedSubmissions: AdminDashboardSubmission[];
   claims?: AdminClaimItem[];
   claimedApps?: AdminClaimedAppItem[];
+  users?: AdminUserItem[];
   orders: AdminFeaturedOrder[];
   legacyOrders: AdminLegacyHotOrder[];
 }) {
   const pendingClaims = overviewStats.pendingClaims ?? claims.length;
+  const activePaidFeatured = overviewStats.activePaidFeatured ?? 0;
   const unclaimedApps = overviewStats.unclaimedApps ?? 0;
   const claimedCount = overviewStats.claimedApps ?? claimedApps.length;
   const claimProgress =
@@ -108,12 +120,12 @@ export function AdminDashboard({
     caption: string;
     icon: typeof LayoutDashboard;
     iconClass: string;
-    action: "users" | "apps" | "featured" | "blog" | "alternatives" | "pending" | "claims";
+    action: "users" | "apps" | "featured" | "paid-featured" | "blog" | "alternatives" | "pending" | "claims";
   }[] = [
     {
       title: "Registered users",
       value: overviewStats.registeredUsers.toLocaleString("en-US"),
-      caption: "Open Supabase user accounts",
+      caption: "Accounts with submission and ownership counts",
       icon: Users,
       iconClass: "bg-sky-500/10 text-sky-600 dark:text-sky-300",
       action: "users",
@@ -140,7 +152,7 @@ export function AdminDashboard({
       caption: "Recorded featured and legacy Hot Apps payments",
       icon: CircleDollarSign,
       iconClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300",
-      action: "featured",
+      action: "paid-featured",
     },
     {
       title: "Blog posts",
@@ -190,17 +202,16 @@ export function AdminDashboard({
   const handleOverviewAction = (action: (typeof overviewCards)[number]["action"]) => {
     switch (action) {
       case "users":
-        if (supabaseUsersUrl) {
-          window.open(supabaseUsersUrl, "_blank", "noopener,noreferrer");
-        } else {
-          setError("Supabase user management is unavailable because the project URL is not configured.");
-        }
+        setSection("users");
         break;
       case "apps":
         setSection("apps");
         break;
       case "featured":
         setSection("featured");
+        break;
+      case "paid-featured":
+        setSection("paid-featured");
         break;
       case "blog":
         router.push("/blog");
@@ -209,7 +220,7 @@ export function AdminDashboard({
         router.push("/alternatives");
         break;
       case "pending":
-        document.getElementById("pending-submissions")?.scrollIntoView({ behavior: "smooth" });
+        setSection("submissions");
         break;
       case "claims":
         setSection("claims");
@@ -246,11 +257,49 @@ export function AdminDashboard({
     icon: typeof LayoutDashboard;
   }[] = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "submissions", label: "Submissions", icon: FileText },
     { id: "apps", label: "Manage Apps", icon: Boxes },
-    { id: "featured", label: "Featured & Payments", icon: Star },
+    { id: "users", label: "Users", icon: Users },
+    { id: "featured", label: "Featured Controls", icon: Star },
+    { id: "paid-featured", label: "Paid Featured Apps", icon: CircleDollarSign },
     { id: "claims", label: "App Claims", icon: BadgeCheck },
     { id: "claimed", label: "Claimed Apps", icon: BadgeCheck },
   ];
+
+  const headings: Record<DashboardSection, { title: string; description: string }> = {
+    overview: {
+      title: "Overview",
+      description: "Platform growth, content, and revenue at a glance.",
+    },
+    submissions: {
+      title: "Submissions",
+      description: "Approve submissions to publish them, or reject them.",
+    },
+    apps: {
+      title: "Manage Apps",
+      description: "Edit, remove, and review the published app directory.",
+    },
+    users: {
+      title: "Users",
+      description: "Registered accounts with their submitted and owned apps.",
+    },
+    featured: {
+      title: "Featured Controls",
+      description: "Manage featured pricing and admin placements.",
+    },
+    "paid-featured": {
+      title: "Paid Featured Apps",
+      description: "Paid featured orders and legacy Hot Apps payments.",
+    },
+    claims: {
+      title: "App Claims",
+      description: "Verify proof URLs and bind claimed apps to their owners.",
+    },
+    claimed: {
+      title: "Claimed Apps",
+      description: "Apps already bound to an owner account after an approved claim.",
+    },
+  };
 
   return (
     <div data-admin-page className="min-h-screen bg-[#f4f5f7] text-zinc-950 dark:bg-[#09090b] dark:text-zinc-50">
@@ -287,6 +336,21 @@ export function AdminDashboard({
                     {id === "apps" && (
                       <span className="ml-auto hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] text-white/65 md:inline">
                         {overviewStats.totalApps}
+                      </span>
+                    )}
+                    {id === "submissions" && submissions.length > 0 && (
+                      <span className="ml-auto hidden rounded-md bg-rose-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-200 md:inline">
+                        {submissions.length}
+                      </span>
+                    )}
+                    {id === "users" && (
+                      <span className="ml-auto hidden rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] text-white/65 md:inline">
+                        {overviewStats.registeredUsers}
+                      </span>
+                    )}
+                    {id === "paid-featured" && activePaidFeatured > 0 && (
+                      <span className="ml-auto hidden rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200 md:inline">
+                        {activePaidFeatured}
                       </span>
                     )}
                     {id === "claims" && pendingClaims > 0 && (
@@ -354,26 +418,10 @@ export function AdminDashboard({
                   PickMacApps / Admin
                 </p>
                 <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                  {section === "overview"
-                    ? "Overview"
-                    : section === "apps"
-                      ? "Manage Apps"
-                      : section === "claims"
-                        ? "App Claims"
-                        : section === "claimed"
-                          ? "Claimed Apps"
-                          : "Featured & Payments"}
+                  {headings[section].title}
                 </h1>
                 <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-                  {section === "overview"
-                    ? "Platform growth, content, and revenue at a glance."
-                    : section === "apps"
-                      ? "Edit, remove, and review the published app directory."
-                      : section === "claims"
-                        ? "Verify proof URLs and bind claimed apps to their owners."
-                        : section === "claimed"
-                          ? "Apps already bound to an owner account after an approved claim."
-                          : "Manage featured pricing, placements, and paid orders."}
+                  {headings[section].description}
                 </p>
               </div>
               <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
@@ -414,8 +462,10 @@ export function AdminDashboard({
                     </button>
                   ))}
                 </div>
-
-                <section id="pending-submissions">
+              </section>
+            ) : section === "submissions" ? (
+              <section aria-label="Submissions" className="space-y-8">
+                <section>
                   <div className="mb-4">
                     <h2 className="text-lg font-bold tracking-tight">Pending submissions</h2>
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
@@ -443,6 +493,10 @@ export function AdminDashboard({
               <section aria-label="Manage apps">
                 <AdminAppManager apps={apps} categories={categories} />
               </section>
+            ) : section === "users" ? (
+              <section aria-label="Users">
+                <AdminUsersList users={users} />
+              </section>
             ) : section === "claims" ? (
               <section aria-label="App claims" className="space-y-4">
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -460,9 +514,13 @@ export function AdminDashboard({
                   claimedCount={claimedCount}
                 />
               </section>
+            ) : section === "paid-featured" ? (
+              <section aria-label="Paid featured apps">
+                <AdminPaidFeaturedList orders={orders} legacyOrders={legacyOrders} />
+              </section>
             ) : (
-              <section aria-label="Featured and payments">
-                <AdminFeaturedManager apps={apps} orders={orders} legacyOrders={legacyOrders} />
+              <section aria-label="Featured controls">
+                <AdminFeaturedManager apps={apps} />
               </section>
             )}
           </div>

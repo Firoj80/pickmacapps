@@ -29,6 +29,7 @@ export async function POST(request: Request) {
   const { error } = await supabase
     .from("apps")
     .update({
+      editor_choice: false,
       featured_tier: null,
       featured_source: null,
       featured_at: null,
