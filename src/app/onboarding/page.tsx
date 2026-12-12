@@ -5,8 +5,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { OnboardingForm } from "@/components/onboarding-form";
 
 export const metadata: Metadata = {
-  title: "Set up your account · PickMacApps",
+  title: "Set up your account",
   description: "Pick a username and set up your PickMacApps developer profile.",
+  robots: { index: false, follow: false },
 };
 
 function defaultUsernameFromEmail(email?: string): string {

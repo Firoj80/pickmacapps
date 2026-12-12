@@ -1,12 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
-import { getHomepageData } from "@/lib/catalog";
+import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
 import { DirectorySection } from "@/components/directory-section";
 import { HomeSidebar } from "@/components/home-sidebar";
 import { CategoryIcon } from "@/components/category-icon";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import { JsonLdScript, SITE_URL } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export const revalidate = 60;
 
@@ -22,7 +28,29 @@ async function HomeContent() {
   const data = await getHomepageData();
 
   return (
-    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 lg:px-8">
+    <>
+      <JsonLdScript
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              name: "PickMacApps",
+              url: SITE_URL,
+              description:
+                "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
+            },
+            {
+              "@type": "Organization",
+              name: "PickMacApps",
+              url: SITE_URL,
+              logo: `${SITE_URL}/icon-512.png`,
+              founder: { "@type": "Person", name: "Firoj Alam" },
+            },
+          ],
+        }}
+      />
+      <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 lg:px-8">
         {/* 1. HERO SECTION */}
         <section className="flex flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
           {/* Status / SEO Pill */}
@@ -83,13 +111,13 @@ async function HomeContent() {
             <h2 id="featured-heading" className="text-[22px] font-bold tracking-tight text-ink">
               Featured
             </h2>
-            <a
-              href="https://pickmacapps.store/sponsor"
+            <Link
+              href="/pricing"
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
             >
               <span className="h-2 w-2 rounded-full bg-amber-400" />
               <span>Add yours</span>
-            </a>
+            </Link>
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -130,8 +158,10 @@ async function HomeContent() {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {data.categories.map((cat) => (
-              <a
+            {data.categories
+              .filter((cat) => cat.count > 0)
+              .map((cat) => (
+              <Link
                 key={cat.slug}
                 href={`/categories/${cat.slug}`}
                 className="flex items-center justify-between rounded-2xl border border-line bg-surface px-4 py-3.5 transition hover:border-line-2 hover:bg-surface-2/60"
@@ -145,7 +175,7 @@ async function HomeContent() {
                 <span className="ml-2 shrink-0 text-[12px] font-medium text-muted">
                   {cat.count}
                 </span>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
@@ -161,24 +191,24 @@ async function HomeContent() {
                 Roundups, reviews, and guides for Mac apps.
               </p>
             </div>
-            <a
-              href="https://pickmacapps.store/blog"
+            <Link
+              href="/blog"
               className="text-[13px] font-medium text-muted hover:text-ink"
             >
               See all
-            </a>
+            </Link>
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
             {data.posts.map((post) => (
-              <a
+              <Link
                 key={post.slug}
-                href={`https://pickmacapps.store/blog/${post.slug}`}
+                href={`/blog/${post.slug}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition hover:-translate-y-0.5 hover:border-line-2 hover:shadow-lg"
               >
                 <div className="aspect-16/9 w-full overflow-hidden border-b border-line bg-gradient-to-br from-accent/15 via-surface-2 to-indigo-500/15 p-5 flex items-center justify-center">
                   <span className="text-center text-[15px] font-bold tracking-tight text-ink/75 line-clamp-2 max-w-[22ch]">
-                    {post.title}
+                    {stripPickMacAppsSuffix(post.title)}
                   </span>
                 </div>
                 <div className="flex flex-1 flex-col justify-between p-5">
@@ -188,7 +218,7 @@ async function HomeContent() {
                       <span>{post.tags[0] || "Guides"}</span>
                     </div>
                     <h3 className="mt-2 text-[15.5px] font-bold leading-snug tracking-tight text-ink group-hover:text-accent">
-                      {post.title}
+                      {stripPickMacAppsSuffix(post.title)}
                     </h3>
                     <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted">
                       {post.excerpt}
@@ -198,11 +228,12 @@ async function HomeContent() {
                     {post.dateLabel} · {post.minutes} min read
                   </p>
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
       </main>
+    </>
   );
 }
 

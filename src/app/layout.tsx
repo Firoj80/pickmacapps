@@ -18,9 +18,36 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
+  metadataBase: new URL("https://pickmacapps.store"),
+  title: {
+    default: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
+    template: "%s | PickMacApps",
+  },
   description:
     "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
+  openGraph: {
+    type: "website",
+    siteName: "PickMacApps",
+    url: "https://pickmacapps.store",
+    title: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
+    description:
+      "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
+    images: [
+      {
+        url: "/og.jpg",
+        width: 1200,
+        height: 630,
+        alt: "PickMacApps - Best Hand-Picked Mac Apps",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
+    description:
+      "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
+    images: ["/og.jpg"],
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("pma_theme")||"system";var d=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=m==="system"?(d?"dark":"light"):m;document.documentElement.dataset.theme=r;document.documentElement.classList.toggle("dark",r==="dark");}catch(e){}})();`;

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { BadgeShowcase } from "@/components/badge-showcase";
 
 export const metadata: Metadata = {
-  title: "The PickMacApps badge · PickMacApps",
+  title: "The PickMacApps badge",
   description:
     "Put it on your app’s website and your app is verified: listed at the top, reviewed first, and gets a check mark and a followed link back.",
+  alternates: { canonical: "/badge" },
 };
 
 export default function BadgePage() {

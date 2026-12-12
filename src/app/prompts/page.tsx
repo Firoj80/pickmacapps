@@ -5,9 +5,10 @@ import { AGENT_PROMPTS, PROMPT_SECTIONS } from "@/lib/prompts-data";
 import { AskAiSection } from "@/components/ask-ai";
 
 export const metadata: Metadata = {
-  title: "Prompts for your coding agent · PickMacApps",
+  title: "Prompts for your coding agent",
   description:
     "Copy one, paste it into Claude Code, Cursor or Codex with your Mac app’s project open, and the agent does the work.",
+  alternates: { canonical: "/prompts" },
 };
 
 export default function PromptsPage() {

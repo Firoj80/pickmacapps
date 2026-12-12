@@ -203,6 +203,10 @@ function inferPostCategory(slug: string, tags: string[]): string {
   return "Guides";
 }
 
+export function stripPickMacAppsSuffix(title: string): string {
+  return title.replace(/\s*[|·—–-]\s*PickMacApps\s*$/i, "").trim();
+}
+
 export function mapCatalogPosts(): PostItem[] {
   const rawPosts = Array.isArray(rawCatalog.posts) ? rawCatalog.posts : [];
   return rawPosts.map((p) => {
@@ -211,7 +215,7 @@ export function mapCatalogPosts(): PostItem[] {
     const tags = Array.isArray(post.tags) ? post.tags.map(String) : ["Guides"];
     return {
       slug,
-      title: String(post.title || "").replace(/\s*\|\s*PickMacApps\s*$/i, ""),
+      title: stripPickMacAppsSuffix(String(post.title || "")),
       h1: typeof post.h1 === "string" ? post.h1 : undefined,
       excerpt: String(post.excerpt || ""),
       date: typeof post.date === "string" ? post.date : undefined,

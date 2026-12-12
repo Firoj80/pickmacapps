@@ -7,14 +7,17 @@ import { AskAiSection } from "@/components/ask-ai";
 import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
-  title: "Mac app alternatives · PickMacApps",
+  title: "Mac app alternatives",
   description:
     "Looking to replace an app you use? Pick it below to see the Mac apps people list as alternatives.",
+  alternates: { canonical: "/alternatives" },
 };
 
 async function AlternativesContent() {
   const data = await getHomepageData();
-  const targets = buildAlternativeTargets(data.apps);
+  const targets = buildAlternativeTargets(data.apps).filter(
+    (item) => item.count > 0,
+  );
 
   return (
     <>

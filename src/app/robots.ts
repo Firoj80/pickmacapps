@@ -5,14 +5,43 @@ const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://pickmacapps.store
   "",
 );
 
+const DISALLOW = [
+  "/api/",
+  "/admin/",
+  "/sign-in",
+  "/login",
+  "/dashboard/",
+  "/onboarding",
+  "/settings",
+  "/claim/",
+  "/launch",
+  "/submit/",
+];
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: ["/", "/apps", "/categories", "/alternatives", "/blog", "/pricing", "/badge", "/submit", "/compare"],
-      disallow: ["/admin", "/dashboard", "/login", "/onboarding", "/api/"],
-    },
-    sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
+    rules: [
+      {
+        userAgent: "*",
+        allow: "/",
+        disallow: DISALLOW,
+      },
+      {
+        userAgent: [
+          "Googlebot",
+          "Bingbot",
+          "GPTBot",
+          "OAI-SearchBot",
+          "ClaudeBot",
+          "Claude-SearchBot",
+          "PerplexityBot",
+          "Applebot",
+        ],
+        allow: "/",
+        disallow: DISALLOW,
+      },
+    ],
+    sitemap: "https://pickmacapps.store/sitemap.xml",
+    host: "https://pickmacapps.store",
   };
 }

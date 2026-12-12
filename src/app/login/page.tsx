@@ -5,8 +5,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LoginForm } from "@/components/login-form";
 
 export const metadata: Metadata = {
-  title: "Sign in — PickMacApps",
+  title: "Sign in",
   description: "Sign in to PickMacApps to list and manage your Mac apps.",
+  robots: { index: false, follow: false },
 };
 
 function getSafeNextPath(rawNext?: string): string {

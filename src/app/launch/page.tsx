@@ -6,8 +6,9 @@ import { LaunchCheckoutForm, type LaunchableApp } from "@/components/launch-chec
 import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
-  title: "Book a Launch · PickMacApps",
+  title: "Book a Launch",
   description: "Feature your Mac app on PickMacApps.",
+  robots: { index: false, follow: false },
 };
 
 async function LaunchContent({

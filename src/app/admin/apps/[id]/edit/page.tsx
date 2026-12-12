@@ -8,8 +8,9 @@ import { loadEditorListing } from "@/lib/editor-listing";
 import { DraftEditor } from "@/components/draft-editor";
 
 export const metadata: Metadata = {
-  title: "Edit app · Admin · PickMacApps",
+  title: "Edit app · Admin",
   description: "Edit app metadata as an admin.",
+  robots: { index: false, follow: false },
 };
 
 /**

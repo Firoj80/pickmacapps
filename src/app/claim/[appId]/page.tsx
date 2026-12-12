@@ -10,8 +10,9 @@ import { ClaimForm } from "@/components/claim-form";
 import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
-  title: "Claim your app · PickMacApps",
+  title: "Claim your app",
   description: "Claim ownership of a Mac app already listed on PickMacApps.",
+  robots: { index: false, follow: false },
 };
 
 interface ClaimAppRow {

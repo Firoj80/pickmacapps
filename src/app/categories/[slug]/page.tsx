@@ -1,14 +1,41 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { getAppsInCategory } from "@/lib/catalog";
-import { ALL_CATEGORIES, CATEGORY_MAP } from "@/lib/categories-data";
+import { getAppsInCategory, getHomepageData } from "@/lib/catalog";
+import { CATEGORY_MAP } from "@/lib/categories-data";
 import { CategoryIcon } from "@/components/category-icon";
 import { DirectoryAppCard } from "@/components/app-cards";
+import { breadcrumbJsonLd, JsonLdScript } from "@/lib/seo";
 
-export function generateStaticParams() {
-  return ALL_CATEGORIES.map((cat) => ({ slug: cat.slug }));
+export async function generateStaticParams() {
+  const data = await getHomepageData();
+  return data.categories
+    .filter((cat) => cat.count > 0)
+    .map((cat) => ({ slug: cat.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const catDef = CATEGORY_MAP.get(slug);
+  if (!catDef) {
+    return { title: "Category", robots: { index: false, follow: false } };
+  }
+  const appsInCategory = await getAppsInCategory(slug);
+  const isEmpty = appsInCategory.length === 0;
+  return {
+    title: catDef.name,
+    description: catDef.description,
+    alternates: { canonical: `/categories/${slug}` },
+    robots: isEmpty
+      ? { index: false, follow: true }
+      : { index: true, follow: true },
+  };
 }
 
 async function CategoryContent({ params }: { params: Promise<{ slug: string }> }) {
@@ -22,6 +49,13 @@ async function CategoryContent({ params }: { params: Promise<{ slug: string }> }
 
   return (
     <>
+      <JsonLdScript
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Categories", path: "/categories" },
+          { name: catDef.name, path: `/categories/${catDef.slug}` },
+        ])}
+      />
       <Link
         href="/categories"
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-ink"

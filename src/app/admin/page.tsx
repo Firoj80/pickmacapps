@@ -24,8 +24,9 @@ import type { AdminUserItem } from "@/components/admin-users-list";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard · PickMacApps",
+  title: "Admin Dashboard",
   description: "Manage apps and review submissions.",
+  robots: { index: false, follow: false },
 };
 
 type ServiceClient = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;

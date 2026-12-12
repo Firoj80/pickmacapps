@@ -15,6 +15,7 @@ import { OptimizedImage } from "@/components/optimized-image";
 import { YouTubeVideo } from "@/components/youtube-video";
 import { ClaimButton } from "@/components/claim-button";
 import { getClaimStateForApp, getProfileDisplayName } from "@/lib/claims";
+import { breadcrumbJsonLd, JsonLdScript } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -24,10 +25,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const app = await getAppBySlug(slug);
   if (!app) {
-    return { title: "PickMacApps" };
+    return { title: { absolute: "PickMacApps" } };
   }
   return {
-    title: `${app.name} for Mac - PickMacApps`,
+    title: `${app.name} for Mac`,
+    description: app.tagline,
+    alternates: { canonical: `/apps/${slug}` },
   };
 }
 
@@ -242,14 +245,15 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://pickmacapps.store").replace(/\/+$/, "");
 
+  const numericPrice = app.priceLabel?.match(/\d+(?:\.\d+)?/)?.[0];
+  const offerPrice = numericPrice ?? "0";
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     name: app.name,
     applicationCategory: app.categoryName,
     operatingSystem: "macOS",
-    price: app.priceLabel || "Free",
-    priceCurrency: "USD",
     description: app.tagline,
     url: `${siteUrl}/apps/${app.slug}`,
     image: app.icon,
@@ -257,14 +261,13 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
       "@type": "Person",
       name: developerDisplayName,
     },
-    offs: app.macAppStoreUrl ? {
+    offers: {
       "@type": "Offer",
-      price: app.priceLabel || "Free",
+      price: offerPrice,
       priceCurrency: "USD",
       availability: "https://schema.org/InStock",
-      url: app.macAppStoreUrl,
-    } : undefined,
-    featureList: app.featured ? [String(app.featured)] : undefined,
+      ...(app.macAppStoreUrl ? { url: app.macAppStoreUrl } : {}),
+    },
   };
 
   return (
@@ -272,6 +275,14 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <JsonLdScript
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Categories", path: "/categories" },
+          { name: app.categoryName, path: `/categories/${app.category}` },
+          { name: app.name, path: `/apps/${app.slug}` },
+        ])}
       />
       {/* 1. Back Navigation */}
       <Link

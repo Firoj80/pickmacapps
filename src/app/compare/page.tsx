@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { CompareContent } from "./CompareContent";
 
 export const metadata: Metadata = {
-  title: "Compare Mac Apps · PickMacApps",
+  title: "Compare Mac Apps",
   description: "Compare Mac apps side by side — features, pricing, platforms, and more.",
+  alternates: { canonical: "/compare" },
 };
 
 export default async function ComparePage({

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Zap } from "lucide-react";
-import { mapCatalogPosts } from "@/lib/catalog";
+import { mapCatalogPosts, stripPickMacAppsSuffix } from "@/lib/catalog";
 import { AskAiSection } from "@/components/ask-ai";
 import { BlogCategoryDot, BlogCover } from "@/components/blog-cover";
+import { breadcrumbJsonLd, JsonLdScript, SITE_URL } from "@/lib/seo";
 
 export function generateStaticParams() {
   return mapCatalogPosts().map((post) => ({ slug: post.slug }));
@@ -18,11 +19,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = mapCatalogPosts().find((p) => p.slug === slug);
   if (!post) {
-    return { title: "Blog · PickMacApps" };
+    return { title: "Blog" };
   }
   return {
-    title: `${post.h1 || post.title} · PickMacApps`,
+    title: stripPickMacAppsSuffix(post.h1 || post.title),
     description: post.excerpt,
+    alternates: { canonical: `/blog/${slug}` },
   };
 }
 
@@ -40,7 +42,30 @@ export default async function BlogDetailPage({
   }
 
   const category = post.category || "Guides";
-  const displayTitle = post.h1 || post.title;
+  const displayTitle = stripPickMacAppsSuffix(post.h1 || post.title);
+  const publishedDate =
+    post.date && !Number.isNaN(Date.parse(post.date)) ? post.date : "2026-01-01";
+  const imageUrl = post.coverImage
+    ? post.coverImage.startsWith("http")
+      ? post.coverImage
+      : `${SITE_URL}${post.coverImage.startsWith("/") ? "" : "/"}${post.coverImage}`
+    : `${SITE_URL}/og.jpg`;
+  const blogPostingLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: displayTitle,
+    description: post.excerpt,
+    image: imageUrl,
+    datePublished: publishedDate,
+    dateModified: publishedDate,
+    author: { "@type": "Person", name: "Firoj Alam" },
+    publisher: {
+      "@type": "Organization",
+      name: "PickMacApps",
+      logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` },
+    },
+    mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE_URL}/blog/${post.slug}` },
+  };
   const related = allPosts
     .filter((p) => p.slug !== post.slug && (p.category || "Guides") === category)
     .slice(0, 3);
@@ -51,6 +76,14 @@ export default async function BlogDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
+      <JsonLdScript data={blogPostingLd} />
+      <JsonLdScript
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Blog", path: "/blog" },
+          { name: displayTitle, path: `/blog/${post.slug}` },
+        ])}
+      />
       {/* Header Block */}
       <div className="max-w-3xl">
         <Link

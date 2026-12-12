@@ -12,8 +12,9 @@ import { InlineAlert } from "@/components/inline-alert";
 import { LaunchSuccessToast } from "@/components/launch-success-toast";
 
 export const metadata: Metadata = {
-  title: "Dashboard · PickMacApps",
+  title: "Dashboard",
   description: "Manage your Mac app drafts, submissions, and claimed apps on PickMacApps.",
+  robots: { index: false, follow: false },
 };
 
 async function DashboardContent({

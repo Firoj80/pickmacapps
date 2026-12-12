@@ -6,9 +6,10 @@ import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 import { InlineAlert } from "@/components/inline-alert";
 
 export const metadata: Metadata = {
-  title: "Pricing · PickMacApps",
+  title: "Pricing",
   description:
     "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
+  alternates: { canonical: "/pricing" },
 };
 
 async function LaunchPricingCards() {

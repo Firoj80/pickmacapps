@@ -8,8 +8,9 @@ import { listUnclaimedApps } from "@/lib/claims";
 import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
-  title: "Claim your app · PickMacApps",
+  title: "Claim your app",
   description: "Find your Mac app in the directory and claim ownership.",
+  robots: { index: false, follow: false },
 };
 
 async function ClaimIndexContent({

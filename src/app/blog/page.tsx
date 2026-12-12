@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "The PickMacApps Blog: Mac Apps, Guides and Reviews",
   description:
     "Getting more from your Mac, the apps worth having, honest reviews, and how to build and market a Mac app.",
+  alternates: { canonical: "/blog" },
 };
 
 export default function BlogPage() {

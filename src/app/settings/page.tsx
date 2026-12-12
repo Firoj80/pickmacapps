@@ -6,8 +6,9 @@ import { OnboardingForm } from "@/components/onboarding-form";
 import { DashboardShell, DASHBOARD_CONTAINER_CLASS } from "@/components/dashboard-shell";
 
 export const metadata: Metadata = {
-  title: "Edit profile · PickMacApps",
+  title: "Edit profile",
   description: "Update your PickMacApps developer profile.",
+  robots: { index: false, follow: false },
 };
 
 async function SettingsContent() {

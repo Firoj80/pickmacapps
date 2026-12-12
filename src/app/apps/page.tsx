@@ -5,8 +5,9 @@ import { AskAiSection } from "@/components/ask-ai";
 import { DirectoryAppCard } from "@/components/app-cards";
 
 export const metadata: Metadata = {
-  title: "Mac apps — PickMacApps",
+  title: "Mac apps",
   description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+  alternates: { canonical: "/apps" },
 };
 
 export const revalidate = 60;

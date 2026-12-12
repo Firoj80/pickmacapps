@@ -9,8 +9,9 @@ import { SubmitMcpCard } from "@/components/submit-mcp-card";
 import { OptimizedImage } from "@/components/optimized-image";
 
 export const metadata: Metadata = {
-  title: "Submit your Mac app · PickMacApps",
+  title: "Submit your Mac app",
   description: "Listing is free, and each app is reviewed within a day. Start with a link, and we’ll fill in what we can.",
+  alternates: { canonical: "/submit" },
 };
 
 async function SubmitContent() {

@@ -132,19 +132,19 @@ export function SiteFooter() {
             <p className="text-[13px] font-semibold text-ink">Developers</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
               <li><Link href="/submit" className="hover:text-ink">Submit an app</Link></li>
-              <li><a href="https://pickmacapps.store/sponsor" className="hover:text-ink">Sponsor & Featured</a></li>
-              <li><a href="https://pickmacapps.store/dashboard" className="hover:text-ink">Maker Dashboard</a></li>
-              <li><a href="https://pickmacapps.store/how-we-pick" className="hover:text-ink">How we pick</a></li>
+              <li><Link href="/pricing" className="hover:text-ink">Sponsor & Featured</Link></li>
+              <li><Link href="/dashboard" className="hover:text-ink">Maker Dashboard</Link></li>
+              <li><Link href="/how-we-pick" className="hover:text-ink">How we pick</Link></li>
             </ul>
           </div>
 
           <div className="col-span-1 lg:col-span-2">
             <p className="text-[13px] font-semibold text-ink">Resources</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
-              <li><a href="https://pickmacapps.store/llms.txt" className="hover:text-ink">llms.txt</a></li>
-              <li><a href="https://pickmacapps.store/llms-full.txt" className="hover:text-ink">llms-full.txt</a></li>
-              <li><a href="https://pickmacapps.store/ai.txt" className="hover:text-ink">ai.txt</a></li>
-              <li><a href="https://pickmacapps.store/sitemap.xml" className="hover:text-ink">sitemap.xml</a></li>
+              <li><Link href="/llms.txt" className="hover:text-ink">llms.txt</Link></li>
+              <li><Link href="/llms-full.txt" className="hover:text-ink">llms-full.txt</Link></li>
+              <li><Link href="/ai.txt" className="hover:text-ink">ai.txt</Link></li>
+              <li><Link href="/sitemap.xml" className="hover:text-ink">sitemap.xml</Link></li>
             </ul>
           </div>
 
@@ -152,22 +152,20 @@ export function SiteFooter() {
             <p className="text-[13px] font-semibold text-ink">More apps from us</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
               {[
-                { name: "Hejour", href: "https://pickmacapps.store/app/hejour" },
-                { name: "Heed", href: "https://pickmacapps.store/app/heed" },
-                { name: "MacWhisper", href: "https://pickmacapps.store/app/macwhisper" },
-                { name: "LocalSend", href: "https://pickmacapps.store/app/localsend" },
-                { name: "Shottr", href: "https://pickmacapps.store/app/shottr" },
+                { name: "Hejour", href: "/apps/hejour" },
+                { name: "Heed", href: "/apps/heed" },
+                { name: "MacWhisper", href: "/apps/macwhisper" },
+                { name: "LocalSend", href: "/apps/localsend" },
+                { name: "Shottr", href: "/apps/shottr" },
               ].map((item) => (
                 <li key={item.name}>
-                  <a
+                  <Link
                     href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 hover:text-ink"
                   >
                     <span>{item.name}</span>
                     <ArrowUpRight className="h-3 w-3 text-faint" />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -179,17 +177,17 @@ export function SiteFooter() {
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span>© 2026</span>
-              <a href="https://pickmacapps.store/privacy" className="hover:text-ink">
+              <Link href="/privacy" className="hover:text-ink">
                 Privacy Policy
-              </a>
+              </Link>
               <span>·</span>
-              <a href="https://pickmacapps.store/terms" className="hover:text-ink">
+              <Link href="/terms" className="hover:text-ink">
                 Terms of Use
-              </a>
+              </Link>
               <span>·</span>
-              <a href="https://pickmacapps.store/refunds" className="hover:text-ink">
+              <Link href="/refunds" className="hover:text-ink">
                 Refund Policy
-              </a>
+              </Link>
             </div>
             <p className="text-[11.5px] text-faint">
               PickMacApps is not affiliated with Apple. Mac, macOS and Mac App Store are trademarks of Apple Inc.

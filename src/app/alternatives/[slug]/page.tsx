@@ -7,6 +7,7 @@ import { buildAlternativeTargets, getHomepageData } from "@/lib/catalog";
 import { AskAiSection } from "@/components/ask-ai";
 import { AlternativesFilterGrid } from "@/components/alternatives-filter-grid";
 import { OptimizedImage } from "@/components/optimized-image";
+import { breadcrumbJsonLd, JsonLdScript } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -17,11 +18,16 @@ export async function generateMetadata({
   const data = await getHomepageData();
   const target = buildAlternativeTargets(data.apps).find((t) => t.slug === slug);
   if (!target) {
-    return { title: "Alternatives · PickMacApps" };
+    return { title: "Alternatives" };
   }
   return {
-    title: `${target.name} alternatives for Mac · PickMacApps`,
+    title: `${target.name} alternatives for Mac`,
     description: `${target.count} hand-picked Mac apps listed as alternatives to ${target.name} in ${target.categoryName}.`,
+    alternates: { canonical: `/alternatives/${slug}` },
+    robots:
+      target.count > 0
+        ? { index: true, follow: true }
+        : { index: false, follow: true },
   };
 }
 
@@ -40,6 +46,16 @@ async function AlternativeDetailContent({
 
   return (
     <>
+      <JsonLdScript
+        data={breadcrumbJsonLd([
+          { name: "Home", path: "/" },
+          { name: "Alternatives", path: "/alternatives" },
+          {
+            name: `${target.name} alternatives`,
+            path: `/alternatives/${target.slug}`,
+          },
+        ])}
+      />
       <Link
         href="/alternatives"
         className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-ink"

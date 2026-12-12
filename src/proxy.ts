@@ -1,8 +1,28 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
+  // www -> apex permanent redirect (eliminate duplicate-host indexing)
+  const host = request.headers.get("host") ?? request.nextUrl.host;
+  if (host === "www.pickmacapps.store") {
+    const url = new URL(
+      `${request.nextUrl.pathname}${request.nextUrl.search}`,
+      "https://pickmacapps.store",
+    );
+    return NextResponse.redirect(url, 308);
+  }
+
+  // Canonical auth aliases -> /login (preserve ?next= and query string)
+  if (
+    request.nextUrl.pathname === "/sign-in" ||
+    request.nextUrl.pathname === "/signup"
+  ) {
+    const url = new URL("/login", request.url);
+    url.search = request.nextUrl.search;
+    return NextResponse.redirect(url, 308);
+  }
+
   const response = NextResponse.next({
     request: {
       headers: request.headers,

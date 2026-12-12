@@ -6,14 +6,16 @@ import { CategoryIcon } from "@/components/category-icon";
 import { AskAiSection } from "@/components/ask-ai";
 
 export const metadata: Metadata = {
-  title: "Categories — PickMacApps",
-  description: "Browse all 49 Mac app categories on PickMacApps.",
+  title: "Categories",
+  description: "Browse Mac app categories on PickMacApps, from productivity and developer tools to menu-bar utilities.",
+  alternates: { canonical: "/categories" },
 };
 
 export const revalidate = 60;
 
 async function CategoriesContent() {
   const data = await getHomepageData();
+  const populatedCategories = data.categories.filter((cat) => cat.count > 0);
 
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
@@ -23,7 +25,7 @@ async function CategoriesContent() {
           Categories
         </h1>
         <p className="mt-2.5 text-[15.5px] leading-relaxed text-muted">
-          {data.apps.length} Mac apps in {data.categories.length} categories. New categories appear as apps are listed in them.
+          {data.apps.length} Mac apps in {populatedCategories.length} categories. Only populated categories are shown — new ones appear here as soon as their first app is listed.
         </p>
 
         {/* Reusable Inline ASK AI / Markdown Strip */}
@@ -36,9 +38,9 @@ async function CategoriesContent() {
         </div>
       </div>
 
-      {/* 3-Column Flat Grid of All 49 Categories */}
+      {/* 3-Column Flat Grid of Populated Categories */}
       <div className="mt-9 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-        {data.categories.map((cat) => (
+        {populatedCategories.map((cat) => (
           <Link
             key={cat.slug}
             href={`/categories/${cat.slug}`}

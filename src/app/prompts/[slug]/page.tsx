@@ -17,10 +17,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const item = AGENT_PROMPTS.find((p) => p.slug === slug);
-  if (!item) return { title: "Prompt · PickMacApps" };
+  if (!item) return { title: "Prompt" };
   return {
-    title: `${item.title} · PickMacApps`,
+    title: item.title,
     description: item.summary,
+    alternates: { canonical: `/prompts/${slug}` },
   };
 }
 
