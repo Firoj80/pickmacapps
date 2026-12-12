@@ -1,7 +1,6 @@
 import type { MetadataRoute } from "next";
 import { buildAlternativeTargets, getHomepageData, mapCatalogPosts } from "@/lib/catalog";
-
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://pickmacapps.store").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const data = await getHomepageData();

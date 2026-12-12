@@ -1,6 +1,9 @@
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://pickmacapps.store"
-).replace(/\/+$/, "");
+const envSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+
+export const SITE_URL =
+  envSiteUrl && !/localhost|127\.0\.0\.1/.test(envSiteUrl)
+    ? envSiteUrl
+    : "https://pickmacapps.store";
 
 export interface BreadcrumbItem {
   name: string;
