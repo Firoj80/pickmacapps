@@ -34,7 +34,7 @@ export const metadata: Metadata = {
       "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
     images: [
       {
-        url: "/og.jpg",
+        url: "/og-v3.jpg",
         width: 1200,
         height: 630,
         alt: "PickMacApps - Best Hand-Picked Mac Apps",
@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     title: "Best Hand-Picked Mac Apps (Free & Indie) | PickMacApps",
     description:
       "Discover the best hand-picked Mac apps for macOS. Curated free, indie, and pay-once utilities tested for Apple Silicon—no bloat, no paid placements.",
-    images: ["/og.jpg"],
+    images: ["/og-v3.jpg"],
   },
 };
 

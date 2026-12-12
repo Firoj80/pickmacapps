@@ -49,7 +49,7 @@ export default async function BlogDetailPage({
     ? post.coverImage.startsWith("http")
       ? post.coverImage
       : `${SITE_URL}${post.coverImage.startsWith("/") ? "" : "/"}${post.coverImage}`
-    : `${SITE_URL}/og.jpg`;
+    : `${SITE_URL}/og-v3.jpg`;
   const blogPostingLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",

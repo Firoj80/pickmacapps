@@ -141,6 +141,16 @@ export function pricingText(app: Pick<AppItem, "pricing" | "priceLabel">): strin
   return "Paid";
 }
 
+export function formatGithubStars(
+  stars: number | undefined,
+): string | null {
+  if (typeof stars !== "number" || !Number.isFinite(stars) || stars <= 0) {
+    return null;
+  }
+  if (stars < 1000) return `★ ${stars.toLocaleString()}`;
+  return `★ ${(stars / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+}
+
 export function dealCodeFor(slug: string, badge?: string): string {
   if (badge && /100% off/i.test(badge)) return "FREE100";
   const prefix = slug.replace(/[^a-z0-9]/gi, "").slice(0, 6).toUpperCase();

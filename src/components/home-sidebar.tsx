@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Code2, WifiOff } from "lucide-react";
 import type { AlternativeItem, AppItem } from "@/lib/catalog-types";
-import { pricingText } from "@/lib/catalog-types";
+import { formatGithubStars, pricingText } from "@/lib/catalog-types";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import { OptimizedImage } from "@/components/optimized-image";
 
@@ -55,9 +55,7 @@ function CompactSidebarList({
               </div>
             </div>
             <span className="shrink-0 text-[11px] font-medium text-muted">
-              {typeof app.githubStars === "number"
-                ? `★ ${(app.githubStars / 1000).toFixed(1)}k`
-                : pricingText(app)}
+              {formatGithubStars(app.githubStars) ?? pricingText(app)}
             </span>
           </Link>
         ))}

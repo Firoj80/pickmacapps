@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, BadgeCheck, Code2 } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
-import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
+import { appWebsiteRel, formatGithubStars, pricingText } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
@@ -164,9 +164,9 @@ export function DirectoryAppCard({ app }: { app: AppItem }) {
             className="inline-flex items-center gap-1 rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-medium text-body"
           >
             <Code2 className="h-3 w-3" />
-            {typeof app.githubStars === "number" && (
-              <span>★ {app.githubStars >= 1000 ? `${(app.githubStars / 1000).toFixed(1)}k` : app.githubStars}</span>
-            )}
+            {formatGithubStars(app.githubStars) ? (
+              <span>{formatGithubStars(app.githubStars)}</span>
+            ) : null}
           </span>
         )}
 
