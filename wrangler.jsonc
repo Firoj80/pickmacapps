@@ -4,6 +4,12 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-12-10",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": {
+    "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
+    "DODO_PRODUCT_ID_WEEK": "pdt_0NrPxfaI6e6DxftEyTvZC",
+    "DODO_PRODUCT_ID_MONTH": "pdt_0NthfPGyLCzSTBbtfvXlV",
+    "DODO_PRODUCT_ID_THREE_MONTHS": "pdt_0NthfbL3keFreCUvLS7zQ"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
