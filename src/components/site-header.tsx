@@ -3,11 +3,18 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BadgeCheck, Bot, ChevronDown, Code2, DollarSign, Menu, Search, Sparkles, Terminal, WifiOff, X } from "lucide-react";
+import { ChevronDown, Code2, Menu, Search, WifiOff, X } from "lucide-react";
 import type { AlternativeItem, AppSearchItem, CategoryItem } from "@/lib/catalog-types";
+import type { PromoOfferConfig } from "@/lib/site-metrics";
 import { SearchModal } from "@/components/search-modal";
 import { CategoryIcon } from "@/components/category-icon";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import {
+  AiSpeechBubbleIcon,
+  PriceTagFilledIcon,
+  TerminalPromptIcon,
+  VerifiedRibbonIcon,
+} from "@/components/developer-icons";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { OptimizedImage } from "@/components/optimized-image";
 import { ClaimButton } from "@/components/claim-button";
@@ -20,6 +27,7 @@ export function SiteHeader({
   navCategories,
   alternatives,
   user = null,
+  promoOffer = null,
 }: {
   appCount: number;
   unclaimedAppCount?: number;
@@ -28,6 +36,7 @@ export function SiteHeader({
   navCategories: CategoryItem[];
   alternatives: AlternativeItem[];
   user?: { email?: string; avatarUrl?: string; name?: string; username?: string; onboarded?: boolean } | null;
+  promoOffer?: PromoOfferConfig | null;
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -38,7 +47,17 @@ export function SiteHeader({
   const isAlternativesActive = pathname === "/alternatives" || pathname?.startsWith("/alternatives/");
   const isBlogActive = pathname === "/blog" || pathname?.startsWith("/blog/");
   const isPricingActive = pathname === "/pricing";
-  const isDevelopersActive = openDropdown === "developers";
+  const isDeveloperRoute =
+    pathname === "/submit" ||
+    pathname?.startsWith("/submit/") ||
+    pathname === "/badge" ||
+    pathname === "/prompts" ||
+    pathname?.startsWith("/prompts/") ||
+    pathname === "/dashboard" ||
+    pathname === "/settings" ||
+    pathname === "/onboarding" ||
+    pathname === "/launch";
+  const isDevelopersActive = isDeveloperRoute || openDropdown === "developers";
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,6 +80,24 @@ export function SiteHeader({
         categories={categories}
         alternatives={alternatives}
       />
+
+      {promoOffer?.enabled && (
+        <div className="border-b border-[#2997FF]/35 bg-[#0B254D] px-4 py-2 text-center text-[12.5px]">
+          <Link
+            href="/pricing"
+            className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-white/85 transition hover:text-white"
+          >
+            <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
+            {promoOffer.badge && (
+              <span className="font-semibold text-white">{promoOffer.badge}</span>
+            )}
+            <span>{promoOffer.bannerText}</span>
+            <span className="inline-flex items-center font-semibold text-[#60A5FA]">
+              {promoOffer.ctaLabel || "See pricing"} ›
+            </span>
+          </Link>
+        </div>
+      )}
 
       <header
         className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur-xl"
@@ -246,8 +283,8 @@ export function SiteHeader({
                 <span>Developers</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                    isDevelopersActive ? "rotate-180 text-accent" : "text-muted"
-                  }`}
+                    openDropdown === "developers" ? "rotate-180 " : ""
+                  }${isDevelopersActive ? "text-accent" : "text-muted"}`}
                 />
               </button>
 
@@ -259,36 +296,36 @@ export function SiteHeader({
                         label: "Submit an app",
                         desc: "Free listing, reviewed within a day",
                         href: "/submit",
-                        icon: <Sparkles className="h-4 w-4 text-white" />,
-                        bg: "bg-amber-500",
+                        icon: <SubmitMascotIcon className="h-4 w-4" />,
+                        bg: "bg-[#2997FF]/15",
                       },
                       {
                         label: "Submit with your AI agent",
                         desc: "Paste your MCP link into Claude or Cursor",
                         href: "/submit#mcp",
-                        icon: <Bot className="h-4 w-4 text-white" />,
-                        bg: "bg-blue-500",
+                        icon: <AiSpeechBubbleIcon className="h-4 w-4" />,
+                        bg: "bg-[#A855F7]/15",
                       },
                       {
                         label: "Get the badge",
                         desc: "A check mark and a followed link to your site",
                         href: "/badge",
-                        icon: <BadgeCheck className="h-4 w-4 text-white" />,
-                        bg: "bg-emerald-500",
+                        icon: <VerifiedRibbonIcon className="h-4 w-4" />,
+                        bg: "bg-[#22C55E]/15",
                       },
                       {
                         label: "Prompts for your agent",
                         desc: "Tasks to paste into Claude Code or Cursor",
                         href: "/prompts",
-                        icon: <Terminal className="h-4 w-4 text-white" />,
-                        bg: "bg-violet-500",
+                        icon: <TerminalPromptIcon className="h-4 w-4" />,
+                        bg: "bg-[#F43F5E]/15",
                       },
                       {
                         label: "Pricing",
                         desc: "Free launch, or feature your app",
                         href: "/pricing",
-                        icon: <DollarSign className="h-4 w-4 text-white" />,
-                        bg: "bg-rose-500",
+                        icon: <PriceTagFilledIcon className="h-4 w-4" />,
+                        bg: "bg-[#F59E0B]/15",
                       },
                     ].map((item) => (
                       <Link
@@ -377,7 +414,7 @@ export function SiteHeader({
             <Link
               href="/submit"
               data-ml-goal="signup_click"
-              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 text-[13px] font-semibold text-white shadow-xs transition hover:brightness-110"
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-[13px] font-semibold text-canvas shadow-xs transition hover:opacity-90"
             >
               <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Submit</span>

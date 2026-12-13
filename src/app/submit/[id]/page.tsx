@@ -61,7 +61,12 @@ async function DraftEditorContent({ params }: { params: Promise<{ id: string }> 
     redirect("/dashboard");
   }
 
-  return <DraftEditor initial={listing.initial} isAdmin={listing.access.isAdmin} />;
+  const isAdminOnlyContext =
+    listing.access.isAdmin &&
+    !listing.access.ownsSubmission &&
+    !listing.access.ownsApp;
+
+  return <DraftEditor initial={listing.initial} isAdmin={isAdminOnlyContext} />;
 }
 
 export default function SubmitDraftPage({ params }: { params: Promise<{ id: string }> }) {

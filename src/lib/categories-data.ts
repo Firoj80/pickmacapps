@@ -83,6 +83,8 @@ export function normalizeToMacBaseSlug(raw?: string): string {
       return "cleanup-storage";
     case "security":
       return "security-privacy";
+    case "dev":
+    case "developer":
     case "open-source":
       return "developer-tools";
     default:

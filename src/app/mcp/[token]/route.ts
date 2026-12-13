@@ -43,26 +43,29 @@ const TOOLS = [
   },
 ];
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
+};
+
 function rpcResult(id: unknown, result: unknown) {
-  return NextResponse.json({ jsonrpc: "2.0", id: id ?? null, result });
+  return NextResponse.json({ jsonrpc: "2.0", id: id ?? null, result }, { headers: CORS_HEADERS });
 }
 
 function rpcError(id: unknown, code: number, message: string, status = 200) {
   return NextResponse.json(
     { jsonrpc: "2.0", id: id ?? null, error: { code, message } },
-    { status },
+    { status, headers: CORS_HEADERS },
   );
 }
 
 export async function OPTIONS() {
-  return new NextResponse(null, {
-    status: 204,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
-    },
-  });
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
+export async function DELETE() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
 }
 
 export async function GET(
@@ -81,13 +84,16 @@ export async function GET(
     return NextResponse.json({ error: "Invalid or revoked MCP link." }, { status: 401 });
   }
 
-  return NextResponse.json({
-    server: "pickmacapps-mcp",
-    version: "1.0.0",
-    protocolVersion: PROTOCOL_VERSION,
-    username: rows[0].username ?? null,
-    tools: TOOLS.map((t) => t.name),
-  });
+  return NextResponse.json(
+    {
+      server: "pickmacapps-mcp",
+      version: "1.0.0",
+      protocolVersion: PROTOCOL_VERSION,
+      username: rows[0].username ?? null,
+      tools: TOOLS.map((t) => t.name),
+    },
+    { headers: CORS_HEADERS },
+  );
 }
 
 export async function POST(
@@ -123,8 +129,8 @@ export async function POST(
     });
   }
 
-  if (method === "notifications/initialized") {
-    return new NextResponse(null, { status: 202 });
+  if (method === "notifications/initialized" || method === "notifications/cancelled") {
+    return new NextResponse(null, { status: 202, headers: CORS_HEADERS });
   }
 
   if (method === "ping") {

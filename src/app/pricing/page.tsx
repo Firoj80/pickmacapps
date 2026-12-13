@@ -1,42 +1,58 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  BadgeCheck,
-  CalendarClock,
-  CalendarDays,
-  CalendarRange,
-  CreditCard,
-  Gem,
-  Gift,
-  LayoutGrid,
-  ListOrdered,
-  Mail,
-  MousePointerClick,
-  Rocket,
-  Sparkles,
-  Upload,
-} from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 import { getHomepageData } from "@/lib/catalog";
+import { getPromoOffer } from "@/lib/site-metrics";
 import { InlineAlert } from "@/components/inline-alert";
 import { OptimizedImage } from "@/components/optimized-image";
+import { PromoCouponBox } from "@/components/promo-coupon-box";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import {
+  EnvelopeFilledIcon,
+  Grid2x2FilledIcon,
+  SparkleFilledIcon,
+  WindowCardFilledIcon,
+} from "@/components/developer-icons";
 
 export const metadata: Metadata = {
-  title: "Pricing",
+  title: "Pricing · PickMacApps",
   description:
     "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
   alternates: { canonical: "/pricing" },
 };
 
-const PLAN_ICONS: Record<LaunchPlan, typeof CalendarDays> = {
-  week: CalendarDays,
-  month: CalendarRange,
-  "three-months": Gem,
-};
+function GoldMarkSvg({ className = "h-[17px] w-[17px] shrink-0" }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="17"
+      height="17"
+      viewBox="0 0 24 24"
+      fill="none"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+        fill="#F59E0B"
+      />
+      <path
+        d="M12 6.8 13.25 10.75 17.2 12l-3.95 1.25L12 17.2l-1.25-3.95L6.8 12l3.95-1.25L12 6.8Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
+
+function formatWholeOrCents(priceCents: number): string {
+  const dollars = priceCents / 100;
+  if (Number.isInteger(dollars)) {
+    return `$${dollars}`;
+  }
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(dollars);
+}
 
 async function LaunchPricingCards() {
   const prices: Partial<Record<LaunchPlan, number>> = {};
@@ -68,9 +84,6 @@ async function LaunchPricingCards() {
     },
   ];
 
-  const formatPrice = (priceCents: number) =>
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(priceCents / 100);
-
   const tierNote = (plan: LaunchPlan, priceCents: number | undefined) => {
     const days = LAUNCH_PLANS[plan].days;
     if (plan === "week") return "Featured for 7 days, from the day you pick.";
@@ -81,68 +94,65 @@ async function LaunchPricingCards() {
 
   return (
     <>
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="mx-auto mt-12 grid max-w-[900px] grid-cols-1 gap-4 sm:grid-cols-3">
         {tiers.map((tier) => {
           const priceCents = prices[tier.plan];
-          const PlanIcon = PLAN_ICONS[tier.plan];
           return (
-            <div
+            <li
               key={tier.plan}
-              className={`relative flex flex-col justify-between rounded-3xl border p-6 ${
-                tier.highlight
-                  ? "border-accent bg-surface shadow-lg shadow-accent/10 ring-1 ring-accent/40 sm:-translate-y-1.5"
-                  : "border-line bg-surface"
+              className={`relative flex flex-col rounded-[22px] border bg-surface p-6 ${
+                tier.highlight ? "border-accent" : "border-line"
               }`}
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${
-                      tier.highlight
-                        ? "bg-amber-500/15 text-amber-500"
-                        : "bg-accent/10 text-accent"
-                    }`}
-                  >
-                    <PlanIcon className="h-5 w-5" />
-                  </span>
-                  {tier.highlight && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 text-[11px] font-bold text-white">
-                      <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
-                      Best value
-                    </span>
-                  )}
-                </div>
-                <h2 className="mt-4 text-[16px] font-bold text-ink">{LAUNCH_PLANS[tier.plan].label}</h2>
-                <p className="mt-2 text-[34px] font-extrabold tracking-tight text-ink">
-                  {priceCents === undefined ? "Unavailable" : formatPrice(priceCents)}
-                </p>
-                <p className="mt-1.5 text-[13.5px] text-muted">{tierNote(tier.plan, priceCents)}</p>
-              </div>
+              {tier.highlight && (
+                <span className="absolute -top-2.5 right-5 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-white">
+                  Best value
+                </span>
+              )}
+
+              <h2 className="text-[15px] font-semibold text-ink">
+                {LAUNCH_PLANS[tier.plan].label}
+              </h2>
+              <p className="mt-4 text-[48px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                {priceCents === undefined ? "—" : formatWholeOrCents(priceCents)}
+              </p>
+              <p className="mt-2 mb-6 text-[14px] text-muted">
+                {tierNote(tier.plan, priceCents)}
+              </p>
+
               {priceCents !== undefined ? (
                 <Link
                   href={tier.href}
                   data-ml-goal="pricing_cta"
                   data-ml-goal-plan={tier.analyticsPlan}
-                  className={`mt-6 inline-flex h-11 items-center justify-center gap-1.5 rounded-full text-[13.5px] font-semibold transition ${
+                  className={`mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-medium transition ${
                     tier.highlight
-                      ? "bg-accent text-white hover:bg-accent-hover"
-                      : "border border-line bg-canvas text-ink hover:bg-surface-2"
+                      ? "bg-accent text-white hover:brightness-110"
+                      : "bg-canvas text-ink hover:bg-surface-2"
                   }`}
                 >
                   {tier.cta}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
-                <span aria-disabled="true" className="mt-6 inline-flex h-11 items-center justify-center rounded-full border border-line text-[13.5px] font-semibold text-muted">
+                <span
+                  aria-disabled="true"
+                  className="mt-auto flex h-11 items-center justify-center rounded-full border border-line px-5 text-[14px] font-medium text-muted"
+                >
                   Price unavailable
                 </span>
               )}
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
+
+      <p className="mt-4 text-center text-[13px] text-muted">
+        Prices in US dollars, with tax included where it applies. One payment, nothing renews.
+      </p>
+
       {priceError && (
-        <InlineAlert variant="error" className="mt-4">
+        <InlineAlert variant="error" className="mx-auto mt-4 max-w-[900px]">
           {priceError}
         </InlineAlert>
       )}
@@ -151,27 +161,34 @@ async function LaunchPricingCards() {
 }
 
 export default async function PricingPage() {
-  const data = await getHomepageData();
+  const [data, promoOffer] = await Promise.all([
+    getHomepageData(),
+    getPromoOffer(),
+  ]);
   const previewApps = data.featuredApps.slice(0, 2);
 
   const benefits = [
     {
-      icon: LayoutGrid,
+      icon: WindowCardFilledIcon,
+      bg: "bg-gradient-to-b from-[#3B82F6] to-[#2563EB]",
       title: "The home page",
-      desc: "A large card with your screenshot in the Featured row, the first thing under the heading, and your icon in the row above it.",
+      desc: "A large card with your screenshot in the Featured row, the first thing under the heading, and your icon in the row above it if your app is verified.",
     },
     {
-      icon: ListOrdered,
+      icon: Grid2x2FilledIcon,
+      bg: "bg-gradient-to-b from-[#C084FC] to-[#9333EA]",
       title: "First in every list",
-      desc: "Your app leads its categories, alternatives, and open-source lists, above verified apps.",
+      desc: "Your app leads its categories, alternatives, open source and deals, above the verified apps.",
     },
     {
-      icon: Award,
+      icon: SparkleFilledIcon,
+      bg: "bg-gradient-to-b from-[#FDE047] to-[#F59E0B]",
       title: "A gold mark",
       desc: "By your app’s name on its page and every card, in place of the check mark, for as long as it’s featured.",
     },
     {
-      icon: Mail,
+      icon: EnvelopeFilledIcon,
+      bg: "bg-gradient-to-b from-[#4ADE80] to-[#16A34A]",
       title: "The newsletter",
       desc: "Your app in the Featured section of the next weekly email, right after the editor’s note, and in every issue while it’s featured.",
     },
@@ -179,120 +196,126 @@ export default async function PricingPage() {
 
   const steps = [
     {
-      icon: MousePointerClick,
       step: "1",
       title: "Pick your app and day",
       desc: "Sign in, choose one of your live apps, the package and the day to start.",
     },
     {
-      icon: CreditCard,
       step: "2",
       title: "Pay",
-      desc: "One-time payment via Dodo Payments. Nothing renews automatically.",
+      desc: "Checkout is through Dodo Payments, our Merchant of Record. One payment, nothing renews.",
     },
     {
-      icon: Rocket,
       step: "3",
       title: "You launch",
-      desc: "Your app is featured from the day you picked, for the time you paid for.",
+      desc: "Your app is featured from the day you picked, for the time you paid for. Your listing stays as it is.",
     },
   ];
 
   const faqs = [
     {
-      icon: Sparkles,
       q: "The free launch stays free",
-      a: "Every approved Mac app gets a dedicated page, category placement, and search visibility at $0.",
+      a: "No charge to list, no cut of your sales, and nothing to pay to keep your page. A launch package is the only paid extra.",
     },
     {
-      icon: Upload,
       q: "Your app needs to be on PickMacApps",
-      a: "Submit your app first (for free) so it can be reviewed and linked to your account.",
+      a: (
+        <>
+          The free launch is your listing.{" "}
+          <Link href="/submit" className="font-medium text-accent hover:underline">
+            Submit your app
+          </Link>{" "}
+          first; it’s reviewed within a day.
+        </>
+      ),
     },
     {
-      icon: CalendarClock,
       q: "When does it start?",
-      a: "Immediately upon payment confirmation or on your chosen launch date.",
+      a: "The day you pick, and it runs for the time you paid for. There’s always a spot: the featured apps take turns at the front.",
+    },
+    {
+      q: "We may say no",
+      a: "We sell launch packages for Mac apps that are listed on PickMacApps, work as described and follow our Terms.",
+    },
+    {
+      q: "All sales are final",
+      a: "A launch package is one payment, and it’s final once paid.",
     },
   ];
 
   return (
-    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
-      {/* Hero */}
-      <div className="flex items-start justify-between gap-6">
-        <div className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-semibold text-muted">
-            <SubmitMascotIcon className="h-4 w-4 shrink-0" />
-            Featured Launch
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden="true" />
-            <span>Free to list</span>
-          </span>
-          <h1 className="mt-4 text-[34px] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">
+    <main className="flex-1">
+      <div className="mx-auto w-full max-w-[960px] px-5 pt-14 pb-20">
+        {/* Centered Hero */}
+        <div className="flex flex-col items-center text-center">
+          <div
+            className="flex h-14 w-14 items-center justify-center rounded-[15px] bg-gradient-to-b from-[#FFE042] to-[#FFAE00] text-white shadow-lg shadow-amber-500/20"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" className="h-7 w-7">
+              <path d="M12 2.5 14.3 9.7 21.5 12l-7.2 2.3L12 21.5l-2.3-7.2L2.5 12l7.2-2.3L12 2.5Z" />
+            </svg>
+          </div>
+          <h1 className="mt-6 max-w-[640px] text-[38px] leading-[1.02] font-bold tracking-[-0.04em] text-ink sm:text-[56px]">
             Launch your Mac app on PickMacApps.
           </h1>
-          <p className="mt-3 text-[16px] leading-relaxed text-muted">
-            Launching is free. A launch package puts your app first on the home page, its categories and every list it’s in, with a gold mark by its name, and in the weekly newsletter.
+          <p className="mt-4 max-w-[560px] text-[17px] leading-snug text-muted sm:text-[19px]">
+            Launching is free. A launch package puts your app first on the home page, its
+            categories and every list it’s in, with a gold mark by its name, and in the weekly
+            newsletter.
           </p>
         </div>
-        <div className="relative hidden shrink-0 sm:block" aria-hidden="true">
-          <div className="flex h-32 w-32 items-end justify-center rounded-3xl border border-amber-500/30 bg-gradient-to-b from-amber-500/15 to-transparent pt-4 lg:h-36 lg:w-36">
-            <SubmitMascotIcon className="h-24 w-24 -rotate-6 lg:h-28 lg:w-28" />
+
+        {/* Home Page "Featured" Preview Mockup (3-Column Row) */}
+        <div className="mt-12 rounded-[24px] border border-line bg-surface p-5 sm:p-6">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[18px] font-semibold tracking-[-0.02em] text-ink">Featured</p>
+            <p className="text-[12px] text-muted">The home page, as it looks today</p>
           </div>
-          <span className="absolute -top-2 -left-2 text-lg text-amber-400">★</span>
-          <span className="absolute -right-2 bottom-6 text-sm text-amber-400">★</span>
-        </div>
-      </div>
 
-      {/* Featured Preview Mockup */}
-      <div className="mt-8 rounded-3xl border border-line bg-surface p-5 sm:p-6">
-        <div className="flex items-center justify-between text-[12px] text-muted">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-            <Award className="h-4 w-4 text-amber-500" />
-            Featured
-          </span>
-          <span>The home page, as it looks today</span>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20">
-                <SubmitMascotIcon className="h-7 w-7" />
-              </span>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[14.5px] font-semibold text-ink">Your app</span>
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[10px] font-bold text-white">
-                    ★
-                  </span>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* Card 1: Your spot */}
+            <div className="overflow-hidden rounded-2xl border border-amber-400/30 bg-canvas">
+              <div className="relative flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-amber-400/20 via-amber-500/5 to-surface-2">
+                <span className="absolute top-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-canvas">
+                  Your spot
+                </span>
+                <SubmitMascotIcon className="h-12 w-12" />
+              </div>
+              <div className="flex items-center gap-2.5 bg-surface p-3.5">
+                <span className="flex h-8 w-8 shrink-0 items-end justify-center overflow-hidden rounded-lg border border-line bg-canvas pt-1">
+                  <SubmitMascotIcon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                    <span className="truncate">Your app</span>
+                    <GoldMarkSvg />
+                  </p>
+                  <p className="truncate text-[13px] text-muted">
+                    Your tagline, as on your listing.
+                  </p>
                 </div>
-                <p className="text-[12.5px] text-muted">
-                  Your tagline, as on your listing.
-                </p>
               </div>
             </div>
-            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-              Your spot
-            </span>
-          </div>
-        </div>
 
-        {previewApps.length > 0 && (
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Cards 2 & 3: Live featured apps */}
             {previewApps.map((app) => {
               const shot =
                 app.demo && !/\.mp4($|\?)/i.test(app.demo)
                   ? app.demo
                   : app.galleryImages?.[0];
               return (
-                <div key={app.slug} className="overflow-hidden rounded-2xl border border-line">
-                  <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-accent/15 via-surface-2 to-indigo-500/15">
+                <div
+                  key={app.slug}
+                  className="overflow-hidden rounded-2xl border border-line bg-canvas"
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-accent/15 via-surface-2 to-indigo-500/15">
                     {shot ? (
                       <OptimizedImage
                         src={shot}
                         alt={`${app.name} screenshot`}
                         fill
-                        sizes="(max-width: 640px) 100vw, 50vw"
+                        sizes="(max-width: 640px) 100vw, 33vw"
                         className="object-cover"
                       />
                     ) : (
@@ -305,7 +328,7 @@ export default async function PricingPage() {
                       />
                     )}
                   </div>
-                  <div className="flex items-center gap-2.5 bg-surface p-3">
+                  <div className="flex items-center gap-2.5 bg-surface p-3.5">
                     <OptimizedImage
                       src={app.icon}
                       alt={app.name}
@@ -314,145 +337,216 @@ export default async function PricingPage() {
                       className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
                     />
                     <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-ink">
-                        {app.name}
-                        <span className="inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full bg-amber-500 text-[8px] font-bold text-white">
-                          ★
-                        </span>
+                      <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                        <span className="truncate">{app.name}</span>
+                        <GoldMarkSvg />
                       </p>
-                      <p className="truncate text-[11.5px] text-muted">{app.tagline}</p>
+                      <p className="truncate text-[13px] text-muted">{app.tagline}</p>
                     </div>
                   </div>
                 </div>
               );
             })}
           </div>
-        )}
-      </div>
-
-      <Suspense fallback={<div className="mt-8 h-56 animate-pulse rounded-3xl bg-surface" />}>
-        <LaunchPricingCards />
-      </Suspense>
-
-      <p className="mt-3 text-[12.5px] text-muted">
-        Prices in US dollars, with tax included where it applies. One payment, nothing renews.
-      </p>
-
-      {/* Free Launch Callout */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent sm:inline-flex">
-            <Gift className="h-6 w-6" />
-          </span>
-          <div>
-            <p className="flex items-center gap-2 text-[15px] font-bold text-ink">
-              Free launch, $0.
-              <SubmitMascotIcon className="h-5 w-5 shrink-0" />
-            </p>
-            <p className="mt-0.5 text-[13.5px] text-muted">
-              Your app’s page, and a place among the new apps on the home page once it’s approved.
-            </p>
-          </div>
         </div>
-        <Link
-          href="/submit"
-          data-ml-goal="signup_click"
-          className="inline-flex items-center gap-1.5 rounded-full bg-ink px-5 py-2.5 text-[13.5px] font-semibold text-canvas transition hover:opacity-90"
+
+        {/* Active Admin Promo Offer & Coupon Code */}
+        <PromoCouponBox offer={promoOffer} />
+
+        {/* 3 Pricing Cards */}
+        <Suspense
+          fallback={
+            <div className="mx-auto mt-12 h-56 max-w-[900px] animate-pulse rounded-[22px] bg-surface" />
+          }
         >
-          Submit your app
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
+          <LaunchPricingCards />
+        </Suspense>
 
-      {/* What a launch package gets you */}
-      <section className="mt-14 border-t border-line pt-10">
-        <h2 className="text-[22px] font-bold tracking-tight text-ink">
-          What a launch package gets you
-        </h2>
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {benefits.map((item) => (
-            <div key={item.title} className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
-                <item.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3.5 text-[15.5px] font-semibold text-ink">{item.title}</h3>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{item.desc}</p>
-            </div>
-          ))}
+        {/* Free Launch Strip */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-5 py-4">
+          <p className="text-[14px] leading-snug text-muted">
+            <span className="font-semibold text-ink">Free launch, $0.</span> Your app’s page, and
+            a place among the new apps on the home page once it’s approved.
+          </p>
+          <Link
+            href="/submit"
+            data-ml-goal="signup_click"
+            className="inline-flex shrink-0 items-center text-[14px] font-medium text-accent hover:underline"
+          >
+            Submit your app
+            <ChevronRight className="ml-0.5 h-4 w-4" />
+          </Link>
         </div>
-      </section>
 
-      {/* How it works */}
-      <section className="mt-12 border-t border-line pt-10">
-        <h2 className="text-[22px] font-bold tracking-tight text-ink">How it works</h2>
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          {steps.map((s) => (
-            <div key={s.step} className="relative rounded-3xl border border-line bg-surface p-5 sm:p-6">
-              <span className="absolute top-5 right-5 text-[26px] font-extrabold text-faint/50">
-                {s.step}
-              </span>
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                <s.icon className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3.5 text-[14.5px] font-semibold text-ink">{s.title}</h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted">{s.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+        {/* What a launch package gets you */}
+        <section className="mt-20">
+          <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-ink">
+            What a launch package gets you
+          </h2>
 
-      {/* FAQ */}
-      <section className="mt-12 border-t border-line pt-10">
-        <h2 className="text-[22px] font-bold tracking-tight text-ink">Good to know</h2>
-        <div className="mt-5 space-y-4">
-          {faqs.map((faq) => (
-            <div key={faq.q} className="flex items-start gap-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
-                <faq.icon className="h-5 w-5" />
-              </span>
-              <div>
-                <h3 className="text-[14.5px] font-semibold text-ink">{faq.q}</h3>
-                <p className="mt-1 text-[13.5px] leading-relaxed text-muted">{faq.a}</p>
+          <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {benefits.map((item) => (
+              <li key={item.title} className="rounded-[20px] border border-line bg-surface p-5">
+                <span
+                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs ${item.bg}`}
+                >
+                  <item.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-ink">
+                  {item.title}
+                </h3>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted">{item.desc}</p>
+              </li>
+            ))}
+          </ul>
+
+          {/* 2-Column Visual Preview Mockups */}
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Left Mockup: Your app's page */}
+            <div className="rounded-[22px] border border-line bg-surface p-6">
+              <p className="text-[12px] font-medium text-muted">Your app’s page</p>
+              <div className="mt-3 rounded-xl border border-line bg-canvas p-4">
+                <div className="flex items-start gap-3.5">
+                  <span className="flex h-14 w-14 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-line bg-surface pt-2">
+                    <SubmitMascotIcon className="h-10 w-10" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-[16px] font-semibold text-ink">
+                      <span className="truncate">Your app</span>
+                      <span title="Featured on PickMacApps" className="inline-flex shrink-0">
+                        <GoldMarkSvg />
+                      </span>
+                    </p>
+                    <p className="mt-0.5 truncate text-[13.5px] text-muted">
+                      Your tagline, as on your listing.
+                    </p>
+                    <p className="mt-2 truncate text-[12px] text-faint">
+                      You · Price · macOS version
+                    </p>
+                  </div>
+                </div>
               </div>
+              <p className="mt-4 text-[14px] leading-relaxed text-muted">
+                The gold mark takes the place of the check mark, here and on every card, for as long
+                as you’re featured. Nothing else about your listing changes.
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
 
-      {/* Questions first */}
-      <section className="mt-12 rounded-3xl border border-line bg-surface p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-500/15">
-              <SubmitMascotIcon className="h-9 w-9" />
-            </span>
-            <div>
-              <h2 className="text-[18px] font-bold tracking-tight text-ink">Questions first?</h2>
-              <p className="mt-1 max-w-md text-[13.5px] leading-relaxed text-muted">
-                Not sure which package or dates, or whether your app fits? Message us on X — a person reads every message.
+            {/* Right Mockup: Its category, and every list it's in */}
+            <div className="rounded-[22px] border border-line bg-surface p-6">
+              <p className="text-[12px] font-medium text-muted">
+                Its category, and every list it’s in
+              </p>
+              <div className="mt-3 space-y-2 rounded-xl border border-line bg-canvas p-3">
+                {/* #1: Your app (Featured / Gold mark) */}
+                <div className="flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2.5">
+                  <span className="flex h-9 w-9 shrink-0 items-end justify-center overflow-hidden rounded-xl border border-line bg-surface pt-1.5">
+                    <SubmitMascotIcon className="h-6 w-6" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                      <span className="truncate">Your app</span>
+                      <span title="Featured on PickMacApps" className="inline-flex shrink-0">
+                        <GoldMarkSvg />
+                      </span>
+                    </p>
+                    <p className="truncate text-[12.5px] text-muted">
+                      Your tagline, as on your listing.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Golden badge featured apps */}
+                {previewApps.map((app) => (
+                  <div
+                    key={app.slug}
+                    className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2.5"
+                  >
+                    <OptimizedImage
+                      src={app.icon}
+                      alt={app.name}
+                      width={36}
+                      height={36}
+                      className="h-9 w-9 shrink-0 rounded-xl border border-line object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                        <span className="truncate">{app.name}</span>
+                        <span title="Featured on PickMacApps" className="inline-flex shrink-0">
+                          <GoldMarkSvg />
+                        </span>
+                      </p>
+                      <p className="truncate text-[12.5px] text-muted">{app.tagline}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-4 text-[14px] leading-relaxed text-muted">
+                First on the pages for its categories, alternatives, open source and deals, above
+                the verified apps. A sort someone picks by hand is that order alone.
               </p>
             </div>
           </div>
-          <a
-            href="https://x.com/hiii_firoj"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-5 py-2.5 text-[13.5px] font-semibold text-ink transition hover:bg-surface-2"
+        </section>
+
+        {/* How it works */}
+        <section className="mt-20">
+          <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-ink">How it works</h2>
+          <ol className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {steps.map((s) => (
+              <li key={s.step} className="rounded-[22px] border border-line bg-surface p-6">
+                <span className="block text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-faint">
+                  {s.step}
+                </span>
+                <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-ink">
+                  {s.title}
+                </h3>
+                <p className="mt-1 text-[14px] leading-relaxed text-muted">{s.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Good to know */}
+        <section className="mt-20">
+          <h2 className="text-[28px] font-semibold tracking-[-0.03em] text-ink">Good to know</h2>
+          <dl className="mt-6 grid grid-cols-1 gap-x-10 gap-y-6 text-[15px] leading-relaxed sm:grid-cols-2">
+            {faqs.map((faq) => (
+              <div key={faq.q}>
+                <dt className="font-semibold text-ink">{faq.q}</dt>
+                <dd className="mt-1 text-muted">{faq.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Questions first? Blue Gradient CTA Banner */}
+        <section className="group relative mt-20 overflow-hidden rounded-[28px] bg-gradient-to-b from-[#3A9BFF] to-[#0A6CF0] p-7 text-white sm:p-8">
+          <div className="relative z-10 max-w-[440px]">
+            <h2 className="text-[24px] font-semibold tracking-[-0.025em]">Questions first?</h2>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-white/85">
+              Not sure which package or dates, or whether your app fits? Message us on X — a person
+              reads every message.
+            </p>
+            <a
+              href="https://x.com/hiii_firoj"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-5 text-[14px] font-medium text-[#0A6CF0] transition hover:bg-white/90"
+            >
+              Message us
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+
+          <div
+            className="pointer-events-none absolute -right-2 -bottom-6 hidden opacity-95 sm:block"
+            aria-hidden="true"
           >
-            <Mail className="h-4 w-4" />
-            Message us
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
-        <p className="mt-5 flex items-center gap-1.5 text-[12px] text-faint">
-          <BadgeCheck className="h-3.5 w-3.5 text-accent" />
-          Paid launches never change editorial inclusion — see{" "}
-          <Link href="/how-we-pick" className="font-medium text-ink underline underline-offset-2">
-            how we pick
-          </Link>
-          .
-        </p>
-      </section>
+            <SubmitMascotIcon className="h-32 w-32 -rotate-6" />
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

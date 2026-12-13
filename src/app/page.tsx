@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
+import { getDomainRating } from "@/lib/site-metrics";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
 import { DirectorySection } from "@/components/directory-section";
@@ -25,7 +26,10 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  const data = await getHomepageData();
+  const [data, domainRating] = await Promise.all([
+    getHomepageData(),
+    getDomainRating(),
+  ]);
 
   return (
     <>
@@ -60,7 +64,7 @@ async function HomeContent() {
             className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-muted shadow-2xs transition hover:border-line-2 hover:text-ink"
           >
             <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-bold text-accent">
-              DR 17
+              DR {domainRating}
             </span>
             <span>Free backlink · {data.apps.length} apps listed</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -115,7 +119,7 @@ async function HomeContent() {
               href="/pricing"
               className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
             >
-              <span className="h-2 w-2 rounded-full bg-amber-400" />
+              <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Add yours</span>
             </Link>
           </div>
@@ -131,7 +135,7 @@ async function HomeContent() {
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <DirectorySection
-              apps={data.apps.slice(0, 50)}
+              apps={data.apps.filter((app) => !app.featured && !app.editorChoice).slice(0, 50)}
               categories={data.categories}
               totalAppCount={data.apps.length}
             />

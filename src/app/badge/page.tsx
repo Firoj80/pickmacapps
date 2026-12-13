@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BadgeShowcase } from "@/components/badge-showcase";
+import { VerifiedRibbonIcon } from "@/components/developer-icons";
 
 export const metadata: Metadata = {
   title: "The PickMacApps badge",
@@ -13,6 +14,9 @@ export default function BadgePage() {
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       <div className="max-w-2xl">
+        <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[#22C55E]/20 bg-[#22C55E]/15">
+          <VerifiedRibbonIcon className="h-7 w-7" />
+        </div>
         <h1 className="text-[34px] font-bold tracking-[-0.03em] text-ink sm:text-[40px]">
           The PickMacApps badge
         </h1>

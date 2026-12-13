@@ -29,9 +29,14 @@ function groupAppsChronologically(apps: AppItem[]): AppGroup[] {
     return Number.isFinite(createdMs) && nowMs - createdMs < 7 * DAY_MS;
   };
 
-  const thisWeekApps = apps.filter((app) => app.isVerified || isNewThisWeek(app));
+  const isFeaturedApp = (app: AppItem) =>
+    Boolean(app.editorChoice || app.featured || app.hasPaidBacklink);
+
+  const thisWeekApps = apps.filter(
+    (app) => isFeaturedApp(app) || app.isVerified || isNewThisWeek(app),
+  );
   const remaining = apps
-    .filter((app) => !app.isVerified && !isNewThisWeek(app))
+    .filter((app) => !isFeaturedApp(app) && !app.isVerified && !isNewThisWeek(app))
     .sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );

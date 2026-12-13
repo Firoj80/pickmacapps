@@ -6,6 +6,7 @@ import {
 } from "@/lib/app-identity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { isAdminUser } from "@/lib/admin-auth";
 
 function normalizeUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -20,7 +21,7 @@ function decodeHtml(str: string): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&#x27;|&apos;/gi, "'")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -156,7 +157,9 @@ export async function POST(request: Request) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (!profile) {
+  const isAdmin = isAdminUser(user);
+
+  if (!profile && !isAdmin) {
     return NextResponse.json(
       { error: "Please finish onboarding first." },
       { status: 403 },
@@ -171,7 +174,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = (await request.json().catch(() => ({}))) as { url?: string };
+  const body = (await request.json().catch(() => ({}))) as {
+    url?: string;
+    unclaimed?: boolean;
+  };
+  const isUnclaimed = Boolean(body.unclaimed) && isAdmin;
   const targetUrl = normalizeUrl(String(body.url || ""));
   if (!targetUrl) {
     return NextResponse.json(
@@ -195,12 +202,25 @@ export async function POST(request: Request) {
     );
   }
 
-  const candidate = {
-    urls: [targetUrl],
-    userId: user.id,
-    email: user.email,
-  };
-  if (findDuplicateAppIdentity(records, candidate)) {
+  const candidate = isUnclaimed
+    ? { urls: [targetUrl] }
+    : {
+        urls: [targetUrl],
+        userId: user.id,
+        email: user.email,
+      };
+  const dupByUrl = findDuplicateAppIdentity(records, candidate);
+  if (dupByUrl) {
+    if (isUnclaimed && dupByUrl.kind === "submission" && !dupByUrl.userId) {
+      const { data: draftRow } = await serviceClient
+        .from("submissions")
+        .select("id, status")
+        .eq("id", dupByUrl.id)
+        .maybeSingle();
+      if (draftRow?.status === "draft") {
+        return NextResponse.json({ ok: true, id: draftRow.id });
+      }
+    }
     return NextResponse.json(
       { error: "This app already has a listing or an active submission." },
       { status: 409 },
@@ -208,7 +228,18 @@ export async function POST(request: Request) {
   }
 
   const scraped = await scrapeMetadata(targetUrl);
-  if (findDuplicateAppIdentity(records, { ...candidate, name: scraped.appName })) {
+  const dupByName = findDuplicateAppIdentity(records, { ...candidate, name: scraped.appName });
+  if (dupByName) {
+    if (isUnclaimed && dupByName.kind === "submission" && !dupByName.userId) {
+      const { data: draftRow } = await serviceClient
+        .from("submissions")
+        .select("id, status")
+        .eq("id", dupByName.id)
+        .maybeSingle();
+      if (draftRow?.status === "draft") {
+        return NextResponse.json({ ok: true, id: draftRow.id });
+      }
+    }
     return NextResponse.json(
       { error: "This app already has a listing or an active submission." },
       { status: 409 },
@@ -219,17 +250,17 @@ export async function POST(request: Request) {
 
   const { error } = await serviceClient.from("submissions").insert({
     id,
-    user_id: user.id,
+    user_id: isUnclaimed ? null : user.id,
     app_name: scraped.appName,
     website: scraped.website || targetUrl,
     tagline: scraped.tagline,
     description: scraped.description,
-    developer_name: profile.name || user.email?.split("@")[0] || "",
+    developer_name: isUnclaimed ? "" : profile?.name || user.email?.split("@")[0] || "",
     category: "productivity",
     category_name: "Productivity",
     pricing: "free",
     price_label: "",
-    email: user.email ?? "",
+    email: isUnclaimed ? "" : user.email ?? "",
     icon: scraped.icon,
     demo: "",
     screenshots: [],

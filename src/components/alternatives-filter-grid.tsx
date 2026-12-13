@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { AppItem } from "@/lib/catalog-types";
+import { sortAppsByDofollowPriority, type AppItem } from "@/lib/catalog-types";
 import { DirectoryAppCard } from "@/components/app-cards";
 
 type PricingFilter = "all" | "free" | "paid";
@@ -30,12 +30,10 @@ export function AlternativesFilterGrid({ apps }: { apps: AppItem[] }) {
       return true;
     });
 
-    return [...list].sort((a, b) => {
-      if (sort === "az") {
-        return a.name.localeCompare(b.name);
-      }
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    });
+    if (sort === "az") {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return sortAppsByDofollowPriority(list);
   }, [apps, pricing, verifiedOnly, openSourceOnly, appleSiliconOnly, offlineOnly, sort]);
 
   return (

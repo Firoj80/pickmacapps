@@ -237,6 +237,18 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
     })
     .filter((alt): alt is NonNullable<typeof alt> => alt !== null);
 
+  const reverseAlternatives = catalogApps
+    .filter(
+      (candidate) =>
+        candidate.slug !== app.slug &&
+        Array.isArray(candidate.alternatives) &&
+        candidate.alternatives.some((rawName) => {
+          const s = slugifyAltName(rawName);
+          return s === app.slug.toLowerCase() || s === slugifyAltName(app.name);
+        }),
+    )
+    .slice(0, 6);
+
   const categoryPills = Array.from(
     new Set([app.category, ...(app.secondaryCategories ?? [])]),
   )
@@ -423,6 +435,59 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
                     <div className="min-w-0">
                       <p className="truncate text-[14px] font-semibold text-ink">{alt.name}</p>
                       <p className="truncate text-[12px] text-muted">{alt.tagline || "See alternatives"}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
+                </Link>
+              ))}
+            </div>
+          </section>
+          )}
+
+          {/* Reverse Alternatives: Apps listed as alternatives TO this app */}
+          {reverseAlternatives.length > 0 && (
+          <section aria-labelledby="alternatives-to-this-heading">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <h2 id="alternatives-to-this-heading" className="text-[21px] font-semibold tracking-[-0.02em] text-ink">
+                  Alternatives to {app.name}
+                </h2>
+                <p className="mt-1 text-[13.5px] text-muted">
+                  Mac apps listed as alternatives to {app.name}.
+                </p>
+              </div>
+              <Link
+                href={`/alternatives/${app.slug}`}
+                className="shrink-0 text-[13px] font-medium text-accent hover:underline"
+              >
+                See all
+              </Link>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {reverseAlternatives.map((alt) => (
+                <Link
+                  key={alt.slug}
+                  href={`/apps/${alt.slug}`}
+                  className="group flex h-[72px] items-center justify-between gap-3 rounded-2xl bg-surface-2/80 px-4 transition hover:bg-surface-2 dark:bg-[#161618] dark:hover:bg-[#222226]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {alt.icon ? (
+                      <OptimizedImage
+                        src={alt.icon}
+                        alt={alt.name}
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-line"
+                      />
+                    ) : (
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[15px] font-bold text-ink ring-1 ring-line">
+                        {alt.name.charAt(0)}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-semibold text-ink">{alt.name}</p>
+                      <p className="truncate text-[12px] text-muted">{alt.tagline || "Mac app"}</p>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />

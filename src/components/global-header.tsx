@@ -1,10 +1,12 @@
 import { getGlobalHeaderData } from "@/lib/catalog";
+import { getPromoOffer } from "@/lib/site-metrics";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 
 export async function GlobalHeader() {
-  const [data, supabase] = await Promise.all([
+  const [data, promoOffer, supabase] = await Promise.all([
     getGlobalHeaderData(),
+    getPromoOffer(),
     createSupabaseServerClient(),
   ]);
 
@@ -45,6 +47,7 @@ export async function GlobalHeader() {
       navCategories={data.navCategories}
       alternatives={data.alternatives}
       user={user}
+      promoOffer={promoOffer}
     />
   );
 }

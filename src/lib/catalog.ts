@@ -308,7 +308,8 @@ export function buildAlternativeTargets(apps: AppItem[]): AlternativeTarget[] {
   for (const [slug, entry] of bySlug.entries()) {
     if (entry.apps.length === 0) continue;
     const matchedTargetApp = appBySlug.get(slug);
-    const sampleApp = matchedTargetApp ?? entry.apps[0];
+    if (!matchedTargetApp) continue;
+    const sampleApp = matchedTargetApp;
     const catSlug = normalizeToMacBaseSlug(sampleApp.category);
     const catDef = CATEGORY_MAP.get(catSlug);
     results.push({
@@ -835,32 +836,15 @@ export const getAppBySlug = unstable_cache(
 );
 
 async function loadAppsInCategory(categorySlug: string): Promise<AppItem[]> {
-  const supabase = createSupabasePublicClient();
-
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from("apps")
-        .select("*")
-        .eq("status", "published")
-        .eq("category", categorySlug)
-        .order("created_at", { ascending: false })
-        .limit(1000);
-
-      if (!error && data) {
-        return sortAppsByDofollowPriority(
-          data.map((row) => mapDbRowToApp(row as Record<string, unknown>)),
-        );
-      }
-    } catch {
-      // Fall through to catalog fallback
-    }
-  }
-
-  // Fallback: filter catalog.json
-  const apps = mapCatalogApps();
+  const data = await loadHomepageData();
   return sortAppsByDofollowPriority(
-    apps.filter((a) => normalizeToMacBaseSlug(a.category) === categorySlug),
+    data.apps.filter(
+      (a) =>
+        normalizeToMacBaseSlug(a.category) === categorySlug ||
+        (a.secondaryCategories ?? []).some(
+          (sec) => normalizeToMacBaseSlug(sec) === categorySlug,
+        ),
+    ),
   );
 }
 

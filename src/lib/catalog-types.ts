@@ -111,11 +111,16 @@ export interface HomepageData {
   heroIcons: AppItem[];
 }
 
+function appListingTier(app: AppItem): number {
+  if (app.editorChoice || app.featured || app.hasPaidBacklink) return 2;
+  if (app.isVerified) return 1;
+  return 0;
+}
+
 export function sortAppsByDofollowPriority(apps: AppItem[]): AppItem[] {
   return [...apps].sort((a, b) => {
-    const aHasDofollow = Boolean(a.isVerified || a.hasPaidBacklink);
-    const bHasDofollow = Boolean(b.isVerified || b.hasPaidBacklink);
-    if (aHasDofollow !== bHasDofollow) return Number(bHasDofollow) - Number(aHasDofollow);
+    const tierDiff = appListingTier(b) - appListingTier(a);
+    if (tierDiff !== 0) return tierDiff;
 
     const aCreatedAt = Date.parse(a.createdAt);
     const bCreatedAt = Date.parse(b.createdAt);

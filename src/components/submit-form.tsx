@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
-export function SubmitForm() {
+export function SubmitForm({ unclaimed = false }: { unclaimed?: boolean } = {}) {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,7 +20,7 @@ export function SubmitForm() {
       const res = await fetch("/api/submit/draft", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: url.trim() }),
+        body: JSON.stringify({ url: url.trim(), unclaimed }),
       });
       const json = (await res.json()) as { ok?: boolean; id?: string; error?: string };
       if (!res.ok || !json.id) {
@@ -28,7 +28,7 @@ export function SubmitForm() {
         setLoading(false);
         return;
       }
-      router.push(`/submit/${json.id}`);
+      router.push(unclaimed ? `/admin/apps/${json.id}/edit` : `/submit/${json.id}`);
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);
@@ -37,11 +37,11 @@ export function SubmitForm() {
 
   return (
     <form onSubmit={handleContinue} className="w-full text-left">
-      <label htmlFor="submit-link" className="block text-[13.5px] font-medium text-ink">
+      <label htmlFor="submit-link" className="mb-2 block text-[14px] font-semibold text-ink">
         Mac App Store, website or GitHub link
       </label>
 
-      <div className="mt-2 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <input
           id="submit-link"
           type="text"
@@ -50,12 +50,12 @@ export function SubmitForm() {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="apps.apple.com/app/... or yourapp.com"
-          className="h-11 min-w-0 flex-1 rounded-full border border-line bg-surface px-4 text-[14px] text-ink placeholder:text-muted/60 outline-none transition focus:border-accent focus:bg-canvas focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
+          className="h-12 min-w-0 flex-1 rounded-full border border-line bg-surface px-5 text-[15px] text-ink placeholder:text-muted/60 outline-none transition focus:border-accent focus:bg-canvas focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={loading || !url.trim()}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[14px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
+          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-accent px-6 text-[15px] font-medium text-white transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
         >
           {loading ? (
             <>

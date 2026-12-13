@@ -22,6 +22,7 @@ import type { AdminClaimItem } from "@/components/admin-claims-list";
 import type { AdminClaimedAppItem } from "@/components/admin-claimed-apps-list";
 import type { AdminUserItem } from "@/components/admin-users-list";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { getDomainRating, getPromoOffer } from "@/lib/site-metrics";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
@@ -195,6 +196,7 @@ async function AdminContent() {
   const [
     { data: submissionRows, error: submissionError },
     { data: approvedSubmissionRows, error: approvedSubmissionError },
+    { data: adminDraftRows },
     { data: appRows, error: appError },
     { data: categoryRows, error: categoryError },
     { data: orderRows, error: orderError },
@@ -218,6 +220,13 @@ async function AdminContent() {
       .eq("status", "approved")
       .order("created_at", { ascending: false })
       .limit(1000),
+    supabase
+      .from("submissions")
+      .select("id, app_name, tagline, website, icon, email, status, category_name, badge_ok, deal_offer, created_at")
+      .eq("status", "draft")
+      .is("user_id", null)
+      .order("updated_at", { ascending: false })
+      .limit(50),
     supabase
       .from("apps")
       .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified")
@@ -644,9 +653,31 @@ async function AdminContent() {
     claimedApps: claimedAppsTotal,
   };
 
+  const [domainRating, promoOffer] = await Promise.all([
+    getDomainRating(),
+    getPromoOffer(),
+  ]);
+
+  const adminDrafts: AdminDashboardSubmission[] = (adminDraftRows ?? []).map((row) => ({
+    id: String(row.id),
+    appName: String(row.app_name || "Untitled Mac App"),
+    tagline: String(row.tagline || ""),
+    website: String(row.website || ""),
+    icon: String(row.icon || ""),
+    email: String(row.email || ""),
+    status: String(row.status || "draft"),
+    categoryName: String(row.category_name || "Productivity"),
+    badgeOk: Boolean(row.badge_ok),
+    dealOffer: String(row.deal_offer || ""),
+    createdAt: String(row.created_at || ""),
+  }));
+
   return (
     <AdminDashboard
       adminEmail={user.email ?? ""}
+      initialDomainRating={domainRating}
+      initialPromoOffer={promoOffer}
+      adminDrafts={adminDrafts}
       overviewStats={overviewStats}
       apps={apps}
       categories={categories}

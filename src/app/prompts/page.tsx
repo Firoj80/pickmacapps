@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { AGENT_PROMPTS, PROMPT_SECTIONS } from "@/lib/prompts-data";
 import { AskAiSection } from "@/components/ask-ai";
+import { TerminalPromptIcon } from "@/components/developer-icons";
 
 export const metadata: Metadata = {
   title: "Prompts for your coding agent",
@@ -16,6 +17,9 @@ export default function PromptsPage() {
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
       {/* Header */}
       <div className="max-w-2xl">
+        <div className="mb-5 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-[#F43F5E]/20 bg-[#F43F5E]/15">
+          <TerminalPromptIcon className="h-7 w-7" />
+        </div>
         <h1 className="text-[34px] font-bold tracking-[-0.03em] text-ink sm:text-[40px]">
           Prompts for your coding agent
         </h1>
