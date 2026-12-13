@@ -4,7 +4,11 @@ import Link from "next/link";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 import { getHomepageData } from "@/lib/catalog";
-import { getPromoOffer } from "@/lib/site-metrics";
+import {
+  applyPromoDiscountCents,
+  getPromoOffer,
+  type PromoOfferConfig,
+} from "@/lib/site-metrics";
 import { InlineAlert } from "@/components/inline-alert";
 import { OptimizedImage } from "@/components/optimized-image";
 import { PromoCouponBox } from "@/components/promo-coupon-box";
@@ -54,7 +58,7 @@ function formatWholeOrCents(priceCents: number): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(dollars);
 }
 
-async function LaunchPricingCards() {
+async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig }) {
   const prices: Partial<Record<LaunchPlan, number>> = {};
   let priceError = "";
   try {
@@ -97,6 +101,12 @@ async function LaunchPricingCards() {
       <ul className="mx-auto mt-12 grid max-w-[900px] grid-cols-1 gap-4 sm:grid-cols-3">
         {tiers.map((tier) => {
           const priceCents = prices[tier.plan];
+          const discounted =
+            priceCents !== undefined
+              ? applyPromoDiscountCents(priceCents, promoOffer)
+              : null;
+          const displayCents = discounted ? discounted.finalCents : priceCents;
+          const hasDiscount = Boolean(discounted && discounted.discountPercent > 0);
           return (
             <li
               key={tier.plan}
@@ -113,11 +123,18 @@ async function LaunchPricingCards() {
               <h2 className="text-[15px] font-semibold text-ink">
                 {LAUNCH_PLANS[tier.plan].label}
               </h2>
-              <p className="mt-4 text-[48px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
-                {priceCents === undefined ? "—" : formatWholeOrCents(priceCents)}
-              </p>
+              <div className="mt-4 flex items-baseline gap-2.5">
+                <p className="text-[48px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                  {displayCents === undefined ? "—" : formatWholeOrCents(displayCents)}
+                </p>
+                {hasDiscount && priceCents !== undefined && (
+                  <span className="text-[18px] font-semibold tabular-nums text-muted line-through">
+                    {formatWholeOrCents(priceCents)}
+                  </span>
+                )}
+              </div>
               <p className="mt-2 mb-6 text-[14px] text-muted">
-                {tierNote(tier.plan, priceCents)}
+                {tierNote(tier.plan, displayCents)}
               </p>
 
               {priceCents !== undefined ? (
@@ -359,7 +376,7 @@ export default async function PricingPage() {
             <div className="mx-auto mt-12 h-56 max-w-[900px] animate-pulse rounded-[22px] bg-surface" />
           }
         >
-          <LaunchPricingCards />
+          <LaunchPricingCards promoOffer={promoOffer} />
         </Suspense>
 
         {/* Free Launch Strip */}

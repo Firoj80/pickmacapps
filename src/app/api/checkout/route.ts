@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createLaunchCheckout, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { getPromoOffer } from "@/lib/site-metrics";
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
@@ -69,6 +70,10 @@ export async function POST(request: Request) {
   const cookieJar = await cookies();
 
   try {
+    const promoOffer = await getPromoOffer();
+    const serverDiscountCode =
+      promoOffer.enabled && promoOffer.couponCode ? promoOffer.couponCode : undefined;
+
     const checkoutUrl = await createLaunchCheckout({
       appId: String(app.id),
       appName: String(app.name),
@@ -80,6 +85,7 @@ export async function POST(request: Request) {
       returnUrl,
       mlVisitorId: cookieJar.get("ml_vid")?.value ?? "",
       mlSessionId: cookieJar.get("ml_sid")?.value ?? "",
+      discountCode: serverDiscountCode,
     });
 
     return NextResponse.json({ ok: true, checkoutUrl });

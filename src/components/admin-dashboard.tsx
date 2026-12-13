@@ -939,7 +939,7 @@ export function AdminDashboard({
                     />
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div>
                       <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                         Offer Name (on /pricing)
@@ -952,6 +952,27 @@ export function AdminDashboard({
                         }
                         placeholder="New Year Launch Offer"
                         className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-950 focus:border-blue-500 focus:outline-none dark:border-white/15 dark:bg-black/40 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                        Discount % (0–100)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={offerForm.discountPercent ?? 0}
+                        onChange={(e) => {
+                          const pct = Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0)));
+                          setOfferForm((prev) => ({
+                            ...prev,
+                            discountPercent: pct,
+                            discountText: pct > 0 ? `${pct}% off` : prev.discountText,
+                          }));
+                        }}
+                        placeholder="30"
+                        className="mt-1.5 h-10 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm font-semibold text-zinc-950 focus:border-blue-500 focus:outline-none dark:border-white/15 dark:bg-black/40 dark:text-white"
                       />
                     </div>
                     <div>

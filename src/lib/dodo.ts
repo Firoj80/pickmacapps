@@ -262,9 +262,11 @@ export async function createLaunchCheckout(input: {
   returnUrl: string;
   mlVisitorId: string;
   mlSessionId: string;
+  discountCode?: string;
 }) {
   const apiKey = getDodoApiKey();
   const productId = getDodoProductId(input.plan);
+  const cleanDiscountCode = input.discountCode?.trim();
 
   const res = await fetch(`${dodoBase()}/checkouts`, {
     method: "POST",
@@ -276,6 +278,7 @@ export async function createLaunchCheckout(input: {
       product_cart: [{ product_id: productId, quantity: 1 }],
       customer: { email: input.email, name: input.name },
       return_url: input.returnUrl,
+      ...(cleanDiscountCode ? { discount_code: cleanDiscountCode } : {}),
       metadata: {
         app_id: input.appId,
         app_name: input.appName,
@@ -284,6 +287,7 @@ export async function createLaunchCheckout(input: {
         product_id: productId,
         start_date: input.startDate,
         days: String(LAUNCH_PLANS[input.plan].days),
+        discount_code: cleanDiscountCode ?? "",
         ml_visitor_id: input.mlVisitorId,
         ml_session_id: input.mlSessionId,
       },

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { applyPromoDiscountCents, type PromoOfferConfig } from "@/lib/site-metrics";
 import { InlineAlert } from "@/components/inline-alert";
 
 export interface LaunchableApp {
@@ -19,12 +20,14 @@ export function LaunchCheckoutForm({
   initialStartDate,
   priceCentsByPlan,
   pricingError,
+  promoOffer = null,
 }: {
   apps: LaunchableApp[];
   initialPlan?: LaunchPlan;
   initialStartDate: string;
   priceCentsByPlan: Partial<Record<LaunchPlan, number>>;
   pricingError: string;
+  promoOffer?: PromoOfferConfig | null;
 }) {
   const [plan, setPlan] = useState<LaunchPlan>(initialPlan);
   const [appId, setAppId] = useState(apps[0]?.id ?? "");
@@ -89,28 +92,47 @@ export function LaunchCheckoutForm({
         <label className="block text-[13.5px] font-semibold text-ink">Package</label>
         <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {(Object.entries(LAUNCH_PLANS) as Array<[LaunchPlan, (typeof LAUNCH_PLANS)[LaunchPlan]]>).map(
-            ([key, info]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setPlan(key)}
-                data-ml-goal="pricing_cta"
-                data-ml-goal-plan={key}
-                className={`rounded-2xl border p-3.5 text-left transition cursor-pointer ${
-                  plan === key
-                    ? "border-accent bg-accent/10 ring-1 ring-accent/30"
-                    : "border-line bg-canvas hover:border-line-2"
-                }`}
-              >
-                <p className="text-[13px] font-semibold text-ink">{info.label}</p>
-                <p className="mt-1 text-[20px] font-bold text-ink">
-                  {formatPrice(priceCentsByPlan[key])}
-                </p>
-                <p className="text-[11.5px] text-muted">{info.days} days</p>
-              </button>
-            ),
+            ([key, info]) => {
+              const rawCents = priceCentsByPlan[key];
+              const discounted =
+                typeof rawCents === "number" ? applyPromoDiscountCents(rawCents, promoOffer) : null;
+              const finalCents = discounted ? discounted.finalCents : rawCents;
+              const hasDiscount = Boolean(discounted && discounted.discountPercent > 0);
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setPlan(key)}
+                  data-ml-goal="pricing_cta"
+                  data-ml-goal-plan={key}
+                  className={`rounded-2xl border p-3.5 text-left transition cursor-pointer ${
+                    plan === key
+                      ? "border-accent bg-accent/10 ring-1 ring-accent/30"
+                      : "border-line bg-canvas hover:border-line-2"
+                  }`}
+                >
+                  <p className="text-[13px] font-semibold text-ink">{info.label}</p>
+                  <div className="mt-1 flex items-baseline gap-1.5">
+                    <p className="text-[20px] font-bold text-ink">
+                      {formatPrice(finalCents)}
+                    </p>
+                    {hasDiscount && typeof rawCents === "number" && (
+                      <span className="text-[12px] text-muted line-through">
+                        {formatPrice(rawCents)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11.5px] text-muted">{info.days} days</p>
+                </button>
+              );
+            },
           )}
         </div>
+        {promoOffer?.enabled && promoOffer.couponCode && (
+          <p className="mt-2 text-[12px] font-medium text-accent">
+            Offer applied: {promoOffer.discountText || `${promoOffer.discountPercent ?? 0}% off`} ({promoOffer.couponCode} auto-applied at Dodo checkout)
+          </p>
+        )}
       </div>
 
       {/* App Picker */}
