@@ -66,13 +66,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen flex flex-col bg-canvas text-ink">
         <MinilyticsIntegration />
         <ToastProvider>
-          <div data-site-chrome>
+          <div data-site-chrome className="contents">
             <Suspense fallback={<header className="sticky top-0 z-40 h-16 border-b border-line bg-canvas/85 backdrop-blur-xl" />}>
               <GlobalHeader />
             </Suspense>
           </div>
           <div className="flex-1 flex flex-col">{children}</div>
-          <div data-site-chrome>
+          <div data-site-chrome className="contents">
             <SiteFooter />
           </div>
         </ToastProvider>
