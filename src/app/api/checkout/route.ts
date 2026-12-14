@@ -47,26 +47,43 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose today or a future start date." }, { status: 400 });
   }
 
-  const { data: app, error: appError } = await supabase
-    .from("apps")
-    .select("id, name, slug, user_id, status")
-    .eq("id", appId)
-    .eq("user_id", user.id)
-    .eq("status", "published")
-    .maybeSingle();
+  const [{ data: publishedApp, error: appError }, { data: pendingSub, error: subError }] =
+    await Promise.all([
+      supabase
+        .from("apps")
+        .select("id, name, slug, user_id, status")
+        .eq("id", appId)
+        .eq("user_id", user.id)
+        .eq("status", "published")
+        .maybeSingle(),
+      supabase
+        .from("submissions")
+        .select("id, app_name, user_id, status")
+        .eq("id", appId)
+        .eq("user_id", user.id)
+        .eq("status", "pending")
+        .maybeSingle(),
+    ]);
 
-  if (appError) {
+  if (appError || subError) {
     return NextResponse.json({ error: "Unable to verify the selected app." }, { status: 500 });
   }
+  const app = publishedApp
+    ? { id: String(publishedApp.id), name: String(publishedApp.name), slug: String(publishedApp.slug) }
+    : pendingSub
+      ? { id: String(pendingSub.id), name: String(pendingSub.app_name), slug: "" }
+      : null;
   if (!app) {
     return NextResponse.json(
-      { error: "Choose a published app from your own account." },
+      { error: "Choose a published or pending app from your own account." },
       { status: 404 },
     );
   }
 
   const origin = new URL(request.url).origin;
-  const returnUrl = `${origin}/dashboard?launch=success&app=${encodeURIComponent(String(app.slug))}`;
+  const returnUrl = app.slug
+    ? `${origin}/dashboard?launch=success&app=${encodeURIComponent(app.slug)}`
+    : `${origin}/dashboard?launch=success`;
   const cookieJar = await cookies();
 
   try {

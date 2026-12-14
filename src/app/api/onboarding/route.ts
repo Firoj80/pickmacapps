@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { notifyUserRegistered } from "@/lib/telegram";
 import {
   decodeImageDataUrl,
   InvalidImageError,
@@ -123,6 +124,13 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: currentProfile } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle();
+  const isNewRegistration = !currentProfile?.username;
+
   const { error: upsertErr } = await supabase.from("profiles").upsert(
     {
       id: user.id,
@@ -139,6 +147,19 @@ export async function POST(request: Request) {
 
   if (upsertErr) {
     return NextResponse.json({ error: upsertErr.message }, { status: 400 });
+  }
+
+  if (isNewRegistration) {
+    const rawProvider =
+      (typeof user.app_metadata?.provider === "string" && user.app_metadata.provider) ||
+      user.identities?.[0]?.provider ||
+      "email";
+    await notifyUserRegistered({
+      name,
+      username,
+      email: user.email || "",
+      method: rawProvider,
+    });
   }
 
   return NextResponse.json({ ok: true, username });

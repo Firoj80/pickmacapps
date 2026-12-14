@@ -7,6 +7,8 @@ import {
   verifyDodoSignature,
 } from "@/lib/dodo";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { approveSubmissionById } from "@/lib/submission-moderation";
+import { notifyPaidAppAutoApproved } from "@/lib/telegram";
 
 type DodoPaymentEvent = {
   type?: string;
@@ -108,9 +110,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Payment fulfillment is not configured." }, { status: 500 });
   }
 
-  const { data: app, error: appError } = await supabase
+  let { data: app, error: appError } = await supabase
     .from("apps")
-    .select("id, name, user_id, status")
+    .select("id, name, slug, user_id, status")
     .eq("id", appId)
     .maybeSingle();
 
@@ -118,6 +120,31 @@ export async function POST(request: Request) {
     console.error("Unable to verify app for Dodo payment:", appError.message);
     return NextResponse.json({ error: "Unable to verify the paid app." }, { status: 500 });
   }
+
+  let autoApproved = false;
+  if (!app) {
+    const { data: pendingSub } = await supabase
+      .from("submissions")
+      .select("id, user_id, status")
+      .eq("id", appId)
+      .eq("user_id", userId)
+      .eq("status", "pending")
+      .maybeSingle();
+
+    if (pendingSub) {
+      const approval = await approveSubmissionById(supabase, appId);
+      if (approval.ok && approval.status === "approved") {
+        autoApproved = !approval.alreadyApproved;
+        const reload = await supabase
+          .from("apps")
+          .select("id, name, slug, user_id, status")
+          .eq("id", appId)
+          .maybeSingle();
+        app = reload.data;
+      }
+    }
+  }
+
   if (!app || app.status !== "published" || app.user_id !== userId) {
     return NextResponse.json({ error: "Payment does not match a published app owner." }, { status: 400 });
   }
@@ -142,6 +169,15 @@ export async function POST(request: Request) {
     console.error("Unable to fulfill Dodo payment:", fulfillmentError.message);
     return NextResponse.json({ error: "Unable to fulfill payment." }, { status: 500 });
   }
+
+  await notifyPaidAppAutoApproved({
+    appName: String(app.name),
+    slug: String(app.slug),
+    plan: LAUNCH_PLANS[plan].label,
+    amountMinor: data.total_amount,
+    currency: currency || "USD",
+    autoApproved,
+  });
 
   revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json({ ok: true });

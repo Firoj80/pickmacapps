@@ -6,6 +6,7 @@ import { CATEGORY_MAP } from "@/lib/categories-data";
 import { getYouTubeVideoId } from "@/lib/youtube";
 import { getListingAccess, isLiveListing } from "@/lib/listing-access";
 import { formatUsdPriceLabel } from "@/lib/catalog-types";
+import { notifySubmissionPending } from "@/lib/telegram";
 
 /**
  * The single editor endpoint behind DraftEditor (/submit/[id]).
@@ -138,6 +139,19 @@ export async function PATCH(
     const { error } = await db.from("submissions").update(updates).eq("id", id);
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    if (action === "publish" && status === "pending" && existing.status !== "pending") {
+      await notifySubmissionPending({
+        id,
+        appName: updates.app_name,
+        tagline: updates.tagline,
+        website: updates.website,
+        categoryName: updates.category_name,
+        pricing: updates.pricing,
+        priceLabel: updates.price_label,
+        submitterEmail: existing.email ? String(existing.email) : user.email || "",
+        source: "web",
+      });
     }
   }
 

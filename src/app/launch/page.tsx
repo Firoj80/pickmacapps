@@ -32,19 +32,38 @@ async function LaunchContent({
     redirect(`/login?next=${encodeURIComponent(`/launch?plan=${initialPlan}`)}`);
   }
 
-  const { data: userApps } = await supabase
-    .from("apps")
-    .select("id, name, slug, icon")
-    .eq("user_id", user.id)
-    .eq("status", "published")
-    .order("created_at", { ascending: false });
+  const [{ data: userApps }, { data: pendingSubs }] = await Promise.all([
+    supabase
+      .from("apps")
+      .select("id, name, slug, icon")
+      .eq("user_id", user.id)
+      .eq("status", "published")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("submissions")
+      .select("id, app_name, icon")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false }),
+  ]);
 
-  const apps: LaunchableApp[] = (userApps ?? []).map((a) => ({
-    id: String(a.id),
-    name: String(a.name),
-    slug: String(a.slug),
-    icon: String(a.icon || ""),
-  }));
+  const publishedIds = new Set((userApps ?? []).map((a) => String(a.id)));
+  const apps: LaunchableApp[] = [
+    ...(userApps ?? []).map((a) => ({
+      id: String(a.id),
+      name: String(a.name),
+      slug: String(a.slug),
+      icon: String(a.icon || ""),
+    })),
+    ...(pendingSubs ?? [])
+      .filter((s) => !publishedIds.has(String(s.id)))
+      .map((s) => ({
+        id: String(s.id),
+        name: `${String(s.app_name)} (Pending — auto-approves on payment)`,
+        slug: String(s.id),
+        icon: String(s.icon || ""),
+      })),
+  ];
 
   const priceCentsByPlan: Partial<Record<LaunchPlan, number>> = {};
   let pricingError = "";

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { ALL_CATEGORIES, CATEGORY_MAP } from "@/lib/categories-data";
+import { notifySubmissionPending } from "@/lib/telegram";
 
 const PROTOCOL_VERSION = "2024-11-05";
 
@@ -207,6 +208,17 @@ export async function POST(
       }
 
       const row = Array.isArray(subData) ? subData[0] : subData;
+      if (row?.submission_id && (row?.status ?? "pending") === "pending") {
+        await notifySubmissionPending({
+          id: String(row.submission_id),
+          appName,
+          tagline,
+          website,
+          categoryName,
+          pricing,
+          source: "mcp",
+        });
+      }
       return rpcResult(id, {
         content: [
           {
