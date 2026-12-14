@@ -54,7 +54,7 @@ async function HomeContent() {
           ],
         }}
       />
-      <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1140px] flex-1 px-5 sm:px-6 lg:px-8">
         {/* 1. HERO SECTION */}
         <section className="flex flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
           {/* Status / SEO Pill */}
@@ -71,7 +71,7 @@ async function HomeContent() {
           </Link>
 
           {/* Display H1 */}
-          <h1 className="mt-5 max-w-4xl text-[38px] font-extrabold leading-[1.06] tracking-[-0.035em] text-ink sm:text-[54px] lg:text-[62px]">
+          <h1 className="mt-5 max-w-4xl text-[44px] font-bold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[58px] lg:text-[66px]">
             Best Hand-Picked Mac Apps
             <br />
             <span className="inline-flex items-center align-middle text-muted">
@@ -85,15 +85,15 @@ async function HomeContent() {
           </p>
 
           {/* Overlapping 8-Icon Fan */}
-          <div className="mt-6 hidden sm:flex sm:justify-center">
+          <div className="mt-6 flex max-w-full justify-center overflow-x-auto [scrollbar-width:none]">
             <HeroIcons apps={data.heroIcons} />
           </div>
 
           {/* Dual CTAs */}
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex w-full max-w-[260px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-3">
             <a
               href="#latest"
-              className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:brightness-110"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:brightness-110"
             >
               <Compass className="h-4 w-4" />
               <span>Browse apps</span>
@@ -101,7 +101,7 @@ async function HomeContent() {
             <Link
               href="/submit"
               data-ml-goal="signup_click"
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-[14px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
             >
               <SubmitMascotIcon className="h-4 w-4 shrink-0" />
               <span>Submit your app</span>
@@ -109,7 +109,7 @@ async function HomeContent() {
           </div>
         </section>
 
-        {/* 2. FEATURED GRID */}
+        {/* 2. FEATURED GRID (Horizontal snap carousel on mobile, grid on sm+) */}
         <section id="featured" aria-labelledby="featured-heading" className="py-8">
           <div className="flex items-center justify-between gap-4">
             <h2 id="featured-heading" className="text-[22px] font-bold tracking-tight text-ink">
@@ -124,9 +124,11 @@ async function HomeContent() {
             </Link>
           </div>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="-mx-5 mt-5 flex gap-3.5 overflow-x-auto px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
             {data.featuredApps.map((app) => (
-              <FeaturedAppCard key={app.slug} app={app} />
+              <div key={app.slug} className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <FeaturedAppCard app={app} />
+              </div>
             ))}
           </div>
         </section>

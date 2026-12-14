@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
-import { applyPromoDiscountCents, type PromoOfferConfig } from "@/lib/site-metrics";
+import { applyPromoDiscountCents, type PromoOfferConfig } from "@/lib/promo-offer";
 import { InlineAlert } from "@/components/inline-alert";
 
 export interface LaunchableApp {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getHomepageData } from "@/lib/catalog";
+import { pricingText } from "@/lib/catalog-types";
 
 const PROTOCOL_VERSION = "2024-11-05";
 
@@ -93,7 +94,7 @@ export async function POST(request: Request) {
           slug: a.slug,
           tagline: a.tagline,
           category: a.categoryName,
-          pricing: a.priceLabel || a.pricing,
+          pricing: pricingText(a),
           url: `https://pickmacapps.store/apps/${a.slug}`,
         }));
 

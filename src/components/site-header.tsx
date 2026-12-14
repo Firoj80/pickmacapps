@@ -363,7 +363,7 @@ export function SiteHeader({
             </button>
 
             {user ? (
-              <div className="hidden sm:inline-flex items-center gap-2">
+              <div className="inline-flex items-center gap-2">
                 {!user.onboarded ? (
                   <Link
                     href={`/onboarding?next=${encodeURIComponent(pathname || "/")}`}
@@ -414,7 +414,7 @@ export function SiteHeader({
             <Link
               href="/submit"
               data-ml-goal="signup_click"
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-[13px] font-semibold text-canvas shadow-xs transition hover:opacity-90"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink pr-4 pl-3 text-[13.5px] font-semibold text-canvas shadow-xs transition hover:opacity-90 max-[359px]:px-2.5"
             >
               <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
               <span>Submit</span>
@@ -423,7 +423,7 @@ export function SiteHeader({
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              aria-label="Toggle menu"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
               className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink cursor-pointer"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -431,43 +431,109 @@ export function SiteHeader({
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Dropdown Drawer (MacBase-style) */}
         {mobileMenuOpen && (
-          <div className="border-t border-line bg-surface px-4 py-4 lg:hidden">
-            <div className="flex flex-col gap-1 text-[14px] font-medium">
+          <div className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-line bg-canvas px-5 py-5 lg:hidden">
+            {/* 1. Primary 2-column rounded cards */}
+            <div className="grid grid-cols-2 gap-2 text-[13.5px] font-medium">
               {[
                 { label: "Apps", href: "/apps" },
-                { label: "Featured", href: "/#featured" },
-                { label: "Categories", href: "/categories" },
                 { label: "Alternatives", href: "/alternatives" },
+                { label: "Open Source", href: "/#open-source" },
+                { label: "Offline Apps", href: "/#offline" },
+                { label: "Featured", href: "/#featured" },
                 { label: "Blog", href: "/blog" },
-                { label: "Pricing", href: "/pricing" },
+                { label: "All categories", href: "/categories" },
               ].map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl px-3 py-2 text-body hover:bg-surface-2 hover:text-ink"
+                  className="rounded-xl border border-line bg-surface px-3.5 py-2.5 text-ink transition hover:bg-surface-2"
                 >
                   {item.label}
                 </Link>
               ))}
+            </div>
+
+            {/* 2. Categories 2-column grid */}
+            <div className="mt-5">
+              <p className="px-1 text-[12px] font-medium text-muted">Categories</p>
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
+                {navCategories.slice(0, 8).map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    href={`/categories/${cat.slug}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-2 py-2 text-[13px] font-medium text-ink transition hover:bg-surface"
+                  >
+                    <CategoryIcon slug={cat.slug} size="sm" />
+                    <span className="truncate">{cat.name}</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Developers 1-column list */}
+            <div className="mt-5 border-t border-line pt-4">
+              <p className="px-1 text-[12px] font-medium text-muted">Developers</p>
+              <div className="mt-2 flex flex-col gap-0.5 text-[14px] font-medium">
+                {[
+                  { label: "Submit an app", href: "/submit" },
+                  { label: "Submit with your AI agent", href: "/submit#mcp" },
+                  { label: "Get the badge", href: "/badge" },
+                  { label: "Prompts for your agent", href: "/prompts" },
+                  { label: "Pricing", href: "/pricing" },
+                ].map((item) => (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-xl px-2 py-2 text-ink transition hover:bg-surface"
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Account / Claim */}
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-[13.5px] font-medium">
               {!user && unclaimedAppCount > 0 && (
                 <Link
                   href="/claim"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-xl px-3 py-2 font-semibold text-accent hover:bg-surface-2"
+                  className="rounded-full border border-accent/40 bg-accent/10 px-4 py-1.5 font-semibold text-accent"
                 >
                   Claim your app
                 </Link>
               )}
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2 text-body hover:bg-surface-2 hover:text-ink"
-              >
-                {user ? user.email || "Account" : "Sign in"}
-              </Link>
+              {user ? (
+                <>
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-full border border-line bg-surface px-4 py-1.5 text-ink"
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/settings"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="rounded-full border border-line bg-surface px-4 py-1.5 text-muted"
+                  >
+                    Settings
+                  </Link>
+                </>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-full border border-line bg-surface px-4 py-1.5 text-ink"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </div>
         )}

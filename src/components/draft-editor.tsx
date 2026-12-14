@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X } from "lucide-react";
 import { ALL_CATEGORIES } from "@/lib/categories-data";
+import { formatUsdPriceLabel, stripCurrencyPrefix } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
 import { InlineAlert } from "@/components/inline-alert";
 import { useToast } from "@/components/toast";
@@ -172,7 +173,7 @@ export function DraftEditor({
   const [trialUrl, setTrialUrl] = useState(initial.trialUrl);
   const [notarized, setNotarized] = useState(initial.notarized);
   const [pricing, setPricing] = useState(initial.pricing);
-  const [priceLabel, setPriceLabel] = useState(initial.priceLabel);
+  const [priceLabel, setPriceLabel] = useState(() => stripCurrencyPrefix(initial.priceLabel).trim());
   const [trialDuration, setTrialDuration] = useState(initial.trialDuration);
   const [macosVersion, setMacosVersion] = useState(initial.macosVersion);
   const [appleSilicon, setAppleSilicon] = useState(initial.appleSilicon);
@@ -286,7 +287,7 @@ export function DraftEditor({
           trialUrl,
           notarized,
           pricing,
-          priceLabel,
+          priceLabel: pricing === "free" ? "" : formatUsdPriceLabel(priceLabel),
           trialDuration,
           macosVersion,
           appleSilicon,
@@ -829,14 +830,17 @@ export function DraftEditor({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-[13px] font-medium text-ink">Price</label>
-                  <input
-                    type="text"
-                    value={priceLabel}
-                    onChange={(e) => setPriceLabel(e.target.value)}
-                    placeholder="9.00"
-                    className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
-                  />
-                  <p className="mt-1 text-[12px] text-muted">In US dollars. The lowest, if there are several.</p>
+                  <div className="mt-1.5 flex h-11 w-full items-center rounded-xl bg-surface-2 px-3.5 focus-within:bg-canvas focus-within:ring-2 focus-within:ring-accent">
+                    <span className="mr-1.5 select-none text-[14px] font-medium text-muted">$</span>
+                    <input
+                      type="text"
+                      value={priceLabel}
+                      onChange={(e) => setPriceLabel(stripCurrencyPrefix(e.target.value))}
+                      placeholder="9.00"
+                      className="h-full w-full bg-transparent text-[14px] text-ink outline-none"
+                    />
+                  </div>
+                  <p className="mt-1 text-[12px] text-muted">In US dollars ($ only). The lowest, if there are several.</p>
                 </div>
                 <div>
                   <div className="flex items-center gap-2 text-[13px]">
@@ -1375,7 +1379,9 @@ export function DraftEditor({
               <span className="rounded-full bg-surface-2 px-3 py-1">
                 {appleSilicon ? "Apple Silicon & Universal" : "Intel"}
               </span>
-              {priceLabel && <span className="rounded-full bg-surface-2 px-3 py-1">${priceLabel}</span>}
+              {pricing !== "free" && formatUsdPriceLabel(priceLabel) && (
+                <span className="rounded-full bg-surface-2 px-3 py-1">{formatUsdPriceLabel(priceLabel)}</span>
+              )}
             </div>
           </div>
         </div>

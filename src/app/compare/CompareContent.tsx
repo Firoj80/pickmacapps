@@ -3,13 +3,13 @@
 import { Monitor, X } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
-import { appWebsiteRel } from "@/lib/catalog-types";
+import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
 import { useState, type ReactNode } from "react";
 
 function specRows(app: AppItem): Array<{ label: string; value: string | ReactNode }> {
   return [
     { label: "Category", value: app.categoryName },
-    { label: "Pricing", value: <span key="pricing" className="font-medium">{app.priceLabel || "Free"}</span> },
+    { label: "Pricing", value: <span key="pricing" className="font-medium">{pricingText(app)}</span> },
     { label: "Apple Silicon", value: app.appleSilicon !== false ? "Native" : "Intel only" },
     { label: "macOS Version", value: app.macosVersion || "macOS 14 or later" },
     { label: "Works Offline", value: app.isOffline ? "Yes" : "No" },
@@ -222,7 +222,7 @@ export function CompareContent({
                 />
                 <div>
                   <p className="text-[14px] font-semibold text-ink">{app.name}</p>
-                  <p className="text-[12px] text-muted">{app.priceLabel || "Free"}</p>
+                  <p className="text-[12px] text-muted">{pricingText(app)}</p>
                 </div>
               </div>
               <p className="mb-4 line-clamp-3 text-[13px] leading-relaxed text-muted">

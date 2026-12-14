@@ -20,8 +20,8 @@ export function BlogListClient({ posts }: { posts: PostItem[] }) {
 
   return (
     <>
-      {/* Category Filter Pills */}
-      <div className="mt-6 flex flex-wrap items-center gap-2">
+      {/* Category Filter Pills (edge-to-edge scroll on mobile) */}
+      <div className="-mx-5 mt-6 flex items-center gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {BLOG_CATEGORIES.map((cat) => {
           const active = selected === cat;
           return (
@@ -29,7 +29,7 @@ export function BlogListClient({ posts }: { posts: PostItem[] }) {
               key={cat}
               type="button"
               onClick={() => setSelected(cat)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition cursor-pointer ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition cursor-pointer ${
                 active
                   ? "border-ink bg-ink text-canvas"
                   : "border-line bg-surface text-muted hover:border-line-2 hover:text-ink"

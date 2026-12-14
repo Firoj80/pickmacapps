@@ -44,7 +44,7 @@ export function SiteFooter() {
 
   return (
     <footer className="mt-20 border-t border-line bg-surface">
-      <div className="mx-auto max-w-[1140px] px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1140px] px-5 py-12 sm:px-6 lg:px-8">
         {/* 1. Ask AI About PickMacApps Row */}
         <AskAiSection variant="footer" />
 

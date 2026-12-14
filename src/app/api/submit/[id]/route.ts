@@ -5,6 +5,7 @@ import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { CATEGORY_MAP } from "@/lib/categories-data";
 import { getYouTubeVideoId } from "@/lib/youtube";
 import { getListingAccess, isLiveListing } from "@/lib/listing-access";
+import { formatUsdPriceLabel } from "@/lib/catalog-types";
 
 /**
  * The single editor endpoint behind DraftEditor (/submit/[id]).
@@ -107,7 +108,10 @@ export async function PATCH(
     pricing: ["free", "freemium", "paid", "subscription"].includes(String(body.pricing))
       ? String(body.pricing)
       : "free",
-    price_label: String(body.priceLabel ?? "").trim() || null,
+    price_label:
+      String(body.pricing) === "free"
+        ? null
+        : formatUsdPriceLabel(String(body.priceLabel ?? "")) || null,
     trial_duration: String(body.trialDuration ?? "").trim() || null,
     macos_version: String(body.macosVersion ?? "macOS 14 Sonoma or later").trim(),
     apple_silicon: body.appleSilicon !== false,

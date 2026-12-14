@@ -13,8 +13,8 @@ export default function BlogPage() {
   const posts = mapCatalogPosts();
 
   return (
-    <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
-      <h1 className="text-[32px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
+    <main className="mx-auto w-full max-w-[1140px] flex-1 px-5 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
+      <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[42px]">
         Blog
       </h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">

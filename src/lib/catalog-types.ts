@@ -138,8 +138,26 @@ export function appWebsiteRel(
   return "noopener noreferrer nofollow";
 }
 
+const CURRENCY_STRIP_RE = /(?:€|£|₹|¥|\$|\b(?:usd|eur|gbp|inr|cad|aud|chf)\b)\s*/gi;
+
+export function stripCurrencyPrefix(raw?: string | null): string {
+  if (!raw) return "";
+  return raw.replace(CURRENCY_STRIP_RE, "").replace(/\s{2,}/g, " ");
+}
+
+export function formatUsdPriceLabel(raw?: string | null): string {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return "";
+  if (/^free\b/i.test(trimmed)) return trimmed;
+  const cleaned = stripCurrencyPrefix(trimmed).trim();
+  if (!cleaned) return "";
+  if (/^free\b/i.test(cleaned)) return cleaned;
+  return `$${cleaned}`;
+}
+
 export function pricingText(app: Pick<AppItem, "pricing" | "priceLabel">): string {
-  if (app.priceLabel) return app.priceLabel;
+  const formatted = formatUsdPriceLabel(app.priceLabel);
+  if (formatted) return formatted;
   if (app.pricing === "free") return "Free";
   if (app.pricing === "freemium") return "Freemium";
   if (app.pricing === "subscription") return "Subscription";

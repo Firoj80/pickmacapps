@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { getAppBySlug, getAppsInCategory, getHomepageData } from "@/lib/catalog";
-import { appWebsiteRel, pricingText } from "@/lib/catalog-types";
+import { appWebsiteRel, formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
@@ -159,8 +159,9 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
   const showAppStoreCta =
     appStoreHref && appStoreHref !== websiteUrl && appStoreHref !== trialHref;
   const isPaid = app.pricing === "paid" || app.pricing === "subscription";
+  const formattedPrice = formatUsdPriceLabel(app.priceLabel);
   const websiteCtaLabel = isPaid
-    ? `Buy on website${app.priceLabel ? ` · ${app.priceLabel}` : ""}`
+    ? `Buy on website${formattedPrice ? ` · ${formattedPrice}` : ""}`
     : showTrialCta
       ? "Visit website"
       : "Download";

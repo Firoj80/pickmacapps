@@ -3,8 +3,10 @@ import { canOptimizeImageSource } from "@/lib/optimized-image-hosts";
 
 export function OptimizedImage(props: ImageProps) {
   const { alt, ...imageProps } = props;
+  const isRemote = typeof imageProps.src === "string" && /^https?:\/\//i.test(imageProps.src);
   const canOptimize =
-    typeof imageProps.src !== "string" || canOptimizeImageSource(imageProps.src);
+    !isRemote &&
+    (typeof imageProps.src !== "string" || canOptimizeImageSource(imageProps.src));
 
   return (
     <Image

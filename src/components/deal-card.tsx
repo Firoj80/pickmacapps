@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Check, ChevronRight, Copy, Tag } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
-import { pricingText } from "@/lib/catalog-types";
+import { formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 
@@ -135,7 +135,7 @@ export function DealSidebarCard({
 
           <p className="mt-4 text-[18px] font-bold tracking-tight text-ink">
             {badge}
-            {priceLabel ? ` (${priceLabel})` : ""}
+            {formatUsdPriceLabel(priceLabel) ? ` (${formatUsdPriceLabel(priceLabel)})` : ""}
           </p>
 
           <div className="mt-3 flex items-center gap-4 text-[12.5px]">
