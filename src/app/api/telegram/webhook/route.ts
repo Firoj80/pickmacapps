@@ -4,6 +4,7 @@ import {
   answerTelegramCallback,
   editTelegramMessage,
   getTelegramConfig,
+  sendTelegramMessage,
 } from "@/lib/telegram";
 import {
   approveSubmissionById,
@@ -18,6 +19,7 @@ interface TelegramCallbackQuery {
     text?: string;
     chat?: {
       id: number | string;
+      username?: string;
     };
   };
 }
@@ -38,6 +40,15 @@ function escapeHtml(value: string): string {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+export async function GET() {
+  const cfg = getTelegramConfig();
+  return NextResponse.json({
+    ok: true,
+    botConfigured: Boolean(cfg?.botToken && cfg?.chatId),
+    webhookSecretConfigured: Boolean(cfg?.webhookSecret),
+  });
 }
 
 export async function POST(request: Request) {
@@ -68,7 +79,13 @@ export async function POST(request: Request) {
   }
 
   const chatId = callbackQuery.message?.chat?.id;
-  if (String(chatId ?? "") !== cfg.chatId) {
+  const chatUsername = callbackQuery.message?.chat?.username;
+  const isAuthorizedChat =
+    String(chatId ?? "") === cfg.chatId ||
+    (cfg.chatId.startsWith("@") &&
+      typeof chatUsername === "string" &&
+      chatUsername.toLowerCase() === cfg.chatId.slice(1).toLowerCase());
+  if (!isAuthorizedChat) {
     await answerTelegramCallback(callbackQuery.id, "Unauthorized chat.", true);
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
@@ -124,6 +141,16 @@ export async function POST(request: Request) {
         chatId,
         messageId,
         `${originalText}\n\n✅ <b>Approved & Published</b>\n${liveUrl}`,
+      );
+    }
+    if (!result.alreadyApproved) {
+      await sendTelegramMessage(
+        [
+          "✅ <b>App Approved & Published</b>",
+          "",
+          `<b>App:</b> ${escapeHtml(result.appName)}`,
+          `<b>Live URL:</b> ${liveUrl}`,
+        ].join("\n"),
       );
     }
     return NextResponse.json({ ok: true, status: "approved", slug: result.slug });

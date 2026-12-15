@@ -27,9 +27,9 @@ function CompactSidebarList({
           {icon}
           <span>{title}</span>
         </h3>
-        <a href={seeAllHref} className="text-[12px] font-medium text-muted hover:text-ink">
+        <Link href={seeAllHref} className="text-[12px] font-medium text-muted hover:text-ink">
           See all
-        </a>
+        </Link>
       </div>
 
       <div className="mt-3 space-y-2.5">
@@ -81,7 +81,7 @@ export function HomeSidebar({
         title="Open Source"
         icon={<Code2 className="h-4 w-4 text-accent" />}
         apps={openSourceApps}
-        seeAllHref="/#latest"
+        seeAllHref="/open-source"
       />
 
       {/* 2. Offline Apps */}
@@ -90,7 +90,7 @@ export function HomeSidebar({
         title="Offline Apps"
         icon={<WifiOff className="h-4 w-4 text-emerald-500" />}
         apps={offlineApps}
-        seeAllHref="/#latest"
+        seeAllHref="/offline"
       />
 
       {/* 3. Alternatives To */}
