@@ -21,10 +21,25 @@ export async function generateMetadata({
   if (!post) {
     return { title: "Blog" };
   }
+  const title = stripPickMacAppsSuffix(post.h1 || post.title);
+  const ogImage = `/api/og?type=blog&slug=${encodeURIComponent(slug)}`;
   return {
-    title: stripPickMacAppsSuffix(post.h1 || post.title),
+    title,
     description: post.excerpt,
     alternates: { canonical: `/blog/${slug}` },
+    openGraph: {
+      type: "article",
+      title: `${title} | PickMacApps`,
+      description: post.excerpt,
+      url: `/blog/${slug}`,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | PickMacApps`,
+      description: post.excerpt,
+      images: [ogImage],
+    },
   };
 }
 

@@ -45,6 +45,7 @@ export function SiteHeader({
   const isAppsActive = pathname === "/apps" || pathname?.startsWith("/apps/");
   const isCategoriesActive = pathname?.startsWith("/categories") || openDropdown === "categories";
   const isAlternativesActive = pathname === "/alternatives" || pathname?.startsWith("/alternatives/");
+  const isDealsActive = pathname === "/deals" || pathname?.startsWith("/deals/");
   const isBlogActive = pathname === "/blog" || pathname?.startsWith("/blog/");
   const isPricingActive = pathname === "/pricing";
   const isDeveloperRoute =
@@ -105,14 +106,23 @@ export function SiteHeader({
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Brand + Search Pill */}
-          <div className="flex items-center gap-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3.5">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-[16px] font-bold tracking-tight text-ink transition hover:opacity-85"
+              className="flex items-center gap-2 text-[16px] font-bold tracking-tight text-ink transition hover:opacity-85 sm:gap-2.5"
             >
               <PickMacAppsIcon className="h-6.5 w-6.5 shrink-0" />
               <span>PickMacApps</span>
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search"
+              className="inline-flex sm:hidden h-8.5 w-8.5 items-center justify-center rounded-full border border-line bg-surface text-ink transition hover:border-line-2 hover:bg-surface-2 cursor-pointer"
+            >
+              <Search className="h-4 w-4" />
+            </button>
 
             <button
               type="button"
@@ -198,7 +208,7 @@ export function SiteHeader({
                           All {categories.length} categories →
                         </Link>
                         <Link
-                          href="/#open-source"
+                          href="/open-source"
                           onClick={() => setOpenDropdown(null)}
                           className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-medium text-ink transition hover:border-line-2"
                         >
@@ -208,7 +218,7 @@ export function SiteHeader({
                           <span>Open source</span>
                         </Link>
                         <Link
-                          href="/#offline"
+                          href="/offline"
                           onClick={() => setOpenDropdown(null)}
                           className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-medium text-ink transition hover:border-line-2"
                         >
@@ -242,6 +252,16 @@ export function SiteHeader({
               }`}
             >
               Alternatives
+            </Link>
+            <Link
+              href="/deals"
+              className={`rounded-lg px-2.5 py-1.5 transition ${
+                isDealsActive
+                  ? "text-accent font-semibold"
+                  : "text-body hover:bg-surface-2 hover:text-ink"
+              }`}
+            >
+              Deals
             </Link>
             <Link
               href="/blog"
@@ -353,15 +373,6 @@ export function SiteHeader({
 
           {/* Right: Sign in + Submit CTA */}
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search"
-              className="inline-flex sm:hidden h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-ink cursor-pointer"
-            >
-              <Search className="h-4 w-4" />
-            </button>
-
             {user ? (
               <div className="inline-flex items-center gap-2">
                 {!user.onboarded ? (
@@ -439,8 +450,9 @@ export function SiteHeader({
               {[
                 { label: "Apps", href: "/apps" },
                 { label: "Alternatives", href: "/alternatives" },
-                { label: "Open Source", href: "/#open-source" },
-                { label: "Offline Apps", href: "/#offline" },
+                { label: "Deals", href: "/deals" },
+                { label: "Open Source", href: "/open-source" },
+                { label: "Offline Apps", href: "/offline" },
                 { label: "Featured", href: "/#featured" },
                 { label: "Blog", href: "/blog" },
                 { label: "All categories", href: "/categories" },

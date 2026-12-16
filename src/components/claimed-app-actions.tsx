@@ -58,7 +58,7 @@ export function ClaimedAppActions({
           View
         </Link>
         <Link
-          href={`/submit/${appId}`}
+          href={`/submit/${slug || appId}`}
           className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-4 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-surface-2"
         >
           <Pencil className="h-3.5 w-3.5" />

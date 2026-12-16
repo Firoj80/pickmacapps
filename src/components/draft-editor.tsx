@@ -399,16 +399,12 @@ export function DraftEditor({
     { id: "section-alternatives", label: "An alternative to", done: altFilled, required: false },
     { id: "section-socials", label: "Social links", done: socialsFilled, required: false },
     { id: "section-badge", label: "Badge", done: badgeOk, required: false },
-    ...(isAdmin
-      ? [
-          {
-            id: "section-deal",
-            label: "Deal offer",
-            done: Boolean(dealOffer.trim()),
-            required: false,
-          },
-        ]
-      : []),
+    {
+      id: "section-deal",
+      label: "Member deal",
+      done: Boolean(dealOffer.trim()),
+      required: false,
+    },
   ];
 
   return (
@@ -1254,48 +1250,113 @@ export function DraftEditor({
             )}
           </section>
 
-          {isAdmin && (
-            <section id="section-deal" className="scroll-mt-24 space-y-4 border-t border-line pt-8">
-              <h2 className="text-[18px] font-bold text-ink">Deal offer</h2>
-              <p className="text-[13px] leading-relaxed text-muted">
-                Admin only. Shown as the deal badge on the live listing. Leave the badge
-                text empty to remove the deal.
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="block text-[13px] font-medium text-ink">Deal badge text</label>
-                  <input
-                    type="text"
-                    maxLength={20}
-                    value={dealOffer}
-                    onChange={(e) => setDealOffer(e.target.value)}
-                    placeholder="e.g. -30% launch deal"
-                    className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink placeholder:text-muted/60 outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
-                  />
+          <section id="section-deal" className="scroll-mt-24 space-y-5 border-t border-line pt-8">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-[18px] font-bold text-ink">Member deal</h2>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">
+                  Optional exclusive discount for logged-in PickMacApps members. Shown on your app page and on Deals.
+                </p>
+              </div>
+              {(dealOffer.trim() || dealCode.trim() || dealEndsAt.trim()) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDealOffer("");
+                    setDealCode("");
+                    setDealEndsAt("");
+                  }}
+                  className="shrink-0 rounded-full border border-line px-3 py-1 text-[12px] font-medium text-muted transition hover:border-line-2 hover:text-ink cursor-pointer"
+                >
+                  Clear deal
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[13px] font-medium text-ink">
+                    1. Discount offer
+                  </label>
+                  <span className="text-[11.5px] text-faint">{dealOffer.length}/40</span>
                 </div>
-                <div>
-                  <label className="block text-[13px] font-medium text-ink">Deal code</label>
-                  <input
-                    type="text"
-                    maxLength={80}
-                    value={dealCode}
-                    onChange={(e) => setDealCode(e.target.value)}
-                    placeholder="e.g. LAUNCH30"
-                    className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink placeholder:text-muted/60 outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[13px] font-medium text-ink">Deal ends</label>
-                  <input
-                    type="date"
-                    value={dealEndsAt}
-                    onChange={(e) => setDealEndsAt(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
-                  />
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={dealOffer}
+                  onChange={(e) => setDealOffer(e.target.value)}
+                  placeholder="e.g. 30% off or Launch Offer on PickMacApps"
+                  className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink placeholder:text-muted/60 outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {[
+                    "10% off",
+                    "20% off",
+                    "30% off",
+                    "50% off",
+                    "Launch Offer on PickMacApps",
+                  ].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setDealOffer(preset)}
+                      className={`rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition cursor-pointer ${
+                        dealOffer === preset
+                          ? "border-accent bg-accent/10 text-accent"
+                          : "border-line bg-surface-2/70 text-muted hover:text-ink"
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </section>
-          )}
+
+              <div>
+                <label className="block text-[13px] font-medium text-ink">
+                  2. Coupon code
+                </label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={dealCode}
+                  onChange={(e) => setDealCode(e.target.value)}
+                  placeholder="e.g. PICKMACAPPS30"
+                  className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 font-mono text-[13.5px] text-ink placeholder:font-sans placeholder:text-muted/60 outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {["PICKMACAPPS10", "PICKMACAPPS30", "PICKMACAPPS50"].map((example) => (
+                    <button
+                      key={example}
+                      type="button"
+                      onClick={() => setDealCode(example)}
+                      className={`rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition cursor-pointer ${
+                        dealCode === example
+                          ? "border-sky-500/40 bg-sky-500/10 text-sky-600 dark:text-sky-300"
+                          : "border-line bg-surface-2/70 text-muted hover:text-ink"
+                      }`}
+                    >
+                      {example}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="max-w-xs">
+              <div className="flex items-center gap-2 text-[13px]">
+                <label className="font-medium text-ink">Deal ends</label>
+                <span className="text-muted">Optional (blank = Never expires)</span>
+              </div>
+              <input
+                type="date"
+                value={dealEndsAt}
+                onChange={(e) => setDealEndsAt(e.target.value)}
+                className="mt-1.5 h-11 w-full rounded-xl bg-surface-2 px-3.5 text-[14px] text-ink outline-none focus:bg-canvas focus:ring-2 focus:ring-accent"
+              />
+            </div>
+          </section>
         </div>
       </div>
 

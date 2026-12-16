@@ -102,7 +102,6 @@ const ENRICHMENTS: Record<
   macwhisper: {
     isOffline: true,
     priceLabel: "$29",
-    dealBadge: "30% off",
   },
   helumi: {
     priceLabel: "$9/mo",
@@ -110,7 +109,6 @@ const ENRICHMENTS: Record<
   shottr: {
     isOffline: true,
     priceLabel: "$12",
-    dealBadge: "25% off",
   },
   alcove: {
     priceLabel: "$16",
@@ -124,7 +122,6 @@ const ENRICHMENTS: Record<
   "drop-zone": {
     isOffline: true,
     priceLabel: "$14",
-    dealBadge: "40% off",
   },
 };
 
@@ -584,9 +581,8 @@ function buildResult(
 
   const featuredApps = sortedNewest.filter((app) => app.featured);
 
-  const dealsApps = apps
-    .filter((a) => Boolean(a.dealBadge))
-    .slice(0, 5);
+  const allDealApps = sortedNewest.filter((a) => Boolean(a.dealBadge || a.dealCode));
+  const dealsApps = allDealApps.slice(0, 6);
 
   const openSourceApps = apps.filter((a) => a.isOpenSource).slice(0, 5);
   const offlineApps = apps.filter((a) => a.isOffline).slice(0, 4);
@@ -599,6 +595,7 @@ function buildResult(
     apps: sortedNewest,
     featuredApps,
     dealsApps,
+    totalDealsCount: allDealApps.length,
     dealCampaign: {
       title: "New Year Mac app deals 2027",
       windowLabel: "On now, until January 8",
@@ -851,5 +848,48 @@ async function loadAppsInCategory(categorySlug: string): Promise<AppItem[]> {
 export const getAppsInCategory = unstable_cache(
   loadAppsInCategory,
   ["apps-in-category"],
+  { revalidate: 60, tags: ["catalog-apps"] },
+);
+
+function isActiveBackendDeal(
+  app: Pick<AppItem, "dealBadge" | "dealCode" | "dealEndsAt">,
+  todayIso: string,
+): boolean {
+  const hasDeal = Boolean(app.dealBadge?.trim() || app.dealCode?.trim());
+  if (!hasDeal) return false;
+  if (app.dealEndsAt && /^\d{4}-\d{2}-\d{2}/.test(app.dealEndsAt)) {
+    return app.dealEndsAt.slice(0, 10) >= todayIso;
+  }
+  return true;
+}
+
+async function loadBackendDealApps(): Promise<AppItem[]> {
+  const supabase = createSupabasePublicClient();
+  if (!supabase) return [];
+
+  try {
+    const { data, error } = await supabase
+      .from("apps")
+      .select("*")
+      .eq("status", "published")
+      .or("deal_badge.not.is.null,deal_code.not.is.null")
+      .order("created_at", { ascending: false });
+
+    if (error || !data) return [];
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return sortAppsByDofollowPriority(
+      data
+        .map((row) => mapDbRowToApp(row as Record<string, unknown>))
+        .filter((app) => isActiveBackendDeal(app, todayIso)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export const getBackendDealApps = unstable_cache(
+  loadBackendDealApps,
+  ["backend-deal-apps"],
   { revalidate: 60, tags: ["catalog-apps"] },
 );

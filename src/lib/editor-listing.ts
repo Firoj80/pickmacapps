@@ -1,4 +1,5 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { isUuid } from "@/lib/claims";
 import { normalizeToMacBaseSlug } from "@/lib/categories-data";
 import { getListingAccess, isLiveListing, type ListingAccess } from "@/lib/listing-access";
 import type { DraftListingData } from "@/components/draft-editor";
@@ -32,13 +33,35 @@ export interface EditorListing {
 export async function loadEditorListing(
   db: SupabaseClient,
   user: User,
-  id: string,
+  idOrSlug: string,
   profileName?: string,
 ): Promise<EditorListing | null> {
-  const [{ data: row }, { data: app }] = await Promise.all([
-    db.from("submissions").select("*").eq("id", id).maybeSingle(),
-    db.from("apps").select("*").eq("id", id).maybeSingle(),
-  ]);
+  let row: Record<string, unknown> | null = null;
+  let app: Record<string, unknown> | null = null;
+
+  if (isUuid(idOrSlug)) {
+    const [{ data: subRow }, { data: appRow }] = await Promise.all([
+      db.from("submissions").select("*").eq("id", idOrSlug).maybeSingle(),
+      db.from("apps").select("*").eq("id", idOrSlug).maybeSingle(),
+    ]);
+    row = subRow;
+    app = appRow;
+  } else {
+    const { data: appRow } = await db
+      .from("apps")
+      .select("*")
+      .eq("slug", idOrSlug)
+      .maybeSingle();
+    app = appRow;
+    if (appRow?.id) {
+      const { data: subRow } = await db
+        .from("submissions")
+        .select("*")
+        .eq("id", String(appRow.id))
+        .maybeSingle();
+      row = subRow;
+    }
+  }
 
   if (!row && !app) {
     return null;

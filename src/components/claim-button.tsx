@@ -3,18 +3,21 @@ import { BadgeCheck } from "lucide-react";
 
 export function ClaimButton({
   appId,
+  appSlug,
   href,
   label = "Claim your app",
   variant = "pill",
   className = "",
 }: {
   appId?: string;
+  appSlug?: string;
   href?: string;
   label?: string;
   variant?: "pill" | "header" | "card";
   className?: string;
 }) {
-  const target = href ?? (appId ? `/claim/${appId}` : "/claim");
+  const claimTarget = appSlug || appId;
+  const target = href ?? (claimTarget ? `/claim/${claimTarget}` : "/claim");
 
   if (variant === "card") {
     return (

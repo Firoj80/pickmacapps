@@ -39,6 +39,12 @@ async function listAllAuthUsers(client: ServiceClient) {
   const users: Array<{
     id: string;
     email: string;
+    providers: string[];
+    primaryProvider: string;
+    isAdmin: boolean;
+    isBanned: boolean;
+    emailConfirmed: boolean;
+    avatarUrl: string;
     createdAt: string;
     lastSignInAt: string;
   }> = [];
@@ -52,10 +58,36 @@ async function listAllAuthUsers(client: ServiceClient) {
       throw new Error(`Unable to list registered users: ${error.message}`);
     }
 
+    const nowMs = Date.now();
     for (const user of data.users) {
+      const metaProviders = Array.isArray(user.app_metadata?.providers)
+        ? user.app_metadata.providers.map((p: unknown) => String(p).toLowerCase())
+        : [];
+      const identityProviders = Array.isArray(user.identities)
+        ? user.identities.map((id) => String(id.provider || "").toLowerCase()).filter(Boolean)
+        : [];
+      const primaryRaw =
+        typeof user.app_metadata?.provider === "string"
+          ? user.app_metadata.provider.toLowerCase()
+          : identityProviders[0] || metaProviders[0] || "email";
+      const providers = Array.from(
+        new Set([primaryRaw, ...metaProviders, ...identityProviders].filter(Boolean)),
+      );
+      const bannedUntilMs = user.banned_until ? Date.parse(user.banned_until) : NaN;
+      const isBanned = Number.isFinite(bannedUntilMs) && bannedUntilMs > nowMs;
+
       users.push({
         id: user.id,
         email: user.email ?? "",
+        providers,
+        primaryProvider: primaryRaw,
+        isAdmin: user.app_metadata?.role === "admin",
+        isBanned,
+        emailConfirmed: Boolean(user.email_confirmed_at),
+        avatarUrl:
+          typeof user.user_metadata?.avatar_url === "string"
+            ? user.user_metadata.avatar_url
+            : "",
         createdAt: user.created_at ?? "",
         lastSignInAt: user.last_sign_in_at ?? "",
       });
@@ -452,7 +484,7 @@ async function AdminContent() {
   // submission counts (by user_id, falling back to email), and owned-app
   // counts from appOwnerById. Non-fatal: failures degrade to zero counts.
   const adminUsers: AdminUserItem[] = await (async () => {
-    const profileById = new Map<string, { name: string; username: string }>();
+    const profileById = new Map<string, { name: string; username: string; avatarUrl: string }>();
     const submittedByUserId = new Map<string, number>();
     const submittedByEmail = new Map<string, number>();
     try {
@@ -462,13 +494,14 @@ async function AdminContent() {
           const chunk = ids.slice(i, i + 500);
           const { data, error } = await serviceClient
             .from("profiles")
-            .select("id, name, username")
+            .select("id, name, username, avatar_url")
             .in("id", chunk);
           if (error || !data) break;
           for (const row of data) {
             profileById.set(String(row.id), {
               name: String(row.name || ""),
               username: String(row.username || ""),
+              avatarUrl: String(row.avatar_url || ""),
             });
           }
         }
@@ -504,19 +537,28 @@ async function AdminContent() {
       }
     }
     return authUsers
-      .map((user) => ({
-        id: user.id,
-        email: user.email,
-        name: profileById.get(user.id)?.name ?? "",
-        username: profileById.get(user.id)?.username ?? "",
-        submittedCount:
-          submittedByUserId.get(user.id) ??
-          submittedByEmail.get(user.email.trim().toLowerCase()) ??
-          0,
-        ownedCount: ownedByUserId.get(user.id) ?? 0,
-        createdAt: user.createdAt,
-        lastSignInAt: user.lastSignInAt,
-      }))
+      .map((user) => {
+        const profile = profileById.get(user.id);
+        return {
+          id: user.id,
+          email: user.email,
+          name: profile?.name ?? "",
+          username: profile?.username ?? "",
+          avatarUrl: profile?.avatarUrl || user.avatarUrl || "",
+          providers: user.providers,
+          primaryProvider: user.primaryProvider,
+          isAdmin: user.isAdmin,
+          isBanned: user.isBanned,
+          emailConfirmed: user.emailConfirmed,
+          submittedCount:
+            submittedByUserId.get(user.id) ??
+            submittedByEmail.get(user.email.trim().toLowerCase()) ??
+            0,
+          ownedCount: ownedByUserId.get(user.id) ?? 0,
+          createdAt: user.createdAt,
+          lastSignInAt: user.lastSignInAt,
+        };
+      })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.email.localeCompare(b.email));
   })();
 

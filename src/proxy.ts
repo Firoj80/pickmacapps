@@ -23,6 +23,39 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  const pathname = request.nextUrl.pathname;
+
+  // Protected routes that require authentication
+  const protectedRoutes = [
+    "/submit",
+    "/dashboard",
+    "/launch",
+    "/admin",
+    "/claim",
+    "/settings",
+  ];
+
+  const isProtectedRoute = protectedRoutes.some((route) =>
+    pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  // Admin-only routes
+  const adminRoutes = ["/admin"];
+  const isAdminRoute = adminRoutes.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  const needsAuthCheck =
+    isProtectedRoute || pathname === "/login" || pathname === "/onboarding";
+
+  if (!needsAuthCheck) {
+    return NextResponse.next({
+      request: {
+        headers: request.headers,
+      },
+    });
+  }
+
   const response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -55,27 +88,6 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
-
-  // Protected routes that require authentication
-  const protectedRoutes = [
-    "/submit",
-    "/dashboard",
-    "/launch",
-    "/admin",
-    "/claim",
-  ];
-
-  const isProtectedRoute = protectedRoutes.some((route) =>
-    pathname === route || pathname.startsWith(`${route}/`),
-  );
-
-  // Admin-only routes
-  const adminRoutes = ["/admin"];
-  const isAdminRoute = adminRoutes.some(
-    (route) => pathname === route || pathname.startsWith(`${route}/`),
-  );
 
   if (isProtectedRoute && !user) {
     const redirectUrl = new URL("/login", request.url);

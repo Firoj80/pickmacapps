@@ -25,6 +25,20 @@ export const metadata: Metadata = {
   description:
     "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
   alternates: { canonical: "/pricing" },
+  openGraph: {
+    title: "Pricing · PickMacApps",
+    description:
+      "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
+    url: "/pricing",
+    images: [{ url: "/api/og?type=pricing", width: 1200, height: 630, alt: "Pricing on PickMacApps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pricing · PickMacApps",
+    description:
+      "Launching is free. A launch package puts your app first on the home page and every list it’s in, with a gold mark by its name.",
+    images: ["/api/og?type=pricing"],
+  },
 };
 
 function GoldMarkSvg({ className = "h-[17px] w-[17px] shrink-0" }: { className?: string }) {

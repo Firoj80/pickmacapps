@@ -1,9 +1,13 @@
 import type { MetadataRoute } from "next";
 import { buildAlternativeTargets, getHomepageData, mapCatalogPosts } from "@/lib/catalog";
+import { listPublicMakerUsernames } from "@/lib/maker-profiles";
 import { SITE_URL } from "@/lib/seo";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const data = await getHomepageData();
+  const [data, makerUsernames] = await Promise.all([
+    getHomepageData(),
+    listPublicMakerUsernames(),
+  ]);
   const posts = mapCatalogPosts();
   const staticPaths = [
     "/",
@@ -12,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/offline",
     "/categories",
     "/alternatives",
+    "/deals",
     "/blog",
     "/pricing",
     "/badge",
@@ -36,5 +41,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .map((target) => ({
         url: `${SITE_URL}/alternatives/${encodeURIComponent(target.slug)}`,
       })),
+    ...makerUsernames.map((username) => ({
+      url: `${SITE_URL}/u/${encodeURIComponent(username)}`,
+    })),
   ];
 }

@@ -6,7 +6,7 @@ import { DashboardSidebar, type DashboardSection } from "@/components/dashboard-
  * so all dashboard pages use the same container width and sidebar.
  */
 export const DASHBOARD_CONTAINER_CLASS =
-  "mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-20 sm:px-6 lg:px-8";
+  "mx-auto w-full max-w-[1140px] flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10 sm:pb-20 lg:px-8";
 
 export function DashboardShell({
   name,
@@ -15,6 +15,7 @@ export function DashboardShell({
   avatarUrl,
   active,
   myAppsCount,
+  dealsCount,
   pendingCount,
   children,
 }: {
@@ -24,6 +25,7 @@ export function DashboardShell({
   avatarUrl?: string;
   active: DashboardSection;
   myAppsCount?: number;
+  dealsCount?: number;
   pendingCount?: number;
   children: ReactNode;
 }) {
@@ -36,6 +38,7 @@ export function DashboardShell({
         avatarUrl={avatarUrl}
         active={active}
         myAppsCount={myAppsCount}
+        dealsCount={dealsCount}
         pendingCount={pendingCount}
       />
       <div className="min-w-0 flex-1">{children}</div>

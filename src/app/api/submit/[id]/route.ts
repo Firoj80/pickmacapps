@@ -128,8 +128,8 @@ export async function PATCH(
       ? body.alternatives.map(String).slice(0, 4)
       : [],
     social_links: typeof body.socialLinks === "object" && body.socialLinks ? body.socialLinks : {},
-    deal_offer: String(body.dealOffer ?? "").trim().slice(0, 20) || null,
-    deal_code: String(body.dealCode ?? "").trim() || null,
+    deal_offer: String(body.dealOffer ?? "").trim().slice(0, 40) || null,
+    deal_code: String(body.dealCode ?? "").trim().slice(0, 80) || null,
     deal_ends_at: String(body.dealEndsAt ?? "").trim() || null,
     status,
     updated_at: new Date().toISOString(),
@@ -189,16 +189,12 @@ export async function PATCH(
         secondary_categories: updates.secondary_categories,
         alternatives: updates.alternatives,
         social_links: updates.social_links,
+        deal_badge: updates.deal_offer,
+        deal_code: updates.deal_code,
+        deal_ends_at: updates.deal_ends_at,
         user_id: ownerId,
         updated_at: updates.updated_at,
       };
-      // Deal fields are admin-managed on the live listing; owners keep
-      // whatever an admin set instead of overwriting it with their copy.
-      if (access.isAdmin) {
-        payload.deal_badge = updates.deal_offer;
-        payload.deal_code = updates.deal_code;
-        payload.deal_ends_at = updates.deal_ends_at;
-      }
 
       let slug: string | null = app?.slug ? String(app.slug) : null;
       for (let attempt = 0; attempt < 12; attempt += 1) {
@@ -224,6 +220,7 @@ export async function PATCH(
       }
 
       revalidateTag("catalog-apps", { expire: 0 });
+      revalidatePath("/deals");
       if (slug) revalidatePath(`/apps/${slug}`);
     } catch (syncError) {
       console.error("Failed to sync listing edit to apps:", syncError);

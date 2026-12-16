@@ -28,10 +28,23 @@ export async function generateMetadata({
   }
   const appsInCategory = await getAppsInCategory(slug);
   const isEmpty = appsInCategory.length === 0;
+  const ogImage = `/api/og?type=categories&slug=${encodeURIComponent(slug)}`;
   return {
     title: catDef.name,
     description: catDef.description,
     alternates: { canonical: `/categories/${slug}` },
+    openGraph: {
+      title: `${catDef.name} Mac Apps | PickMacApps`,
+      description: catDef.description,
+      url: `/categories/${slug}`,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: `${catDef.name} Mac Apps` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${catDef.name} Mac Apps | PickMacApps`,
+      description: catDef.description,
+      images: [ogImage],
+    },
     robots: isEmpty
       ? { index: false, follow: true }
       : { index: true, follow: true },

@@ -8,6 +8,18 @@ export const metadata: Metadata = {
   title: "Mac apps",
   description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
   alternates: { canonical: "/apps" },
+  openGraph: {
+    title: "Mac apps | PickMacApps",
+    description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+    url: "/apps",
+    images: [{ url: "/api/og?type=apps", width: 1200, height: 630, alt: "Mac apps on PickMacApps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mac apps | PickMacApps",
+    description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+    images: ["/api/og?type=apps"],
+  },
 };
 
 export const revalidate = 60;

@@ -10,6 +10,10 @@ import {
   approveSubmissionById,
   rejectSubmissionById,
 } from "@/lib/submission-moderation";
+import {
+  approveClaimById,
+  rejectClaimById,
+} from "@/lib/claim-moderation";
 
 interface TelegramCallbackQuery {
   id: string;
@@ -91,13 +95,13 @@ export async function POST(request: Request) {
   }
 
   const rawData = callbackQuery.data || "";
-  const match = /^(approve|reject):([0-9a-fA-F-]{8,})$/.exec(rawData);
+  const match = /^(approve|reject|claim_approve|claim_reject):([0-9a-fA-F-]{8,})$/.exec(rawData);
   if (!match) {
     await answerTelegramCallback(callbackQuery.id, "Unknown action.");
     return NextResponse.json({ ok: true });
   }
 
-  const [, action, submissionId] = match;
+  const [, action, targetId] = match;
   const db = createSupabaseServiceClient();
   if (!db) {
     await answerTelegramCallback(
@@ -108,15 +112,75 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Server configuration error" }, { status: 500 });
   }
 
-  const result =
-    action === "approve"
-      ? await approveSubmissionById(db, submissionId)
-      : await rejectSubmissionById(db, submissionId);
-
   const messageId = callbackQuery.message?.message_id;
   const originalText = callbackQuery.message?.text
     ? escapeHtml(callbackQuery.message.text)
-    : `Submission <code>${escapeHtml(submissionId)}</code>`;
+    : `ID <code>${escapeHtml(targetId)}</code>`;
+
+  if (action === "claim_approve" || action === "claim_reject") {
+    const claimResult =
+      action === "claim_approve"
+        ? await approveClaimById(db, targetId)
+        : await rejectClaimById(db, targetId);
+
+    if (!claimResult.ok) {
+      await answerTelegramCallback(callbackQuery.id, claimResult.error, true);
+      if (messageId && chatId !== undefined) {
+        await editTelegramMessage(
+          chatId,
+          messageId,
+          `${originalText}\n\n⚠️ <b>Action failed:</b> ${escapeHtml(claimResult.error)}`,
+        );
+      }
+      return NextResponse.json({ ok: false, error: claimResult.error });
+    }
+
+    if (claimResult.status === "approved") {
+      const liveUrl = claimResult.slug
+        ? `${getSiteUrl()}/apps/${encodeURIComponent(claimResult.slug)}`
+        : `${getSiteUrl()}/admin`;
+      const toastMsg = claimResult.alreadyApproved
+        ? "Claim already approved!"
+        : `Approved claim for ${claimResult.appName}!`;
+      await answerTelegramCallback(callbackQuery.id, toastMsg);
+      if (messageId && chatId !== undefined) {
+        await editTelegramMessage(
+          chatId,
+          messageId,
+          `${originalText}\n\n✅ <b>Claim Approved</b>\n${liveUrl}`,
+        );
+      }
+      if (!claimResult.alreadyApproved) {
+        await sendTelegramMessage(
+          [
+            "✅ <b>App Claim Approved</b>",
+            "",
+            `<b>App:</b> ${escapeHtml(claimResult.appName)}`,
+            `<b>Listing:</b> ${liveUrl}`,
+          ].join("\n"),
+        );
+      }
+      return NextResponse.json({ ok: true, status: "approved", slug: claimResult.slug });
+    }
+
+    const toastMsg = claimResult.alreadyRejected
+      ? "Claim already rejected!"
+      : `Rejected claim for ${claimResult.appName}.`;
+    await answerTelegramCallback(callbackQuery.id, toastMsg);
+    if (messageId && chatId !== undefined) {
+      await editTelegramMessage(
+        chatId,
+        messageId,
+        `${originalText}\n\n❌ <b>Claim Rejected</b>`,
+      );
+    }
+    return NextResponse.json({ ok: true, status: "rejected" });
+  }
+
+  const result =
+    action === "approve"
+      ? await approveSubmissionById(db, targetId)
+      : await rejectSubmissionById(db, targetId);
 
   if (!result.ok) {
     await answerTelegramCallback(callbackQuery.id, result.error, true);

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { getAppBySlug, getAppsInCategory, getHomepageData } from "@/lib/catalog";
 import { appWebsiteRel, formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
+import { DealSidebarCard } from "@/components/deal-card";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
@@ -14,7 +15,9 @@ import { DEFAULT_ALTERNATIVES } from "@/lib/catalog";
 import { OptimizedImage } from "@/components/optimized-image";
 import { YouTubeVideo } from "@/components/youtube-video";
 import { ClaimButton } from "@/components/claim-button";
-import { getClaimStateForApp, getProfileDisplayName } from "@/lib/claims";
+import { getClaimStateForApp } from "@/lib/claims";
+import { getPublicProfileSummaryByUserId } from "@/lib/maker-profiles";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { breadcrumbJsonLd, JsonLdScript } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -27,12 +30,39 @@ export async function generateMetadata({
   if (!app) {
     return { title: { absolute: "PickMacApps" } };
   }
+
+  const firstScreenshot =
+    (app.demo && !/\.mp4($|\?)/i.test(app.demo) ? app.demo : undefined) ||
+    app.galleryImages?.[0] ||
+    undefined;
+  const ogImage = firstScreenshot || app.icon || "/og-v3.jpg";
+
   return {
     title: `${app.name} for Mac`,
     description: app.tagline,
     alternates: { canonical: `/apps/${slug}` },
+    openGraph: {
+      type: "website",
+      title: `${app.name} for Mac | PickMacApps`,
+      description: app.tagline,
+      url: `/apps/${slug}`,
+      images: [
+        {
+          url: ogImage,
+          alt: `${app.name} screenshot`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${app.name} for Mac | PickMacApps`,
+      description: app.tagline,
+      images: [ogImage],
+    },
   };
 }
+
+export const revalidate = 60;
 
 const SOCIAL_LINK_LABELS: Record<string, string> = {
   x: "X",
@@ -125,15 +155,25 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
   }
 
   const appsInSameCategory = await getAppsInCategory(app.category);
+  const publicSupabase = createSupabasePublicClient();
+
+  if (publicSupabase) {
+    void publicSupabase.rpc("increment_app_views", { p_app_id: app.id }).then(
+      () => undefined,
+      () => undefined,
+    );
+  }
 
   const claimState = app.userId
     ? { hasOpenClaim: true, hasPendingClaim: false, hasApprovedClaim: true }
     : await getClaimStateForApp(app.id);
   const showClaimButton = !app.userId && !claimState.hasOpenClaim;
 
-  const ownerDisplayName = app.userId ? await getProfileDisplayName(app.userId) : null;
+  const ownerProfile = app.userId
+    ? await getPublicProfileSummaryByUserId(app.userId)
+    : null;
   const developerDisplayName =
-    ownerDisplayName || app.developerName || `${app.name} Team`;
+    ownerProfile?.name || app.developerName || `${app.name} Team`;
 
   const websiteUrl = safeExternalUrl(app.website) ?? app.website;
   const websiteHref = (() => {
@@ -501,7 +541,17 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
         {/* Right Sidebar */}
         <aside aria-label="App metadata" className="space-y-6">
-          {showClaimButton && <ClaimButton appId={app.id} variant="card" />}
+          {showClaimButton && <ClaimButton appId={app.id} appSlug={app.slug} variant="card" />}
+          {(app.dealBadge || app.dealCode) && (
+            <DealSidebarCard
+              badge={app.dealBadge || "Member deal"}
+              appSlug={app.slug}
+              priceLabel={app.priceLabel}
+              websiteHref={websiteHref}
+              endsLabel={app.dealEndsAt ? `Ends ${formatDate(app.dealEndsAt)}` : undefined}
+              loginHref={`/login?next=${encodeURIComponent(`/apps/${app.slug}`)}`}
+            />
+          )}
           {/* Metadata Card */}
           <div className="rounded-2xl bg-surface-2/75 p-4 text-[13px] dark:bg-[#161618]">
             <dl className="divide-y divide-line">
@@ -588,7 +638,18 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               )}
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted">Developer</dt>
-                <dd className="font-medium text-ink">{developerDisplayName}</dd>
+                <dd className="font-medium text-ink">
+                  {ownerProfile?.username ? (
+                    <Link
+                      href={`/u/${ownerProfile.username}`}
+                      className="text-accent hover:underline"
+                    >
+                      {developerDisplayName}
+                    </Link>
+                  ) : (
+                    developerDisplayName
+                  )}
+                </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-muted">Listed</dt>
@@ -607,21 +668,6 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               </div>
             </dl>
           </div>
-
-          {app.dealBadge && (
-            <section aria-label="App deal" className="rounded-2xl border border-line bg-surface-2/75 p-4 dark:bg-[#161618]">
-              <p className="text-[12px] font-medium text-muted">App deal</p>
-              <p className="mt-1 text-[15px] font-semibold text-ink">{app.dealBadge}</p>
-              {app.dealCode && (
-                <p className="mt-2 text-[13px] text-body">
-                  Code: <code className="font-semibold text-ink">{app.dealCode}</code>
-                </p>
-              )}
-              {app.dealEndsAt && (
-                <p className="mt-1 text-[12px] text-muted">Ends {formatDate(app.dealEndsAt)}</p>
-              )}
-            </section>
-          )}
 
           {socialLinks.length > 0 && (
             <section aria-label="Social links" className="space-y-2.5 px-1">

@@ -19,6 +19,14 @@ export const metadata: Metadata = {
       "Browse curated open-source macOS apps with public source code, GitHub repositories, and native Apple Silicon builds.",
     url: "/open-source",
     type: "website",
+    images: [{ url: "/api/og?type=open-source", width: 1200, height: 630, alt: "Open Source Mac Apps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Open Source Mac Apps | PickMacApps",
+    description:
+      "Browse curated open-source macOS apps with public source code, GitHub repositories, and native Apple Silicon builds.",
+    images: ["/api/og?type=open-source"],
   },
 };
 

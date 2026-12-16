@@ -192,3 +192,35 @@ export async function notifyPaidAppAutoApproved(params: {
 
   await sendTelegramMessage(lines.join("\n"));
 }
+
+
+export async function notifyClaimPending(params: {
+  claimId: string;
+  appName: string;
+  appSlug?: string;
+  claimUrl: string;
+  claimantEmail?: string;
+}): Promise<void> {
+  const siteUrl = getSiteUrl();
+  const appUrl = params.appSlug
+    ? `${siteUrl}/apps/${encodeURIComponent(params.appSlug)}`
+    : "";
+
+  const lines = [
+    "🏷️ <b>New App Claim Request</b>",
+    "",
+    `<b>App:</b> ${escapeHtml(params.appName)}`,
+    appUrl ? `<b>Listing:</b> ${appUrl}` : "",
+    `<b>Proof URL:</b> ${escapeHtml(params.claimUrl)}`,
+    params.claimantEmail ? `<b>By:</b> ${escapeHtml(params.claimantEmail)}` : "",
+    `<b>Claim ID:</b> <code>${escapeHtml(params.claimId)}</code>`,
+  ].filter(Boolean);
+
+  await sendTelegramMessage(lines.join("\n"), [
+    [
+      { text: "✅ Approve Claim", callback_data: `claim_approve:${params.claimId}` },
+      { text: "❌ Reject Claim", callback_data: `claim_reject:${params.claimId}` },
+    ],
+    [{ text: "Open Admin Panel", url: `${siteUrl}/admin` }],
+  ]);
+}

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { isUuid } from "@/lib/claims";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { notifyClaimPending } from "@/lib/telegram";
 
 function safeHttpUrl(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -137,6 +138,14 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ error: "Unable to submit your claim." }, { status: 500 });
   }
+
+  await notifyClaimPending({
+    claimId: String(claim.id),
+    appName: String(app.name || "Mac App"),
+    appSlug: app.slug ? String(app.slug) : undefined,
+    claimUrl,
+    claimantEmail: user.email || undefined,
+  });
 
   revalidateTag("catalog-apps", { expire: 0 });
   return NextResponse.json(

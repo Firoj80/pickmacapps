@@ -19,6 +19,14 @@ export const metadata: Metadata = {
       "Discover macOS apps that work 100% offline without an internet connection or cloud lock-in.",
     url: "/offline",
     type: "website",
+    images: [{ url: "/api/og?type=offline", width: 1200, height: 630, alt: "Offline-First Mac Apps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Offline-First Mac Apps | PickMacApps",
+    description:
+      "Discover macOS apps that work 100% offline without an internet connection or cloud lock-in.",
+    images: ["/api/og?type=offline"],
   },
 };
 

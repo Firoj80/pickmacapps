@@ -124,6 +124,7 @@ export function SiteFooter() {
               <li><Link href="/apps" className="hover:text-ink">Latest apps</Link></li>
               <li><Link href="/categories" className="hover:text-ink">Categories</Link></li>
               <li><Link href="/alternatives" className="hover:text-ink">Alternatives</Link></li>
+              <li><Link href="/deals" className="hover:text-ink">Deals</Link></li>
               <li><Link href="/blog" className="hover:text-ink">Blog</Link></li>
             </ul>
           </div>

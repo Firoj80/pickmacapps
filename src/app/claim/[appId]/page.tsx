@@ -71,6 +71,10 @@ async function ClaimDetailContent({ params }: { params: Promise<{ appId: string 
     notFound();
   }
 
+  if (isUuid(appId) && app.slug) {
+    redirect(`/claim/${app.slug}`);
+  }
+
   const appIdText = String(app.id);
   const service = createSupabaseServiceClient();
   const claimClient = service ?? supabase;

@@ -135,7 +135,7 @@ async function ClaimIndexContent({
           {apps.map((app) => (
             <Link
               key={app.id}
-              href={`/claim/${app.id}`}
+              href={`/claim/${app.slug || app.id}`}
               className="group flex items-center gap-3.5 rounded-2xl border border-line bg-surface p-4 transition hover:border-line-2"
             >
               {app.icon ? (

@@ -45,20 +45,27 @@ function AppTierBadge({ app, forceGolden = false }: { app: AppItem; forceGolden?
 
 export function FeaturedAppCard({ app }: { app: AppItem }) {
   const hasDemo = Boolean(app.demo && !/\.mp4($|\?)/i.test(app.demo));
+  const domain = (() => {
+    try {
+      return new URL(app.website).hostname.replace(/^www\./, "");
+    } catch {
+      return "";
+    }
+  })();
 
   return (
     <Link
       href={`/apps/${app.slug}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-all duration-200 hover:-translate-y-0.5 hover:border-line-2 hover:shadow-lg"
+      className="group flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
     >
-      {/* 16:9 Preview Screenshot */}
-      <div className="relative aspect-16/9 w-full overflow-hidden border-b border-line bg-surface-2">
+      {/* 16:9 Preview Screenshot with domain pill */}
+      <div className="relative aspect-16/9 w-full overflow-hidden rounded-2xl border border-line bg-surface-2">
         {hasDemo ? (
           <OptimizedImage
             src={app.demo}
             alt={`${app.name} preview`}
             fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 80vw"
             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
           />
         ) : (
@@ -72,10 +79,16 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
             />
           </div>
         )}
+        {domain && (
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+            <span>{domain}</span>
+            <ArrowUpRight className="h-3 w-3 opacity-80" />
+          </span>
+        )}
       </div>
 
       {/* Footer Info */}
-      <div className="flex flex-1 items-start gap-3 p-4">
+      <div className="flex flex-1 items-start gap-3 pt-3">
         <OptimizedImage
           src={app.icon}
           alt={app.name}
@@ -86,7 +99,7 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
-              <h3 className="truncate text-[14.5px] font-semibold tracking-tight text-ink">
+              <h3 className="truncate text-[14.5px] font-semibold tracking-tight text-ink group-hover:text-accent">
                 {app.name}
               </h3>
               <AppTierBadge app={app} />
@@ -95,7 +108,7 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
               {pricingText(app)}
             </span>
           </div>
-          <p className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">
             {app.tagline}
           </p>
         </div>

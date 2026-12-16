@@ -5,6 +5,8 @@ import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
 import { getDomainRating } from "@/lib/site-metrics";
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard } from "@/components/app-cards";
+import { FeaturedCarousel } from "@/components/featured-carousel";
+import { HomeMemberDealsBanner } from "@/components/home-member-deals-banner";
 import { DirectorySection } from "@/components/directory-section";
 import { HomeSidebar } from "@/components/home-sidebar";
 import { CategoryIcon } from "@/components/category-icon";
@@ -110,28 +112,19 @@ async function HomeContent() {
         </section>
 
         {/* 2. FEATURED GRID (Horizontal snap carousel on mobile, grid on sm+) */}
-        <section id="featured" aria-labelledby="featured-heading" className="py-8">
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="featured-heading" className="text-[22px] font-bold tracking-tight text-ink">
-              Featured
-            </h2>
-            <Link
-              href="/pricing"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
-            >
-              <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
-              <span>Add yours</span>
-            </Link>
-          </div>
+        <FeaturedCarousel>
+          {data.featuredApps.map((app) => (
+            <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+              <FeaturedAppCard app={app} />
+            </div>
+          ))}
+        </FeaturedCarousel>
 
-          <div className="-mx-5 mt-5 flex gap-3.5 overflow-x-auto px-5 pb-2 snap-x snap-mandatory [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
-            {data.featuredApps.map((app) => (
-              <div key={app.slug} className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <FeaturedAppCard app={app} />
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* 2b. MEMBER DEALS BANNER */}
+        <HomeMemberDealsBanner
+          dealsApps={data.dealsApps}
+          totalDealsCount={data.totalDealsCount}
+        />
 
         {/* 3. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
         <section className="py-8">

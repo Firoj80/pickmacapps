@@ -9,6 +9,18 @@ export const metadata: Metadata = {
   title: "Categories",
   description: "Browse Mac app categories on PickMacApps, from productivity and developer tools to menu-bar utilities.",
   alternates: { canonical: "/categories" },
+  openGraph: {
+    title: "Categories | PickMacApps",
+    description: "Browse Mac app categories on PickMacApps, from productivity and developer tools to menu-bar utilities.",
+    url: "/categories",
+    images: [{ url: "/api/og?type=categories", width: 1200, height: 630, alt: "PickMacApps Categories" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Categories | PickMacApps",
+    description: "Browse Mac app categories on PickMacApps, from productivity and developer tools to menu-bar utilities.",
+    images: ["/api/og?type=categories"],
+  },
 };
 
 export const revalidate = 60;

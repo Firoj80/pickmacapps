@@ -2,12 +2,16 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, ExternalLink, Plus, Search } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, ExternalLink, Eye, Plus, Search, Tag } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { SubmitMcpCard } from "@/components/submit-mcp-card";
+import { SubmitWithAiModalButton } from "@/components/submit-mcp-card";
 import { OptimizedImage } from "@/components/optimized-image";
 import { DashboardShell, DASHBOARD_CONTAINER_CLASS } from "@/components/dashboard-shell";
 import { ClaimedAppActions } from "@/components/claimed-app-actions";
+import { DashboardMemberDeal, type DashboardDealApp } from "@/components/dashboard-member-deal";
+import { DashboardPromoOffer } from "@/components/dashboard-promo-offer";
+import { CopyProfileLinkButton } from "@/components/copy-profile-link-button";
+import { getPromoOffer } from "@/lib/site-metrics";
 import { InlineAlert } from "@/components/inline-alert";
 import { LaunchSuccessToast } from "@/components/launch-success-toast";
 
@@ -23,7 +27,14 @@ async function DashboardContent({
   searchParams: Promise<{ submitted?: string; tab?: string; launch?: string; app?: string }>;
 }) {
   const { submitted, tab: tabParam, launch, app: appSlug } = await searchParams;
-  const tab = tabParam === "claimed" ? "claimed" : "apps";
+  const tab =
+    tabParam === "claimed"
+      ? "claimed"
+      : tabParam === "deals"
+        ? "deals"
+        : tabParam === "apps"
+          ? "apps"
+          : "overview";
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
@@ -48,11 +59,11 @@ async function DashboardContent({
     redirect("/onboarding?next=%2Fdashboard");
   }
 
-  const [{ data: rows }, { data: activeToken }, { data: claimedAppRows }, { data: claimRows }] =
+  const [{ data: rows }, { data: activeToken }, { data: claimedAppRows }, { data: claimRows }, promoOffer] =
     await Promise.all([
     supabase
       .from("submissions")
-      .select("id, app_name, tagline, icon, status, badge_ok, updated_at, created_at")
+      .select("id, app_name, tagline, icon, status, badge_ok, deal_offer, deal_code, deal_ends_at, updated_at, created_at")
       .or(`user_id.eq.${user.id},email.eq.${user.email ?? ""}`)
       .order("updated_at", { ascending: false }),
     supabase
@@ -67,7 +78,7 @@ async function DashboardContent({
     // claim-system migration adds the column.
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, icon, status, check_badge, is_verified")
+      .select("id, slug, name, tagline, icon, status, check_badge, is_verified, deal_badge, deal_code, deal_ends_at, views_7d")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false }),
     // Own claim requests. Only pending ones are shown in the Pending Claims
@@ -77,6 +88,7 @@ async function DashboardContent({
       .select("id, app_id, claim_url, status, created_at")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
+    getPromoOffer(),
     ]);
 
   const listings = rows ?? [];
@@ -90,17 +102,67 @@ async function DashboardContent({
   // slug for View and the authoritative badge state.
   const ownedAppById = new Map<
     string,
-    { slug: string; badgeVerified: boolean }
+    { slug: string; badgeVerified: boolean; dealBadge: string; dealCode: string; dealEndsAt: string }
   >();
   for (const row of claimedAppRows ?? []) {
     ownedAppById.set(String(row.id), {
       slug: String(row.slug || ""),
       badgeVerified: Boolean(row.check_badge || row.is_verified),
+      dealBadge: String(row.deal_badge || ""),
+      dealCode: String(row.deal_code || ""),
+      dealEndsAt: String(row.deal_ends_at || ""),
+    });
+  }
+
+  const dealApps: DashboardDealApp[] = [];
+  const seenDealIds = new Set<string>();
+  for (const row of claimedAppRows ?? []) {
+    const id = String(row.id);
+    seenDealIds.add(id);
+    dealApps.push({
+      id,
+      name: String(row.name || "Untitled Mac App"),
+      slug: String(row.slug || ""),
+      status: String(row.status || "published"),
+      dealOffer: String(row.deal_badge || ""),
+      dealCode: String(row.deal_code || ""),
+      dealEndsAt: String(row.deal_ends_at || ""),
+    });
+  }
+  for (const item of listings) {
+    const id = String(item.id);
+    if (seenDealIds.has(id)) continue;
+    seenDealIds.add(id);
+    dealApps.push({
+      id,
+      name: String(item.app_name || "Untitled Mac App"),
+      slug: "",
+      status: String(item.status || "draft"),
+      dealOffer: String(item.deal_offer || ""),
+      dealCode: String(item.deal_code || ""),
+      dealEndsAt: String(item.deal_ends_at || ""),
     });
   }
 
   const pendingClaimRows = (claimRows ?? []).filter(
     (claim) => String(claim.status) === "pending",
+  );
+
+  const activeDealsCount = dealApps.filter((a) => Boolean(a.dealOffer || a.dealCode)).length;
+  const approvedIdSet = new Set<string>();
+  for (const row of claimedAppRows ?? []) {
+    if (String(row.status) === "published") approvedIdSet.add(String(row.id));
+  }
+  for (const item of listings) {
+    if (String(item.status) === "approved") approvedIdSet.add(String(item.id));
+  }
+  const approvedAppsCount = approvedIdSet.size;
+  const pendingAppsCount =
+    listings.filter((item) => String(item.status) === "pending").length +
+    pendingClaimRows.length;
+  const totalPageViews = (claimedAppRows ?? []).reduce(
+    (sum, row) => sum + (typeof row.views_7d === "number" ? row.views_7d : 0),
+    0,
   );
   const pendingAppById = new Map<
     string,
@@ -147,40 +209,60 @@ async function DashboardContent({
       }
       active={tab}
       myAppsCount={listings.length + claimedApps.length}
+      dealsCount={activeDealsCount}
       pendingCount={pendingClaims.length}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[28px] font-bold tracking-tight text-ink sm:text-[32px]">
-            {tab === "claimed" ? "Pending Claims" : "My Apps"}
+            {tab === "overview"
+              ? "Overview"
+              : tab === "claimed"
+                ? "Pending Claims"
+                : tab === "deals"
+                  ? "Member Deals"
+                  : "My Apps"}
           </h1>
           <p className="mt-1 text-[14.5px] text-muted">
-            {tab === "claimed"
-              ? "Claims waiting for admin approval. Once approved, the app appears in My Apps."
-              : "Your drafts, submitted listings, and claimed apps."}
+            {tab === "overview"
+              ? "Your app stats, page views, active deals, and launch offers."
+              : tab === "claimed"
+                ? "Claims waiting for admin approval. Once approved, the app appears in My Apps."
+                : tab === "deals"
+                  ? "Manage active member discounts and coupon codes for your apps."
+                  : "Your drafts, submitted listings, and claimed apps."}
           </p>
         </div>
 
-        {tab === "apps" && (
-          <Link
-            href="/submit"
-            className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-accent-hover"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Submit app</span>
-          </Link>
+        {(tab === "overview" || tab === "apps") && (
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:items-center">
+            <SubmitWithAiModalButton
+              initialToken={activeToken?.token ?? null}
+              initialCreatedAt={activeToken?.created_at ?? null}
+              initialLastUsedAt={activeToken?.last_used_at ?? null}
+            />
+            <Link
+              href="/submit"
+              className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-accent px-4 py-2 text-[13.5px] font-semibold text-white transition hover:bg-accent-hover sm:w-auto"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>Submit app</span>
+            </Link>
+          </div>
         )}
       </div>
 
-      {tab === "apps" && launch === "success" && <LaunchSuccessToast />}
+      {(tab === "overview" || tab === "apps") && launch === "success" && <LaunchSuccessToast />}
 
-      {tab === "apps" && submitted === "1" && (
+      {(tab === "overview" || tab === "apps") && submitted === "1" && (
         <InlineAlert variant="success" className="mt-6">
           Your app was submitted for review. We usually review listings within a day.
         </InlineAlert>
       )}
 
-      {tab === "apps" && launch === "success" && (
+      {(tab === "overview" || tab === "apps") && <DashboardPromoOffer offer={promoOffer} />}
+
+      {(tab === "overview" || tab === "apps") && launch === "success" && (
         <InlineAlert variant="success" className="mt-6">
           Launch payment received! Your featured window activates shortly —{" "}
           {appSlug ? (
@@ -194,7 +276,162 @@ async function DashboardContent({
         </InlineAlert>
       )}
 
-      {tab === "apps" ? (
+      {tab === "overview" ? (
+        <>
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <Link
+              href="/dashboard?tab=apps"
+              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-medium text-muted">Approved apps</span>
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              </div>
+              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                {approvedAppsCount}
+              </p>
+              <p className="mt-1 text-[12px] text-faint">Live on PickMacApps</p>
+            </Link>
+
+            <Link
+              href="/dashboard?tab=apps"
+              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-medium text-muted">Pending apps</span>
+                <Clock className="h-4 w-4 text-amber-500" />
+              </div>
+              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                {pendingAppsCount}
+              </p>
+              <p className="mt-1 text-[12px] text-faint">Awaiting review</p>
+            </Link>
+
+            <div className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-medium text-muted">App page views</span>
+                <Eye className="h-4 w-4 text-sky-500" />
+              </div>
+              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                {totalPageViews.toLocaleString()}
+              </p>
+              <p className="mt-1 text-[12px] text-faint">Total opens across your apps</p>
+            </div>
+
+            <Link
+              href="/dashboard?tab=deals"
+              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-medium text-muted">Active member deals</span>
+                <Tag className="h-4 w-4 text-emerald-500" />
+              </div>
+              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                {activeDealsCount}
+              </p>
+              <p className="mt-1 text-[12px] text-faint">Shown on app &amp; Deals pages</p>
+            </Link>
+          </div>
+
+          {approvedAppsCount > 0 && profile.username && (
+            <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="text-[14px] font-semibold text-ink">
+                  Your public maker page is live
+                </p>
+                <p className="mt-0.5 truncate text-[12.5px] text-muted">
+                  Share all your approved Mac apps at{" "}
+                  <Link
+                    href={`/u/${String(profile.username)}`}
+                    className="font-medium text-accent hover:underline"
+                  >
+                    /u/{String(profile.username)}
+                  </Link>
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Link
+                  href={`/u/${String(profile.username)}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-[12.5px] font-medium text-ink transition hover:bg-surface-2"
+                >
+                  <span>View page</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </Link>
+                <CopyProfileLinkButton
+                  username={String(profile.username)}
+                  label="Copy share link"
+                  variant="pill"
+                />
+              </div>
+            </div>
+          )}
+
+          {(claimedAppRows ?? []).length > 0 && (
+            <section aria-labelledby="overview-apps-heading" className="mt-8 rounded-3xl border border-line bg-surface p-6">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="overview-apps-heading" className="text-[17px] font-bold tracking-tight text-ink">
+                  Your live apps performance
+                </h2>
+                <Link
+                  href="/dashboard?tab=apps"
+                  className="text-[12.5px] font-medium text-accent hover:underline"
+                >
+                  Manage all apps →
+                </Link>
+              </div>
+              <div className="mt-4 divide-y divide-line">
+                {(claimedAppRows ?? []).map((row) => (
+                  <div
+                    key={String(row.id)}
+                    className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      {row.icon ? (
+                        <OptimizedImage
+                          src={String(row.icon)}
+                          alt={String(row.name || "App")}
+                          width={36}
+                          height={36}
+                          className="h-9 w-9 shrink-0 rounded-lg border border-line bg-surface-2 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2 text-[13px] font-bold text-ink">
+                          {(String(row.name || "A")[0] || "A").toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <Link
+                          href={`/apps/${String(row.slug)}`}
+                          className="truncate text-[14px] font-semibold text-ink hover:text-accent"
+                        >
+                          {String(row.name || "Untitled Mac App")}
+                        </Link>
+                        {row.deal_badge && (
+                          <p className="text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                            Deal: {String(row.deal_badge)}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4 text-[13px]">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                        <Eye className="h-3.5 w-3.5 text-sky-500" />
+                        <span>{typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : 0} views</span>
+                      </span>
+                      <Link
+                        href={`/submit/${String(row.slug || row.id)}`}
+                        className="rounded-full border border-line bg-canvas px-3 py-1 text-[12px] font-medium text-ink transition hover:bg-surface-2"
+                      >
+                        Edit
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      ) : tab === "apps" ? (
         <>
           {listings.length === 0 && claimedApps.length === 0 ? (
             <div className="mt-8 rounded-3xl border border-line bg-surface p-10 text-center">
@@ -365,12 +602,9 @@ async function DashboardContent({
             </section>
           )}
 
-          <SubmitMcpCard
-            initialToken={activeToken?.token ?? null}
-            initialCreatedAt={activeToken?.created_at ?? null}
-            initialLastUsedAt={activeToken?.last_used_at ?? null}
-          />
         </>
+      ) : tab === "deals" ? (
+        <DashboardMemberDeal apps={dealApps} />
       ) : pendingClaims.length === 0 ? (
         <div className="mt-8 rounded-3xl border border-line bg-surface p-10 text-center">
           <BadgeCheck className="mx-auto h-8 w-8 text-accent" />

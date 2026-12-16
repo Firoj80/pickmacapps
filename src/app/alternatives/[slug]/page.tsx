@@ -20,10 +20,23 @@ export async function generateMetadata({
   if (!target) {
     return { title: "Alternatives" };
   }
+  const ogImage = `/api/og?type=alternatives&slug=${encodeURIComponent(slug)}`;
   return {
     title: `${target.name} alternatives for Mac`,
     description: `${target.count} hand-picked Mac apps listed as alternatives to ${target.name} in ${target.categoryName}.`,
     alternates: { canonical: `/alternatives/${slug}` },
+    openGraph: {
+      title: `${target.name} alternatives for Mac | PickMacApps`,
+      description: `${target.count} hand-picked Mac apps listed as alternatives to ${target.name} in ${target.categoryName}.`,
+      url: `/alternatives/${slug}`,
+      images: [{ url: ogImage, width: 1200, height: 630, alt: `${target.name} alternatives for Mac` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${target.name} alternatives for Mac | PickMacApps`,
+      description: `${target.count} hand-picked Mac apps listed as alternatives to ${target.name} in ${target.categoryName}.`,
+      images: [ogImage],
+    },
     robots:
       target.count > 0
         ? { index: true, follow: true }

@@ -7,6 +7,20 @@ export const metadata: Metadata = {
   description:
     "Getting more from your Mac, the apps worth having, honest reviews, and how to build and market a Mac app.",
   alternates: { canonical: "/blog" },
+  openGraph: {
+    title: "The PickMacApps Blog: Mac Apps, Guides and Reviews",
+    description:
+      "Getting more from your Mac, the apps worth having, honest reviews, and how to build and market a Mac app.",
+    url: "/blog",
+    images: [{ url: "/api/og?type=blog", width: 1200, height: 630, alt: "The PickMacApps Blog" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "The PickMacApps Blog: Mac Apps, Guides and Reviews",
+    description:
+      "Getting more from your Mac, the apps worth having, honest reviews, and how to build and market a Mac app.",
+    images: ["/api/og?type=blog"],
+  },
 };
 
 export default function BlogPage() {

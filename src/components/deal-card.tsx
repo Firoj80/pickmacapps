@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Check, ChevronRight, Copy, Tag } from "lucide-react";
+import { BadgeCheck, Check, ChevronRight, Copy, Lock, Tag } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -32,15 +32,20 @@ function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string })
 export function DealCouponBox({
   badge,
   code,
+  codeLoading = false,
   expiry = "Limited time",
+  loginHref = "/login?next=%2Fdeals",
 }: {
   badge: string;
-  code: string;
+  code?: string;
+  codeLoading?: boolean;
   expiry?: string;
+  loginHref?: string;
 }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
@@ -61,52 +66,95 @@ export function DealCouponBox({
       </div>
 
       {/* Coupon Code Box */}
-      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/70 px-3 py-2 dark:bg-[#111113]">
-        <code className="font-mono text-[12px] font-semibold tracking-wide text-ink">
-          {code}
-        </code>
-        <button
-          type="button"
-          onClick={handleCopy}
-          className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted transition hover:text-ink cursor-pointer"
+      {codeLoading ? (
+        <div className="mt-2.5 h-[34px] w-full animate-pulse rounded-xl border border-sky-500/20 bg-sky-500/10" />
+      ) : code ? (
+        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2">
+          <code className="font-mono text-[12px] font-semibold tracking-wide text-sky-700 dark:text-sky-300">
+            {code}
+          </code>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-700/80 transition hover:text-sky-900 dark:text-sky-300/80 dark:hover:text-white cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-500" />
+                <span className="text-emerald-500">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy</span>
+              </>
+            )}
+          </button>
+        </div>
+      ) : (
+        <Link
+          href={loginHref}
+          className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-[12px] font-medium text-sky-700 transition hover:bg-sky-500/15 dark:text-sky-300"
         >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5 text-emerald-500" />
-              <span className="text-emerald-500">Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
-      </div>
+          <span className="inline-flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 shrink-0" />
+            <span>Sign in to reveal code</span>
+          </span>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+        </Link>
+      )}
     </div>
   );
 }
 
 export function DealSidebarCard({
   badge,
-  code,
+  code: initialCode,
+  appSlug,
   priceLabel,
   websiteHref,
+  endsLabel,
+  loginHref = "/login",
   isSeasonal = false,
   campaignTitle = "New Year deal",
   campaignUntil = "Until January 8, 2027",
 }: {
   badge: string;
-  code: string;
+  code?: string;
+  appSlug?: string;
   priceLabel?: string;
   websiteHref: string;
+  endsLabel?: string;
+  loginHref?: string;
   isSeasonal?: boolean;
   campaignTitle?: string;
   campaignUntil?: string;
 }) {
   const [copied, setCopied] = useState(false);
+  const [code, setCode] = useState<string | undefined>(initialCode);
+  const [loading, setLoading] = useState(Boolean(!initialCode && appSlug));
+
+  useEffect(() => {
+    if (initialCode || !appSlug) return;
+    let cancelled = false;
+    fetch(`/api/deals/code?slug=${encodeURIComponent(appSlug)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { authenticated?: boolean; codes?: Record<string, string> } | null) => {
+        if (!cancelled && data?.authenticated && data.codes?.[appSlug]) {
+          setCode(data.codes[appSlug]);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialCode, appSlug]);
 
   const handleCopy = async () => {
+    if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
@@ -165,7 +213,7 @@ export function DealSidebarCard({
             <p className="text-[14px] font-semibold leading-tight text-ink">
               Member deal
             </p>
-            <p className="mt-0.5 text-[12px] text-muted">Never expires</p>
+            <p className="mt-0.5 text-[12px] text-muted">{endsLabel || "Never expires"}</p>
           </div>
         </div>
 
@@ -174,28 +222,43 @@ export function DealSidebarCard({
         </p>
 
         {/* Inset Coupon Code Box */}
-        <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2.5 dark:bg-[#0d0d0f]">
-          <code className="font-mono text-[12.5px] font-semibold tracking-wider text-ink">
-            {code}
-          </code>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted transition hover:text-ink cursor-pointer"
+        {loading ? (
+          <div className="mt-3.5 h-[42px] w-full animate-pulse rounded-xl border border-sky-500/20 bg-sky-500/10" />
+        ) : code ? (
+          <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5">
+            <code className="font-mono text-[12.5px] font-semibold tracking-wider text-sky-700 dark:text-sky-300">
+              {code}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sky-700/80 transition hover:text-sky-900 dark:text-sky-300/80 dark:hover:text-white cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  <span className="text-emerald-500">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copy</span>
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <Link
+            href={loginHref}
+            className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-[12.5px] font-medium text-sky-700 transition hover:bg-sky-500/15 dark:text-sky-300"
           >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-500" />
-                <span className="text-emerald-500">Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy</span>
-              </>
-            )}
-          </button>
-        </div>
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <span>Sign in to view code</span>
+            </span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+          </Link>
+        )}
 
         <div className="mt-4">
           <Link
@@ -212,7 +275,17 @@ export function DealSidebarCard({
   );
 }
 
-export function DealCard({ app, code }: { app: AppItem; code: string }) {
+export function DealCard({
+  app,
+  code,
+  codeLoading = false,
+  loginHref = "/login?next=%2Fdeals",
+}: {
+  app: AppItem;
+  code?: string;
+  codeLoading?: boolean;
+  loginHref?: string;
+}) {
   return (
     <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4 transition hover:border-line-2">
       {/* App Header */}
@@ -246,7 +319,12 @@ export function DealCard({ app, code }: { app: AppItem; code: string }) {
 
       {/* Hairline Divider + Discount & Code */}
       <div className="mt-4 border-t border-line pt-3.5">
-        <DealCouponBox badge={app.dealBadge || "Deal"} code={code} />
+        <DealCouponBox
+          badge={app.dealBadge || "Deal"}
+          code={code}
+          codeLoading={codeLoading}
+          loginHref={loginHref}
+        />
       </div>
     </div>
   );

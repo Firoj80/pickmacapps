@@ -101,6 +101,7 @@ export interface HomepageData {
   apps: AppItem[];
   featuredApps: AppItem[];
   dealsApps: AppItem[];
+  totalDealsCount: number;
   dealCampaign: DealCampaign;
   openSourceApps: AppItem[];
   offlineApps: AppItem[];

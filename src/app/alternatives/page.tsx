@@ -11,6 +11,20 @@ export const metadata: Metadata = {
   description:
     "Looking to replace an app you use? Pick it below to see the Mac apps people list as alternatives.",
   alternates: { canonical: "/alternatives" },
+  openGraph: {
+    title: "Mac app alternatives | PickMacApps",
+    description:
+      "Looking to replace an app you use? Pick it below to see the Mac apps people list as alternatives.",
+    url: "/alternatives",
+    images: [{ url: "/api/og?type=alternatives", width: 1200, height: 630, alt: "Mac app alternatives on PickMacApps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Mac app alternatives | PickMacApps",
+    description:
+      "Looking to replace an app you use? Pick it below to see the Mac apps people list as alternatives.",
+    images: ["/api/og?type=alternatives"],
+  },
 };
 
 async function AlternativesContent() {

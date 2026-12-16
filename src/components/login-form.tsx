@@ -8,8 +8,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { InlineAlert } from "@/components/inline-alert";
 
-// Google sign-in is temporarily disabled; flip to true to re-enable.
-const GOOGLE_LOGIN_ENABLED = false;
+// Email sign-in is disabled; Google and GitHub OAuth are enabled.
+const GOOGLE_LOGIN_ENABLED = true;
+const EMAIL_LOGIN_ENABLED = false;
 
 function GitHubIcon({ className = "h-4.5 w-4.5" }: { className?: string }) {
   return (
@@ -305,18 +306,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
 
       {mode === "providers" ? (
         <div className="mt-7 space-y-2.5">
-          {/* GitHub */}
-          <button
-            type="button"
-            disabled={loading !== null}
-            onClick={() => handleOAuth("github")}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 disabled:opacity-60 cursor-pointer"
-          >
-            <GitHubIcon />
-            <span>{loading === "github" ? "Connecting..." : "Continue with GitHub"}</span>
-          </button>
-
-          {/* Google (temporarily disabled) */}
+          {/* Google (primary) */}
           {GOOGLE_LOGIN_ENABLED && (
             <button
               type="button"
@@ -329,29 +319,43 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
             </button>
           )}
 
-          {/* Divider */}
-          <div className="relative py-2">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-line" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-canvas px-3 text-[12px] text-muted">or</span>
-            </div>
-          </div>
-
-          {/* Email */}
+          {/* GitHub */}
           <button
             type="button"
             disabled={loading !== null}
-            onClick={() => {
-              setError("");
-              setMode("password");
-            }}
-            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 cursor-pointer"
+            onClick={() => handleOAuth("github")}
+            className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 disabled:opacity-60 cursor-pointer"
           >
-            <Mail className="h-4 w-4 text-muted" />
-            <span>Continue with email</span>
+            <GitHubIcon />
+            <span>{loading === "github" ? "Connecting..." : "Continue with GitHub"}</span>
           </button>
+
+          {/* Email */}
+          {EMAIL_LOGIN_ENABLED && (
+            <>
+              <div className="relative py-2">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                  <div className="w-full border-t border-line" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="bg-canvas px-3 text-[12px] text-muted">or</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={loading !== null}
+                onClick={() => {
+                  setError("");
+                  setMode("password");
+                }}
+                className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-line bg-surface px-4 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 cursor-pointer"
+              >
+                <Mail className="h-4 w-4 text-muted" />
+                <span>Continue with email</span>
+              </button>
+            </>
+          )}
         </div>
       ) : mode === "password" ? (
         <form onSubmit={handlePasswordAuth} className="mt-7 space-y-3 text-left">

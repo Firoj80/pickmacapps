@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronRight, Copy, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Copy, Sparkles, X } from "lucide-react";
 import { useToast } from "@/components/toast";
 
 function ClaudeSmallIcon() {
@@ -68,10 +68,12 @@ export function SubmitMcpCard({
   initialToken = null,
   initialCreatedAt = null,
   initialLastUsedAt = null,
+  inModal = false,
 }: {
   initialToken?: string | null;
   initialCreatedAt?: string | null;
   initialLastUsedAt?: string | null;
+  inModal?: boolean;
 }) {
   const { toast } = useToast();
   const [token, setToken] = useState<string | null>(initialToken);
@@ -171,7 +173,7 @@ export function SubmitMcpCard({
     <section
       id="mcp"
       aria-label="Submit with your AI agent"
-      className="mt-10 rounded-3xl border border-line bg-surface p-6 sm:p-7"
+      className={`${inModal ? "" : "mt-10 "}rounded-3xl border border-line bg-surface p-6 sm:p-7`}
     >
       {/* Header */}
       <div className="flex items-start gap-3">
@@ -461,5 +463,66 @@ export function SubmitMcpCard({
         )}
       </div>
     </section>
+  );
+}
+
+
+export function SubmitWithAiModalButton({
+  initialToken = null,
+  initialCreatedAt = null,
+  initialLastUsedAt = null,
+}: {
+  initialToken?: string | null;
+  initialCreatedAt?: string | null;
+  initialLastUsedAt?: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-4 py-2 text-[13.5px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2 sm:w-auto cursor-pointer"
+      >
+        <Sparkles className="h-4 w-4 text-violet-500" />
+        <span>Submit with AI agent</span>
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpen(false);
+          }}
+        >
+          <div className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close"
+              className="absolute top-4 right-4 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-canvas text-muted transition hover:text-ink cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <SubmitMcpCard
+              initialToken={initialToken}
+              initialCreatedAt={initialCreatedAt}
+              initialLastUsedAt={initialLastUsedAt}
+              inModal
+            />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
