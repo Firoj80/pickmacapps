@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, Code2 } from "lucide-react";
+import { ArrowUpRight, BadgeCheck, ChevronRight, Code2 } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { appWebsiteRel, formatGithubStars, pricingText } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
+import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
   return (
@@ -41,6 +42,58 @@ function AppTierBadge({ app, forceGolden = false }: { app: AppItem; forceGolden?
     );
   }
   return null;
+}
+
+export function FeaturedSpotCard({
+  href = "/pricing",
+  badgeLabel = "Your app here",
+  title = "Feature your app",
+  subtitle = "First here, in every list and in the weekly newsletter.",
+  priceText,
+}: {
+  href?: string;
+  badgeLabel?: string;
+  title?: string;
+  subtitle?: string;
+  priceText?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
+    >
+      <div className="relative flex aspect-16/9 w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-amber-400/35 bg-gradient-to-br from-amber-400/20 via-amber-500/5 to-surface-2">
+        <SubmitMascotIcon className="h-12 w-12 transition-transform duration-200 group-hover:scale-105" />
+        <span className="rounded-full bg-ink px-3 py-1 text-[12px] font-semibold text-canvas shadow-xs">
+          {badgeLabel}
+        </span>
+      </div>
+
+      <div className="mt-3 flex items-start gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-500/10">
+          <GoldenBadge className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1">
+              <h3 className="truncate text-[15px] font-semibold tracking-tight text-ink transition group-hover:text-accent">
+                {title}
+              </h3>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" />
+            </div>
+            {priceText && (
+              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-amber-500">
+                {priceText}
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-muted">
+            {subtitle}
+          </p>
+        </div>
+      </div>
+    </Link>
+  );
 }
 
 export function FeaturedAppCard({ app }: { app: AppItem }) {

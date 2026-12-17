@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
-import { getDomainRating } from "@/lib/site-metrics";
+import { getLaunchPlanPrices } from "@/lib/dodo";
+import { applyPromoDiscountCents, getDomainRating, getPromoOffer } from "@/lib/site-metrics";
 import { HeroIcons } from "@/components/hero-icons";
-import { FeaturedAppCard } from "@/components/app-cards";
+import { FeaturedAppCard, FeaturedSpotCard } from "@/components/app-cards";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { HomeMemberDealsBanner } from "@/components/home-member-deals-banner";
 import { DirectorySection } from "@/components/directory-section";
@@ -28,10 +29,22 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  const [data, domainRating] = await Promise.all([
+  const [data, domainRating, launchPrices, promoOffer] = await Promise.all([
     getHomepageData(),
     getDomainRating(),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
   ]);
+
+  const priceByPlan = new Map(launchPrices.map((p) => [p.plan, p.priceCents]));
+  const formatPlanPrice = (plan: "week" | "month") => {
+    const raw = priceByPlan.get(plan);
+    if (typeof raw !== "number") return undefined;
+    const discounted = applyPromoDiscountCents(raw, promoOffer);
+    return `$${Math.round(discounted.finalCents / 100)}`;
+  };
+  const weeklyPrice = formatPlanPrice("week");
+  const monthlyPrice = formatPlanPrice("month");
 
   return (
     <>
@@ -118,6 +131,43 @@ async function HomeContent() {
               <FeaturedAppCard app={app} />
             </div>
           ))}
+          {data.featuredApps.length <= 1 && (
+            <>
+              <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <FeaturedSpotCard
+                  href="/launch?plan=week"
+                  badgeLabel="Weekly Featured"
+                  title="Feature for 7 days"
+                  subtitle="Homepage top row, #1 in every list & gold badge."
+                  priceText={weeklyPrice ? `${weeklyPrice}/wk` : undefined}
+                />
+              </div>
+              <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <FeaturedSpotCard
+                  href="/launch?plan=month"
+                  badgeLabel="Monthly Featured"
+                  title="Feature for 30 days"
+                  subtitle="Full-month homepage spotlight, #1 ranking & newsletter."
+                  priceText={monthlyPrice ? `${monthlyPrice}/mo` : undefined}
+                />
+              </div>
+            </>
+          )}
+          {data.featuredApps.length === 2 && (
+            <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
+              <FeaturedSpotCard
+                href="/pricing"
+                badgeLabel="Your app here"
+                title="Feature your app"
+                subtitle={
+                  weeklyPrice && monthlyPrice
+                    ? `Weekly ${weeklyPrice} or Monthly ${monthlyPrice} — #1 in every list & gold badge.`
+                    : "First here, in every list and in the weekly newsletter."
+                }
+                priceText={weeklyPrice ? `From ${weeklyPrice}` : undefined}
+              />
+            </div>
+          )}
         </FeaturedCarousel>
 
         {/* 2b. MEMBER DEALS BANNER */}
