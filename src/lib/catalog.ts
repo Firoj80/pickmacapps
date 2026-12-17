@@ -581,7 +581,13 @@ function buildResult(
 ): HomepageData {
   const sortedNewest = sortAppsByDofollowPriority(apps);
 
-  const featuredApps = sortedNewest.filter((app) => app.featured);
+  const featuredApps = sortedNewest
+    .filter((app) => app.featured)
+    .sort((a, b) => {
+      const aTime = Date.parse(a.featuredAt || a.createdAt) || 0;
+      const bTime = Date.parse(b.featuredAt || b.createdAt) || 0;
+      return bTime - aTime;
+    });
 
   const allDealApps = sortedNewest.filter((a) => Boolean(a.dealBadge || a.dealCode));
   const dealsApps = allDealApps.slice(0, 6);
