@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { GlobalHeader } from "@/components/global-header";
 import { MinilyticsIntegration } from "@/components/minilytics-integration";
 import { SiteFooter } from "@/components/site-footer";
+import { getHomepageData } from "@/lib/catalog";
 import { ToastProvider } from "@/components/toast";
 import "./globals.css";
 
@@ -52,6 +53,15 @@ export const metadata: Metadata = {
 
 const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("pma_theme")||"system";var d=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=m==="system"?(d?"dark":"light"):m;document.documentElement.dataset.theme=r;document.documentElement.classList.toggle("dark",r==="dark");}catch(e){}})();`;
 
+async function SiteFooterWithData() {
+  const data = await getHomepageData().catch(() => null);
+  const featuredApps = (data?.featuredApps ?? []).map((app) => ({
+    name: app.name,
+    slug: app.slug,
+  }));
+  return <SiteFooter featuredApps={featuredApps} />;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -73,7 +83,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </div>
           <div className="flex-1 flex flex-col">{children}</div>
           <div data-site-chrome className="contents">
-            <SiteFooter />
+            <Suspense fallback={<SiteFooter />}>
+              <SiteFooterWithData />
+            </Suspense>
           </div>
         </ToastProvider>
       </body>

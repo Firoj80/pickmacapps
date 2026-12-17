@@ -1,4 +1,5 @@
 const KNOWN_IMAGE_HOSTS = [
+  "pub-968cb7ecf0ad40af808b269794f2bfba.r2.dev",
   "pub-621eb870dc3341c586576c494fa43fdc.r2.dev",
   "statics.macbase.app",
   "meetribbon.app",

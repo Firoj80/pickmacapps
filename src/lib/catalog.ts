@@ -485,7 +485,7 @@ async function loadGlobalHeaderData(): Promise<GlobalHeaderData> {
 export const getGlobalHeaderData = unstable_cache(
   loadGlobalHeaderData,
   ["global-header-data"],
-  { revalidate: 60, tags: ["catalog-apps"] },
+  { revalidate: 3600, tags: ["catalog-apps"] },
 );
 
 export async function searchCatalogApps(query: string): Promise<AppSearchItem[]> {
@@ -734,7 +734,7 @@ async function loadHomepageData(): Promise<HomepageData> {
 export const getHomepageData = unstable_cache(
   loadHomepageData,
   ["homepage-data"],
-  { revalidate: 60, tags: ["catalog-apps"] },
+  { revalidate: 3600, tags: ["catalog-apps"] },
 );
 
 // Map a single Supabase row to AppItem
@@ -837,7 +837,7 @@ async function loadAppBySlug(slug: string): Promise<AppItem | null> {
 export const getAppBySlug = unstable_cache(
   loadAppBySlug,
   ["app-by-slug"],
-  { revalidate: 60, tags: ["catalog-apps"] },
+  { revalidate: 3600, tags: ["catalog-apps"] },
 );
 
 async function loadAppsInCategory(categorySlug: string): Promise<AppItem[]> {
@@ -856,7 +856,7 @@ async function loadAppsInCategory(categorySlug: string): Promise<AppItem[]> {
 export const getAppsInCategory = unstable_cache(
   loadAppsInCategory,
   ["apps-in-category"],
-  { revalidate: 60, tags: ["catalog-apps"] },
+  { revalidate: 3600, tags: ["catalog-apps"] },
 );
 
 function isActiveBackendDeal(
@@ -899,5 +899,5 @@ async function loadBackendDealApps(): Promise<AppItem[]> {
 export const getBackendDealApps = unstable_cache(
   loadBackendDealApps,
   ["backend-deal-apps"],
-  { revalidate: 60, tags: ["catalog-apps"] },
+  { revalidate: 3600, tags: ["catalog-apps"] },
 );

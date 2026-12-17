@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Code2, WifiOff } from "lucide-react";
-import type { AlternativeItem, AppItem } from "@/lib/catalog-types";
+import { Code2, WifiOff } from "lucide-react";
+import type { AppItem } from "@/lib/catalog-types";
 import { formatGithubStars, pricingText } from "@/lib/catalog-types";
-import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import { OptimizedImage } from "@/components/optimized-image";
+
+import { HomeMemberDealsBanner } from "@/components/home-member-deals-banner";
 
 function CompactSidebarList({
   id,
@@ -65,16 +66,21 @@ function CompactSidebarList({
 }
 
 export function HomeSidebar({
+  dealsApps = [],
+  totalDealsCount = 0,
   openSourceApps,
   offlineApps,
-  alternatives,
 }: {
+  dealsApps?: AppItem[];
+  totalDealsCount?: number;
   openSourceApps: AppItem[];
   offlineApps: AppItem[];
-  alternatives: AlternativeItem[];
 }) {
   return (
     <aside aria-label="Directory highlights" className="w-full space-y-5 lg:w-[320px] xl:w-[340px] shrink-0">
+      {/* 0. Member Deals */}
+      <HomeMemberDealsBanner dealsApps={dealsApps} totalDealsCount={totalDealsCount} />
+
       {/* 1. Open Source */}
       <CompactSidebarList
         id="open-source"
@@ -92,62 +98,6 @@ export function HomeSidebar({
         apps={offlineApps}
         seeAllHref="/offline"
       />
-
-      {/* 3. Alternatives To */}
-      <div id="alternatives" className="rounded-2xl border border-line bg-surface p-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold text-ink">Alternatives to</h3>
-          <Link
-            href="/alternatives"
-            className="text-[12px] font-medium text-muted hover:text-ink"
-          >
-            See all
-          </Link>
-        </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {alternatives.map((alt) => (
-            <Link
-              key={alt.slug}
-              href={`/alternatives/${alt.slug}`}
-              className="rounded-full border border-line bg-surface-2/70 px-2.5 py-1 text-[12px] font-medium text-body transition hover:border-line-2 hover:text-ink"
-            >
-              {alt.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* 4. List your app with AI */}
-      <div className="relative overflow-hidden rounded-2xl bg-accent p-5 text-white shadow-sm">
-        <SubmitMascotIcon className="pointer-events-none absolute -right-2 -bottom-3 h-20 w-20 opacity-90 rotate-[-10deg]" />
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">
-          <SubmitMascotIcon className="h-3.5 w-3.5 shrink-0" />
-          <span>Agent-Ready Directory</span>
-        </div>
-        <h3 className="mt-3 text-[16px] font-bold tracking-tight">
-          List your app with AI
-        </h3>
-        <p className="mt-1.5 max-w-[26ch] text-[12.5px] leading-relaxed text-white/85">
-          Use our `llms.txt` and `ai.txt` metadata specs or submit directly in under 60 seconds.
-        </p>
-        <div className="mt-4 flex items-center gap-2">
-          <Link
-            href="/submit"
-            data-ml-goal="signup_click"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-zinc-950 transition hover:bg-white/90"
-          >
-            <span>Submit app</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-          <a
-            href="https://pickmacapps.store/llms.txt"
-            className="rounded-full border border-white/30 px-3 py-1.5 text-[12px] font-medium text-white hover:bg-white/10"
-          >
-            llms.txt
-          </a>
-        </div>
-      </div>
-
     </aside>
   );
 }

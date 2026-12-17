@@ -8,7 +8,8 @@
     "DODO_PAYMENTS_ENVIRONMENT": "live_mode",
     "DODO_PRODUCT_ID_WEEK": "pdt_0NrPxfaI6e6DxftEyTvZC",
     "DODO_PRODUCT_ID_MONTH": "pdt_0NthfPGyLCzSTBbtfvXlV",
-    "DODO_PRODUCT_ID_FAST_TRACK": "pdt_0NthfbL3keFreCUvLS7zQ"
+    "DODO_PRODUCT_ID_FAST_TRACK": "pdt_0NthfbL3keFreCUvLS7zQ",
+    "MEDIA_PUBLIC_URL": "https://pub-968cb7ecf0ad40af808b269794f2bfba.r2.dev"
   },
   "assets": {
     "directory": ".open-next/assets",
@@ -24,6 +25,10 @@
     {
       "binding": "NEXT_INC_CACHE_R2_BUCKET",
       "bucket_name": "pickmacapps-next-cache"
+    },
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "pickmacapps-media"
     }
   ],
   "d1_databases": [

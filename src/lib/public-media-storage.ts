@@ -2,8 +2,10 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const PUBLIC_MEDIA_BUCKET = "app-images";
+const DEFAULT_MEDIA_PUBLIC_URL = "https://pub-968cb7ecf0ad40af808b269794f2bfba.r2.dev";
 export const MAX_PUBLIC_IMAGE_BYTES = 5 * 1024 * 1024;
 
 export class InvalidImageError extends Error {}
@@ -55,6 +57,33 @@ export async function uploadPublicImage(
   validateImageBytes(bytes, contentType as keyof typeof IMAGE_TYPES);
   const hash = createHash("sha256").update(bytes).digest("hex");
   const path = `${pathPrefix}/${hash}.${imageType.extension}`;
+
+  // Prefer Cloudflare R2 (zero egress fees) when running on Cloudflare Workers.
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const r2Bucket = (env as Record<string, unknown> | undefined)?.MEDIA_BUCKET as
+      | {
+          put: (
+            key: string,
+            value: ArrayBuffer | Uint8Array,
+            options?: { httpMetadata?: { contentType?: string; cacheControl?: string } },
+          ) => Promise<unknown>;
+        }
+      | undefined;
+    if (r2Bucket && typeof r2Bucket.put === "function") {
+      await r2Bucket.put(path, bytes, {
+        httpMetadata: {
+          contentType,
+          cacheControl: "public, max-age=31536000, immutable",
+        },
+      });
+      const baseUrl = (process.env.MEDIA_PUBLIC_URL || DEFAULT_MEDIA_PUBLIC_URL).replace(/\/+$/, "");
+      return `${baseUrl}/${path}`;
+    }
+  } catch {
+    // Fall back to Supabase Storage in local dev environments without Cloudflare bindings.
+  }
+
   const { error } = await supabase.storage.from(PUBLIC_MEDIA_BUCKET).upload(path, bytes, {
     cacheControl: "31536000",
     contentType,

@@ -423,7 +423,6 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
 
       {/* 3. Screenshot Carousel */}
       <ScreenshotCarousel appName={app.name} images={screenshots} />
-      {app.youtubeUrl && <YouTubeVideo appName={app.name} url={app.youtubeUrl} />}
 
       {/* 4. Two-Column Split: About + Alternatives (Left) & Metadata Sidebar (Right) */}
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -441,6 +440,8 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
               ))}
             </div>
           </section>
+
+          {app.youtubeUrl && <YouTubeVideo appName={app.name} url={app.youtubeUrl} />}
 
           {/* An alternative to */}
           {relatedAlternatives.length > 0 && (

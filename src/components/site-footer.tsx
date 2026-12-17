@@ -8,7 +8,11 @@ import { PickMacAppsIcon } from "@/components/brand-logo";
 import { AskAiSection } from "@/components/ask-ai";
 import { useToast } from "@/components/toast";
 
-export function SiteFooter() {
+export function SiteFooter({
+  featuredApps = [],
+}: {
+  featuredApps?: Array<{ name: string; slug: string }>;
+}) {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -150,25 +154,31 @@ export function SiteFooter() {
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <p className="text-[13px] font-semibold text-ink">More apps from us</p>
+            <p className="text-[13px] font-semibold text-ink">Featured Apps</p>
             <ul className="mt-3 space-y-2 text-[13px] text-muted">
-              {[
-                { name: "Hejour", href: "/apps/hejour" },
-                { name: "Heed", href: "/apps/heed" },
-                { name: "MacWhisper", href: "/apps/macwhisper" },
-                { name: "LocalSend", href: "/apps/localsend" },
-                { name: "Shottr", href: "/apps/shottr" },
-              ].map((item) => (
-                <li key={item.name}>
+              {featuredApps.length > 0 ? (
+                featuredApps.map((item) => (
+                  <li key={item.slug}>
+                    <Link
+                      href={`/apps/${item.slug}`}
+                      className="inline-flex items-center gap-1 hover:text-ink"
+                    >
+                      <span>{item.name}</span>
+                      <ArrowUpRight className="h-3 w-3 text-faint" />
+                    </Link>
+                  </li>
+                ))
+              ) : (
+                <li>
                   <Link
-                    href={item.href}
+                    href="/pricing"
                     className="inline-flex items-center gap-1 hover:text-ink"
                   >
-                    <span>{item.name}</span>
+                    <span>Feature your app</span>
                     <ArrowUpRight className="h-3 w-3 text-faint" />
                   </Link>
                 </li>
-              ))}
+              )}
             </ul>
           </div>
         </div>
@@ -206,12 +216,6 @@ export function SiteFooter() {
             </a>{" "}
             and AI
           </p>
-        </div>
-
-        <div aria-hidden="true" className="mt-6 overflow-hidden select-none text-center">
-          <span className="block bg-gradient-to-b from-accent/18 via-accent/6 to-transparent bg-clip-text text-[clamp(3.2rem,11vw,8.5rem)] font-extrabold leading-none tracking-[-0.05em] text-transparent">
-            PickMacApps
-          </span>
         </div>
       </div>
     </footer>

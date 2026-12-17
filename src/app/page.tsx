@@ -7,7 +7,6 @@ import { applyPromoDiscountCents, getDomainRating, getPromoOffer } from "@/lib/s
 import { HeroIcons } from "@/components/hero-icons";
 import { FeaturedAppCard, FeaturedSpotCard } from "@/components/app-cards";
 import { FeaturedCarousel } from "@/components/featured-carousel";
-import { HomeMemberDealsBanner } from "@/components/home-member-deals-banner";
 import { DirectorySection } from "@/components/directory-section";
 import { HomeSidebar } from "@/components/home-sidebar";
 import { CategoryIcon } from "@/components/category-icon";
@@ -18,7 +17,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 function AppleLogo({ className }: { className?: string }) {
   return (
@@ -170,12 +169,6 @@ async function HomeContent() {
           )}
         </FeaturedCarousel>
 
-        {/* 2b. MEMBER DEALS BANNER */}
-        <HomeMemberDealsBanner
-          dealsApps={data.dealsApps}
-          totalDealsCount={data.totalDealsCount}
-        />
-
         {/* 3. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -185,9 +178,10 @@ async function HomeContent() {
               totalAppCount={data.apps.length}
             />
             <HomeSidebar
+              dealsApps={data.dealsApps}
+              totalDealsCount={data.totalDealsCount}
               openSourceApps={data.openSourceApps}
               offlineApps={data.offlineApps}
-              alternatives={data.alternatives}
             />
           </div>
         </section>
