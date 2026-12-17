@@ -176,6 +176,32 @@ export async function getFastTrackPrice(): Promise<{ priceCents: number }> {
   return { priceCents: getUsdPriceCents(product) };
 }
 
+export async function updateFastTrackPrice(priceCents: number): Promise<{ priceCents: number }> {
+  if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {
+    throw new Error("Price must be a positive whole number of cents.");
+  }
+
+  const productId = getFastTrackProductId();
+  await dodoProductRequest(productId, {
+    method: "PATCH",
+    body: JSON.stringify({
+      price: {
+        type: "one_time_price",
+        currency: "USD",
+        price: priceCents,
+      },
+    }),
+  });
+  const product = await dodoProductRequest(productId);
+
+  const actualPriceCents = getUsdPriceCents(product);
+  if (actualPriceCents !== priceCents) {
+    throw new Error("Dodo did not confirm the requested Fast Track price.");
+  }
+
+  return { priceCents: actualPriceCents };
+}
+
 export async function getLaunchPlanPrices(): Promise<LaunchPlanPrice[]> {
   const ids = getConfiguredPlanProductIds();
   return Promise.all(

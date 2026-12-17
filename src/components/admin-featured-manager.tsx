@@ -43,9 +43,12 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
   const router = useRouter();
   const { toast } = useToast();
   const [plans, setPlans] = useState<LaunchPlanPrice[]>([]);
+  const [fastTrackPriceCents, setFastTrackPriceCents] = useState<number | null>(null);
+  const [fastTrackDraftPrice, setFastTrackDraftPrice] = useState("");
+  const [fastTrackError, setFastTrackError] = useState("");
   const [draftPrices, setDraftPrices] = useState<Partial<Record<LaunchPlan, string>>>({});
   const [loadingPrices, setLoadingPrices] = useState(true);
-  const [savingPlan, setSavingPlan] = useState<LaunchPlan | null>(null);
+  const [savingPlan, setSavingPlan] = useState<LaunchPlan | "fast_track" | null>(null);
   const [selectedAppId, setSelectedAppId] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<LaunchPlan>("week");
   const [busyApp, setBusyApp] = useState<string | null>(null);
@@ -60,6 +63,8 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
       .then(async (response) => {
         const result = (await response.json()) as {
           plans?: LaunchPlanPrice[];
+          fastTrack?: { priceCents: number } | null;
+          fastTrackError?: string;
           error?: string;
         };
         if (!response.ok || !result.plans) {
@@ -72,6 +77,12 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
             result.plans.map((plan) => [plan.plan, (plan.priceCents / 100).toFixed(2)]),
           ),
         );
+        if (result.fastTrack && typeof result.fastTrack.priceCents === "number") {
+          setFastTrackPriceCents(result.fastTrack.priceCents);
+          setFastTrackDraftPrice((result.fastTrack.priceCents / 100).toFixed(2));
+        } else if (result.fastTrackError) {
+          setFastTrackError(result.fastTrackError);
+        }
       })
       .catch((loadError: unknown) => {
         if (active) {
@@ -88,10 +99,11 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
     };
   }, []);
 
-  const updatePrice = async (plan: LaunchPlan) => {
+  const updatePrice = async (plan: LaunchPlan | "fast_track") => {
     setError("");
     setMessage("");
-    const rawPrice = draftPrices[plan] ?? "";
+    setFastTrackError("");
+    const rawPrice = plan === "fast_track" ? fastTrackDraftPrice : (draftPrices[plan] ?? "");
     if (!/^\d+(\.\d{1,2})?$/.test(rawPrice)) {
       setError("Enter a USD amount with up to two decimal places.");
       return;
@@ -112,13 +124,30 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
       });
       const result = (await response.json()) as {
         plan?: LaunchPlanPrice;
+        fastTrack?: { priceCents: number };
         error?: string;
       };
-      if (!response.ok || !result.plan) {
+      if (!response.ok) {
         setError(result.error || "Unable to update the Dodo price.");
         return;
       }
 
+      if (plan === "fast_track") {
+        if (!result.fastTrack) {
+          setError("Unable to update Fast Track price.");
+          return;
+        }
+        setFastTrackPriceCents(result.fastTrack.priceCents);
+        setFastTrackDraftPrice((result.fastTrack.priceCents / 100).toFixed(2));
+        setMessage("Fast Track price updated in Dodo.");
+        toast.success("Fast Track price updated in Dodo.");
+        return;
+      }
+
+      if (!result.plan) {
+        setError("Unable to update the Dodo price.");
+        return;
+      }
       setPlans((current) => current.map((item) => item.plan === plan ? result.plan! : item));
       setDraftPrices((current) => ({
         ...current,
@@ -177,7 +206,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
     <div className="space-y-10">
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-bold tracking-tight">Featured plan prices</h2>
+          <h2 className="text-lg font-bold tracking-tight">Featured &amp; Fast Track plan prices</h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Prices are updated on the matching Dodo one-time product in USD.
           </p>
@@ -233,6 +262,45 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
                 </article>
               );
             })}
+            <article className="rounded-2xl border border-amber-500/30 bg-white p-4 dark:border-amber-500/25 dark:bg-[#141416]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">Fast Track</p>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">One-time · 2–5h review</p>
+                </div>
+                <DollarSign className="h-4 w-4 text-amber-500" />
+              </div>
+              <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
+                Current Dodo price:{" "}
+                <strong className="text-zinc-950 dark:text-white">
+                  {fastTrackPriceCents !== null ? formatPrice(fastTrackPriceCents) : "Unavailable"}
+                </strong>
+              </p>
+              {fastTrackError && (
+                <p className="mt-1 text-xs text-rose-500">{fastTrackError}</p>
+              )}
+              <div className="mt-3 flex gap-2">
+                <label className="sr-only" htmlFor="featured-price-fast_track">Fast Track price in USD</label>
+                <input
+                  id="featured-price-fast_track"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="e.g. 9.00"
+                  value={fastTrackDraftPrice}
+                  onChange={(event) => setFastTrackDraftPrice(event.target.value)}
+                  className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-white/10 dark:bg-black/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => void updatePrice("fast_track")}
+                  disabled={savingPlan !== null || !fastTrackDraftPrice}
+                  className="rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                >
+                  {savingPlan === "fast_track" ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </article>
           </div>
         )}
       </section>

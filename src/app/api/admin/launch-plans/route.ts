@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
 import {
+  getFastTrackPrice,
   getLaunchPlanPrices,
   LAUNCH_PLANS,
   type LaunchPlan,
+  updateFastTrackPrice,
   updateLaunchPlanPrice,
 } from "@/lib/dodo";
 
@@ -33,8 +35,20 @@ export async function GET() {
   if (response) return response;
 
   try {
-    const plans = await getLaunchPlanPrices();
-    return NextResponse.json({ plans });
+    const [plans, fastTrackResult] = await Promise.all([
+      getLaunchPlanPrices(),
+      getFastTrackPrice()
+        .then((ft) => ({ data: ft, error: "" }))
+        .catch((err) => ({
+          data: null,
+          error: err instanceof Error ? err.message : "Unable to load Fast Track price.",
+        })),
+    ]);
+    return NextResponse.json({
+      plans,
+      fastTrack: fastTrackResult.data,
+      fastTrackError: fastTrackResult.error,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to load Dodo plan prices.";
     return NextResponse.json({ error: message }, { status: 502 });
@@ -52,8 +66,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Invalid price update request." }, { status: 400 });
   }
 
-  if (!isLaunchPlan(body.plan)) {
-    return NextResponse.json({ error: "Select a valid featured plan." }, { status: 400 });
+  if (body.plan !== "fast_track" && !isLaunchPlan(body.plan)) {
+    return NextResponse.json({ error: "Select a valid plan." }, { status: 400 });
   }
   if (
     typeof body.priceCents !== "number" ||
@@ -65,6 +79,10 @@ export async function PATCH(request: Request) {
   }
 
   try {
+    if (body.plan === "fast_track") {
+      const fastTrack = await updateFastTrackPrice(body.priceCents);
+      return NextResponse.json({ fastTrack });
+    }
     const plan = await updateLaunchPlanPrice(body.plan, body.priceCents);
     return NextResponse.json({ plan });
   } catch (error) {
