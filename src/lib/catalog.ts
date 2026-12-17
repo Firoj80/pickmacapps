@@ -1,6 +1,8 @@
 import { unstable_cache } from "next/cache";
 import rawCatalog from "@/data/catalog.json";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
+import { publishDueScheduledSubmissions } from "@/lib/submission-moderation";
 import { ALL_CATEGORIES, CATEGORY_MAP, normalizeToMacBaseSlug } from "@/lib/categories-data";
 import { sortAppsByDofollowPriority } from "@/lib/catalog-types";
 import { isWithinFeaturedWindow } from "@/lib/featured-window";
@@ -616,6 +618,10 @@ function buildResult(
 }
 
 async function loadHomepageData(): Promise<HomepageData> {
+  const serviceClient = createSupabaseServiceClient();
+  if (serviceClient) {
+    await publishDueScheduledSubmissions(serviceClient).catch(() => undefined);
+  }
   const supabase = createSupabasePublicClient();
 
   if (supabase) {
@@ -664,6 +670,7 @@ async function loadHomepageData(): Promise<HomepageData> {
             featuredAt,
             featuredUntil,
             featuredSource: featureSource,
+          isFastTrack: Boolean(row.is_fast_track),
           isVerified: Boolean(row.is_verified || row.check_badge),
           hasPaidBacklink: Boolean(row.has_paid_backlink),
           isOpenSource: Boolean(row.is_open_source),
@@ -766,6 +773,7 @@ function mapDbRowToApp(row: Record<string, unknown>): AppItem {
     featuredAt,
     featuredUntil,
     featuredSource: featureSource,
+    isFastTrack: Boolean(row.is_fast_track),
     isVerified: Boolean(row.is_verified || row.check_badge),
     hasPaidBacklink: Boolean(row.has_paid_backlink),
     isOpenSource: Boolean(row.is_open_source),

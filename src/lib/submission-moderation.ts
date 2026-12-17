@@ -4,6 +4,7 @@ import {
   findDuplicateAppIdentity,
   loadExistingAppIdentities,
 } from "@/lib/app-identity";
+import { repackFreeQueue } from "@/lib/free-queue";
 
 function slugify(name: string): string {
   return (
@@ -22,6 +23,12 @@ export type ModerationResult =
       slug: string;
       appName: string;
       alreadyApproved?: boolean;
+    }
+  | {
+      ok: true;
+      status: "scheduled";
+      scheduledFor: string;
+      appName: string;
     }
   | {
       ok: true;
@@ -62,14 +69,16 @@ export async function rejectSubmissionById(
 
   const { error } = await db
     .from("submissions")
-    .update({ status: "rejected", updated_at: new Date().toISOString() })
+    .update({ status: "rejected", scheduled_for: null, updated_at: new Date().toISOString() })
     .eq("id", id);
 
   if (error) {
     return { ok: false, httpStatus: 500, error: "Unable to reject submission." };
   }
 
+  await repackFreeQueue(db);
   revalidatePath("/admin");
+  revalidatePath("/dashboard");
   return {
     ok: true,
     status: "rejected",
@@ -80,6 +89,7 @@ export async function rejectSubmissionById(
 export async function approveSubmissionById(
   db: SupabaseClient,
   id: string,
+  options?: { forcePublishNow?: boolean },
 ): Promise<ModerationResult> {
   const { data: sub, error: submissionError } = await db
     .from("submissions")
@@ -158,8 +168,31 @@ export async function approveSubmissionById(
       ? `${baseSlug}-${String(sub.id).slice(0, 4)}`
       : baseSlug;
 
-  const screenshots = Array.isArray(sub.screenshots) ? sub.screenshots : [];
   const nowIso = new Date().toISOString();
+  const isFastTrack = sub.submission_tier === "fast_track";
+  const scheduledIso = typeof sub.scheduled_for === "string" ? sub.scheduled_for : null;
+  const scheduledDate = scheduledIso ? scheduledIso.slice(0, 10) : "";
+  const todayDate = nowIso.slice(0, 10);
+
+  if (!options?.forcePublishNow && !isFastTrack && scheduledDate && scheduledDate > todayDate) {
+    const { error: scheduleError } = await db
+      .from("submissions")
+      .update({ status: "scheduled", updated_at: nowIso })
+      .eq("id", id);
+    if (scheduleError) {
+      return { ok: false, httpStatus: 500, error: "Unable to schedule approved submission." };
+    }
+    revalidatePath("/admin");
+    revalidatePath("/dashboard");
+    return {
+      ok: true,
+      status: "scheduled",
+      scheduledFor: scheduledIso!,
+      appName,
+    };
+  }
+
+  const screenshots = Array.isArray(sub.screenshots) ? sub.screenshots : [];
 
   const { error: appErr } = await db.from("apps").upsert(
     {
@@ -207,6 +240,8 @@ export async function approveSubmissionById(
       featured_source: null,
       featured_at: null,
       featured_until: null,
+      is_fast_track: isFastTrack,
+      fast_track_at: isFastTrack ? (sub.fast_track_paid_at || nowIso) : null,
       is_user_submitted: true,
       status: "published",
       created_at: nowIso,
@@ -235,6 +270,7 @@ export async function approveSubmissionById(
   }
 
   revalidatePath("/admin");
+  revalidatePath("/dashboard");
   revalidatePath(`/apps/${finalSlug}`);
   return {
     ok: true,
@@ -242,4 +278,27 @@ export async function approveSubmissionById(
     slug: finalSlug,
     appName,
   };
+}
+
+export async function publishDueScheduledSubmissions(db: SupabaseClient): Promise<number> {
+  const nowIso = new Date().toISOString();
+  const { data: dueRows, error } = await db
+    .from("submissions")
+    .select("id")
+    .eq("status", "scheduled")
+    .lte("scheduled_for", nowIso)
+    .limit(20);
+
+  if (error || !dueRows || dueRows.length === 0) {
+    return 0;
+  }
+
+  let published = 0;
+  for (const row of dueRows) {
+    const res = await approveSubmissionById(db, String(row.id), { forcePublishNow: true });
+    if (res.ok && res.status === "approved") {
+      published += 1;
+    }
+  }
+  return published;
 }

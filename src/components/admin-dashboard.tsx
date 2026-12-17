@@ -48,6 +48,8 @@ export interface AdminDashboardSubmission {
   icon: string;
   email: string;
   status: string;
+  submissionTier?: string;
+  scheduledFor?: string;
   categoryName: string;
   badgeOk: boolean;
   dealOffer: string;

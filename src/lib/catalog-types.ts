@@ -23,6 +23,7 @@ export interface AppItem {
   featuredAt?: string | null;
   featuredUntil?: string | null;
   featuredSource?: "paid" | "admin" | null;
+  isFastTrack?: boolean;
   isVerified?: boolean;
   hasPaidBacklink?: boolean;
   isOpenSource?: boolean;
@@ -113,7 +114,8 @@ export interface HomepageData {
 }
 
 function appListingTier(app: AppItem): number {
-  if (app.editorChoice || app.featured || app.hasPaidBacklink) return 2;
+  if (app.editorChoice || app.featured || app.hasPaidBacklink) return 3;
+  if (app.isFastTrack) return 2;
   if (app.isVerified) return 1;
   return 0;
 }

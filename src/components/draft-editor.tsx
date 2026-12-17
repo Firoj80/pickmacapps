@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X } from "lucide-react";
+import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X, Zap } from "lucide-react";
 import { ALL_CATEGORIES } from "@/lib/categories-data";
 import { formatUsdPriceLabel, stripCurrencyPrefix } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -152,9 +152,13 @@ function ToggleSwitch({
 export function DraftEditor({
   initial,
   isAdmin = false,
+  nextFreeSlotLabel = null,
+  fastTrackPriceLabel = null,
 }: {
   initial: DraftListingData;
   isAdmin?: boolean;
+  nextFreeSlotLabel?: string | null;
+  fastTrackPriceLabel?: string | null;
 }) {
   const router = useRouter();
   const { confirm, toast } = useToast();
@@ -236,6 +240,8 @@ export function DraftEditor({
 
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [fastTracking, setFastTracking] = useState(false);
+  const [submissionChoice, setSubmissionChoice] = useState<"free" | "fast_track" | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -244,7 +250,7 @@ export function DraftEditor({
   const [error, setError] = useState("");
 
   const aboutDone = Boolean(appName.trim() && tagline.trim() && description.trim().length >= 80);
-  const mediaDone = Boolean(icon && screenshots.length >= 1);
+  const mediaDone = Boolean(icon && screenshots.length >= 3);
   const linksDone = Boolean(website.trim() || macAppStoreUrl.trim());
   const priceDone = Boolean(pricing);
   const categoriesDone = Boolean(mainCategory);
@@ -253,7 +259,7 @@ export function DraftEditor({
 
   const missingItems: string[] = [];
   if (!aboutDone) missingItems.push("about");
-  if (screenshots.length === 0) missingItems.push("screenshot");
+  if (screenshots.length < 3) missingItems.push(`3 screenshots (${screenshots.length}/3)`);
   if (!linksDone) missingItems.push("website");
 
   const selectedCategorySlugs = [mainCategory, ...secondaryCategories.filter((s) => s !== mainCategory)].slice(0, 3);
@@ -329,6 +335,69 @@ export function DraftEditor({
     } finally {
       setSaving(false);
       setPublishing(false);
+    }
+  };
+
+  const handleFastTrackSubmit = async () => {
+    setError("");
+    setNotice("");
+    setFastTracking(true);
+    try {
+      const saveRes = await fetch(`/api/submit/${initial.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          appName,
+          tagline,
+          description,
+          developerName,
+          icon,
+          screenshots,
+          videoUrl,
+          website,
+          macAppStoreUrl,
+          trialUrl,
+          notarized,
+          pricing,
+          priceLabel: pricing === "free" ? "" : formatUsdPriceLabel(priceLabel),
+          trialDuration,
+          macosVersion,
+          appleSilicon,
+          languages,
+          isOpenSource,
+          isOffline,
+          category: mainCategory,
+          secondaryCategories,
+          alternatives,
+          socialLinks,
+          dealOffer,
+          dealCode,
+          dealEndsAt,
+        }),
+      });
+      const saveJson = (await saveRes.json()) as { error?: string };
+      if (!saveRes.ok) {
+        setError(saveJson.error || "Could not save listing before Fast Track checkout.");
+        setFastTracking(false);
+        return;
+      }
+
+      const checkoutRes = await fetch("/api/checkout/fast-track", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ submissionId: initial.id }),
+      });
+      const checkoutJson = (await checkoutRes.json()) as { checkoutUrl?: string; error?: string };
+      if (!checkoutRes.ok || !checkoutJson.checkoutUrl) {
+        setError(checkoutJson.error || "Could not start Fast Track checkout.");
+        setFastTracking(false);
+        return;
+      }
+      window.location.href = checkoutJson.checkoutUrl;
+    } catch {
+      setError("Network error while starting Fast Track checkout.");
+      setFastTracking(false);
     }
   };
 
@@ -635,7 +704,7 @@ export function DraftEditor({
             <div>
               <div className="flex items-center justify-between text-[13px]">
                 <label className="font-medium text-ink">Screenshots</label>
-                <span className="text-muted">{screenshots.length} of 6</span>
+                <span className="text-muted">{screenshots.length} of 6 (min 3 required)</span>
               </div>
 
               {screenshots.length > 0 && (
@@ -1357,6 +1426,70 @@ export function DraftEditor({
               />
             </div>
           </section>
+
+          {!isLive && !isAdmin && (
+            <section id="submission-speed" className="scroll-mt-24 space-y-4">
+              <div>
+                <h2 className="text-[18px] font-bold tracking-tight text-ink">
+                  Submission speed
+                </h2>
+                <p className="mt-1 text-[13px] text-muted">
+                  Choose one option below to enable Submit for review.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setSubmissionChoice("free")}
+                  className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
+                    submissionChoice === "free"
+                      ? "border-accent bg-accent/10 ring-1 ring-accent"
+                      : "border-line bg-surface hover:border-line-2"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-[14.5px] font-semibold text-ink">
+                      Continue with Free Submission
+                    </span>
+                    <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
+                      Free
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[13px] text-muted">
+                    Scheduled for{" "}
+                    <span className="font-semibold text-ink">
+                      {nextFreeSlotLabel || "Dec 25, 2026"}
+                    </span>{" "}
+                    (max 5 free apps/day).
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSubmissionChoice("fast_track")}
+                  className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
+                    submissionChoice === "fast_track"
+                      ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500"
+                      : "border-line bg-surface hover:border-line-2"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+                      <Zap className="h-4 w-4 text-amber-500 fill-current" />
+                      Continue with Fast Track
+                    </span>
+                    <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
+                      {fastTrackPriceLabel || "Paid"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[13px] text-muted">
+                    Reviewed in 2–5 hours, publishes immediately, and ranks above Blue Badge &amp; Free apps.
+                  </p>
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
 
@@ -1371,16 +1504,20 @@ export function DraftEditor({
               <span>
                 {missingItems.length} left: {missingItems.join(", ")}
               </span>
+            ) : !isAdmin && !submissionChoice ? (
+              <span className="text-amber-500">
+                Select Free or Fast Track above to submit
+              </span>
             ) : (
               <span className="text-emerald-500">Ready to submit for review</span>
             )}
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             {!isLive && (
               <button
                 type="button"
                 onClick={() => saveListing("save")}
-                disabled={saving || publishing}
+                disabled={saving || publishing || fastTracking}
                 className="rounded-full border border-line bg-surface px-4 py-2 text-[13.5px] font-semibold text-ink transition hover:bg-surface-2 disabled:opacity-50 cursor-pointer"
               >
                 {saving ? "Saving…" : "Save draft"}
@@ -1388,17 +1525,36 @@ export function DraftEditor({
             )}
             <button
               type="button"
-              onClick={() => saveListing(isLive ? "save" : "publish")}
-              disabled={saving || publishing}
-              className="rounded-full bg-accent px-5 py-2 text-[13.5px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
+              onClick={() => {
+                if (isLive) {
+                  void saveListing("save");
+                } else if (!isAdmin && submissionChoice === "fast_track") {
+                  void handleFastTrackSubmit();
+                } else {
+                  void saveListing("publish");
+                }
+              }}
+              disabled={
+                saving ||
+                publishing ||
+                fastTracking ||
+                (!isLive && !isAdmin && (missingItems.length > 0 || !submissionChoice))
+              }
+              className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition disabled:opacity-50 cursor-pointer ${
+                !isLive && !isAdmin && submissionChoice === "fast_track"
+                  ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
+                  : "bg-accent text-white hover:bg-accent-hover"
+              }`}
             >
               {isLive
                 ? saving
                   ? "Saving…"
                   : "Save changes"
-                : publishing
-                  ? "Submitting…"
-                  : "Submit for review"}
+                : fastTracking
+                  ? "Redirecting…"
+                  : publishing
+                    ? "Submitting…"
+                    : "Submit for review"}
             </button>
           </div>
         </div>

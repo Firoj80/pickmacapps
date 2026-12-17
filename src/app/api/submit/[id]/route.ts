@@ -6,6 +6,7 @@ import { CATEGORY_MAP } from "@/lib/categories-data";
 import { getYouTubeVideoId } from "@/lib/youtube";
 import { getListingAccess, isLiveListing } from "@/lib/listing-access";
 import { formatUsdPriceLabel } from "@/lib/catalog-types";
+import { repackFreeQueue } from "@/lib/free-queue";
 import { notifySubmissionPending } from "@/lib/telegram";
 
 /**
@@ -39,7 +40,7 @@ export async function PATCH(
   const db = createSupabaseServiceClient() ?? supabase;
 
   const [{ data: existing }, { data: app }] = await Promise.all([
-    db.from("submissions").select("id, user_id, email, status").eq("id", id).maybeSingle(),
+    db.from("submissions").select("id, user_id, email, status, submission_tier, scheduled_for").eq("id", id).maybeSingle(),
     db.from("apps").select("id, slug, user_id, status").eq("id", id).maybeSingle(),
   ]);
 
@@ -80,6 +81,12 @@ export async function PATCH(
     if (!appName || !tagline || description.length < 80 || !website) {
       return NextResponse.json(
         { error: "Please complete Name, Tagline, Description (80+ chars), and Website before submitting." },
+        { status: 400 },
+      );
+    }
+    if (screenshots.length < 3) {
+      return NextResponse.json(
+        { error: "Please upload at least 3 screenshots before submitting." },
         { status: 400 },
       );
     }
@@ -140,7 +147,17 @@ export async function PATCH(
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
+    let scheduledFor = existing.scheduled_for ? String(existing.scheduled_for) : null;
     if (action === "publish" && status === "pending" && existing.status !== "pending") {
+      if (existing.submission_tier !== "fast_track") {
+        await repackFreeQueue(db);
+        const { data: refreshed } = await db
+          .from("submissions")
+          .select("scheduled_for")
+          .eq("id", id)
+          .maybeSingle();
+        scheduledFor = refreshed?.scheduled_for ? String(refreshed.scheduled_for) : scheduledFor;
+      }
       await notifySubmissionPending({
         id,
         appName: updates.app_name,
@@ -151,6 +168,8 @@ export async function PATCH(
         priceLabel: updates.price_label,
         submitterEmail: existing.email ? String(existing.email) : user.email || "",
         source: "web",
+        submissionTier: existing.submission_tier === "fast_track" ? "fast_track" : "free",
+        scheduledFor,
       });
     }
   }
@@ -268,6 +287,9 @@ export async function DELETE(
     const { error } = await db.from("submissions").delete().eq("id", id);
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    if (existing.status === "pending" || existing.status === "scheduled") {
+      await repackFreeQueue(db);
     }
   }
 

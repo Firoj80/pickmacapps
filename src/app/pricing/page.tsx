@@ -1,8 +1,13 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ChevronRight } from "lucide-react";
-import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { ArrowRight, Check, ChevronRight } from "lucide-react";
+import {
+  getFastTrackPrice,
+  getLaunchPlanPrices,
+  LAUNCH_PLANS,
+  type LaunchPlan,
+} from "@/lib/dodo";
 import { getHomepageData } from "@/lib/catalog";
 import {
   applyPromoDiscountCents,
@@ -74,45 +79,117 @@ function formatWholeOrCents(priceCents: number): string {
 
 async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig }) {
   const prices: Partial<Record<LaunchPlan, number>> = {};
+  let fastTrackCents: number | undefined;
   let priceError = "";
   try {
-    const currentPrices = await getLaunchPlanPrices();
+    const [currentPrices, fastTrack] = await Promise.all([
+      getLaunchPlanPrices(),
+      getFastTrackPrice().catch(() => null),
+    ]);
     for (const price of currentPrices) {
       prices[price.plan] = price.priceCents;
     }
+    if (fastTrack) fastTrackCents = fastTrack.priceCents;
   } catch {
     priceError = "Live launch prices are temporarily unavailable.";
   }
 
   const tiers: Array<{
     plan: LaunchPlan;
+    subtitle: string;
+    unitLabel: string;
+    summary: string;
+    features: string[];
     cta: string;
     href: string;
     highlight: boolean;
     analyticsPlan: string;
   }> = [
-    { plan: "week", cta: "Book a week", href: "/launch?plan=week", highlight: false, analyticsPlan: "week" },
-    { plan: "month", cta: "Book a month", href: "/launch?plan=month", highlight: false, analyticsPlan: "month" },
     {
-      plan: "three-months",
-      cta: "Book 3 months",
-      href: "/launch?plan=three-months",
+      plan: "week",
+      subtitle: "7 days featured",
+      unitLabel: "for 7 days",
+      summary: "Top of the homepage and every list for 7 days.",
+      features: [
+        "Featured card on the home page",
+        "First in every category & list",
+        "Gold mark by your app’s name",
+        "Included in the weekly newsletter",
+      ],
+      cta: "Book a week",
+      href: "/launch?plan=week",
+      highlight: false,
+      analyticsPlan: "week",
+    },
+    {
+      plan: "month",
+      subtitle: "30 days featured",
+      unitLabel: "for 30 days",
+      summary: "Maximum visibility across the entire directory for a full month.",
+      features: [
+        "Featured card on the home page",
+        "First in every category & list",
+        "Gold mark by your app’s name",
+        "Priority placement for 30 days",
+      ],
+      cta: "Book a month",
+      href: "/launch?plan=month",
       highlight: true,
-      analyticsPlan: "three_months",
+      analyticsPlan: "month",
     },
   ];
 
-  const tierNote = (plan: LaunchPlan, priceCents: number | undefined) => {
-    const days = LAUNCH_PLANS[plan].days;
-    if (plan === "week") return "Featured for 7 days, from the day you pick.";
-    if (priceCents === undefined) return `Featured for ${days} days.`;
-    const perWeek = Math.round(priceCents / 100 / (days / 7));
-    return `Featured for ${days} days. About $${perWeek} a week.`;
-  };
-
   return (
     <>
-      <ul className="mx-auto mt-12 grid max-w-[900px] grid-cols-1 gap-4 sm:grid-cols-3">
+      <ul className="mx-auto mt-12 grid max-w-[960px] grid-cols-1 gap-4 sm:grid-cols-3">
+        <li className="relative flex flex-col rounded-[22px] border border-line bg-surface p-6">
+          <h2 className="text-[16px] font-semibold text-ink">Fast track</h2>
+          <p className="mt-0.5 text-[12.5px] text-muted">2–5h priority review</p>
+          <div className="mt-4 flex items-baseline gap-2">
+            <p className="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+              {fastTrackCents === undefined ? "—" : formatWholeOrCents(fastTrackCents)}
+            </p>
+            <span className="text-[13px] text-muted">one time</span>
+          </div>
+          <p className="mt-2.5 text-[13.5px] leading-snug text-muted">
+            Skip the 5/day free waiting list. Reviewed in 2–5 hours.
+          </p>
+
+          <hr className="my-5 border-line" />
+
+          <ul className="mb-6 space-y-2.5 text-[13.5px] text-body">
+            {[
+              "Everything in the free launch",
+              "Skip the 5/day waiting list",
+              "Reviewed & live within 2–5 hours",
+              "Ranked above Blue Badge & Free apps",
+            ].map((feature) => (
+              <li key={feature} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+
+          {fastTrackCents !== undefined ? (
+            <Link
+              href="/submit"
+              data-ml-goal="pricing_cta"
+              data-ml-goal-plan="fast_track"
+              className="mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full border border-accent/70 bg-transparent px-5 text-[14.5px] font-semibold text-accent transition hover:bg-accent hover:text-white"
+            >
+              Fast track my app
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              className="mt-auto flex h-11 items-center justify-center rounded-full border border-line px-5 text-[14px] font-medium text-muted"
+            >
+              Price unavailable
+            </span>
+          )}
+        </li>
         {tiers.map((tier) => {
           const priceCents = prices[tier.plan];
           const discounted =
@@ -134,32 +211,45 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
                 </span>
               )}
 
-              <h2 className="text-[15px] font-semibold text-ink">
+              <h2 className="text-[16px] font-semibold text-ink">
                 {LAUNCH_PLANS[tier.plan].label}
               </h2>
-              <div className="mt-4 flex items-baseline gap-2.5">
-                <p className="text-[48px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
-                  {displayCents === undefined ? "—" : formatWholeOrCents(displayCents)}
-                </p>
+              <p className="mt-0.5 text-[12.5px] text-muted">{tier.subtitle}</p>
+              <div className="mt-4 flex items-baseline gap-2">
                 {hasDiscount && priceCents !== undefined && (
-                  <span className="text-[18px] font-semibold tabular-nums text-muted line-through">
+                  <span className="text-[20px] font-semibold tabular-nums text-muted line-through">
                     {formatWholeOrCents(priceCents)}
                   </span>
                 )}
+                <p className="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                  {displayCents === undefined ? "—" : formatWholeOrCents(displayCents)}
+                </p>
+                <span className="text-[13px] text-muted">{tier.unitLabel}</span>
               </div>
-              <p className="mt-2 mb-6 text-[14px] text-muted">
-                {tierNote(tier.plan, displayCents)}
+              <p className="mt-2.5 text-[13.5px] leading-snug text-muted">
+                {tier.summary}
               </p>
+
+              <hr className="my-5 border-line" />
+
+              <ul className="mb-6 space-y-2.5 text-[13.5px] text-body">
+                {tier.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
 
               {priceCents !== undefined ? (
                 <Link
                   href={tier.href}
                   data-ml-goal="pricing_cta"
                   data-ml-goal-plan={tier.analyticsPlan}
-                  className={`mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-[15px] font-medium transition ${
+                  className={`mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-[14.5px] font-semibold transition ${
                     tier.highlight
                       ? "bg-accent text-white hover:brightness-110"
-                      : "bg-canvas text-ink hover:bg-surface-2"
+                      : "border border-accent/70 bg-transparent text-accent hover:bg-accent hover:text-white"
                   }`}
                 >
                   {tier.cta}

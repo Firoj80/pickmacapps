@@ -194,6 +194,31 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: result.error });
   }
 
+  if (result.status === "scheduled") {
+    const dateLabel = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(result.scheduledFor));
+    await answerTelegramCallback(
+      callbackQuery.id,
+      `Approved & scheduled ${result.appName} for ${dateLabel}.`,
+    );
+    if (messageId && chatId !== undefined) {
+      await editTelegramMessage(
+        chatId,
+        messageId,
+        `${originalText}\n\n📅 <b>Approved & Scheduled for ${escapeHtml(dateLabel)}</b>`,
+      );
+    }
+    return NextResponse.json({
+      ok: true,
+      status: "scheduled",
+      scheduledFor: result.scheduledFor,
+    });
+  }
+
   if (result.status === "approved") {
     const liveUrl = `${getSiteUrl()}/apps/${encodeURIComponent(result.slug)}`;
     const toastMsg = result.alreadyApproved

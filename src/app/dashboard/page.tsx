@@ -11,6 +11,9 @@ import { ClaimedAppActions } from "@/components/claimed-app-actions";
 import { DashboardMemberDeal, type DashboardDealApp } from "@/components/dashboard-member-deal";
 import { DashboardPromoOffer } from "@/components/dashboard-promo-offer";
 import { CopyProfileLinkButton } from "@/components/copy-profile-link-button";
+import { FastTrackUpgradeButton } from "@/components/fast-track-upgrade-button";
+import { getFastTrackPrice } from "@/lib/dodo";
+import { daysUntilScheduledDate, formatScheduledDateLabel } from "@/lib/free-queue";
 import { getPromoOffer } from "@/lib/site-metrics";
 import { InlineAlert } from "@/components/inline-alert";
 import { LaunchSuccessToast } from "@/components/launch-success-toast";
@@ -24,9 +27,9 @@ export const metadata: Metadata = {
 async function DashboardContent({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; tab?: string; launch?: string; app?: string }>;
+  searchParams: Promise<{ submitted?: string; tab?: string; launch?: string; fast_track?: string; app?: string }>;
 }) {
-  const { submitted, tab: tabParam, launch, app: appSlug } = await searchParams;
+  const { submitted, tab: tabParam, launch, fast_track: fastTrackStatus, app: appSlug } = await searchParams;
   const tab =
     tabParam === "claimed"
       ? "claimed"
@@ -59,11 +62,11 @@ async function DashboardContent({
     redirect("/onboarding?next=%2Fdashboard");
   }
 
-  const [{ data: rows }, { data: activeToken }, { data: claimedAppRows }, { data: claimRows }, promoOffer] =
+  const [{ data: rows }, { data: activeToken }, { data: claimedAppRows }, { data: claimRows }, promoOffer, fastTrackPrice] =
     await Promise.all([
     supabase
       .from("submissions")
-      .select("id, app_name, tagline, icon, status, badge_ok, deal_offer, deal_code, deal_ends_at, updated_at, created_at")
+      .select("id, app_name, tagline, icon, status, submission_tier, scheduled_for, badge_ok, deal_offer, deal_code, deal_ends_at, updated_at, created_at")
       .or(`user_id.eq.${user.id},email.eq.${user.email ?? ""}`)
       .order("updated_at", { ascending: false }),
     supabase
@@ -89,7 +92,11 @@ async function DashboardContent({
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
     getPromoOffer(),
+    getFastTrackPrice().catch(() => null),
     ]);
+  const fastTrackPriceLabel = fastTrackPrice
+    ? `$${Math.round(fastTrackPrice.priceCents / 100)}`
+    : null;
 
   const listings = rows ?? [];
   // Approved user submissions appear both as listings and as owned apps;
@@ -158,8 +165,19 @@ async function DashboardContent({
   }
   const approvedAppsCount = approvedIdSet.size;
   const pendingAppsCount =
-    listings.filter((item) => String(item.status) === "pending").length +
+    listings.filter((item) => ["pending", "scheduled"].includes(String(item.status))).length +
     pendingClaimRows.length;
+  const scheduledFreeListings = listings.filter(
+    (item) =>
+      ["pending", "scheduled"].includes(String(item.status)) &&
+      item.submission_tier !== "fast_track" &&
+      Boolean(item.scheduled_for) &&
+      daysUntilScheduledDate(String(item.scheduled_for)) >= 1,
+  );
+  const longWaitFreeListing =
+    scheduledFreeListings.find((item) => daysUntilScheduledDate(String(item.scheduled_for)) >= 5) ??
+    scheduledFreeListings[0] ??
+    null;
   const totalPageViews = (claimedAppRows ?? []).reduce(
     (sum, row) => sum + (typeof row.views_7d === "number" ? row.views_7d : 0),
     0,
@@ -254,10 +272,34 @@ async function DashboardContent({
 
       {(tab === "overview" || tab === "apps") && launch === "success" && <LaunchSuccessToast />}
 
+      {(tab === "overview" || tab === "apps") && fastTrackStatus === "success" && (
+        <InlineAlert variant="success" className="mt-6">
+          Fast Track payment received! Your submission is now prioritized for 2–5 hour review (or publishing immediately if already approved).
+        </InlineAlert>
+      )}
+
       {(tab === "overview" || tab === "apps") && submitted === "1" && (
         <InlineAlert variant="success" className="mt-6">
-          Your app was submitted for review. We usually review listings within a day.
+          Your app was submitted! Free listings are published in our 5/day scheduled queue after review.
         </InlineAlert>
+      )}
+
+      {(tab === "overview" || tab === "apps") && longWaitFreeListing && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-semibold text-ink">
+              {String(longWaitFreeListing.app_name || "Your app")} is scheduled for{" "}
+              {formatScheduledDateLabel(String(longWaitFreeListing.scheduled_for))}
+            </p>
+            <p className="mt-0.5 text-[13px] text-muted">
+              Skip the free queue wait — get reviewed in 2–5 hours and rank above Blue Badge &amp; Free apps.
+            </p>
+          </div>
+          <FastTrackUpgradeButton
+            submissionId={String(longWaitFreeListing.id)}
+            priceLabel={fastTrackPriceLabel}
+          />
+        </div>
       )}
 
       {(tab === "overview" || tab === "apps") && <DashboardPromoOffer offer={promoOffer} />}
@@ -467,9 +509,18 @@ async function DashboardContent({
                 const badgeStyle =
                   st === "approved"
                     ? "bg-emerald-500/15 text-emerald-500"
-                    : st === "pending"
-                      ? "bg-amber-500/15 text-amber-500"
-                      : "bg-surface-2 text-muted";
+                    : st === "scheduled"
+                      ? "bg-sky-500/15 text-sky-500"
+                      : st === "pending"
+                        ? "bg-amber-500/15 text-amber-500"
+                        : "bg-surface-2 text-muted";
+                const isFastTrack = item.submission_tier === "fast_track";
+                const scheduledLabel =
+                  !isFastTrack && item.scheduled_for
+                    ? formatScheduledDateLabel(String(item.scheduled_for))
+                    : "";
+                const canFastTrackUpgrade =
+                  ["pending", "scheduled"].includes(st) && !isFastTrack && Boolean(item.scheduled_for);
                 return (
                   <div
                     key={item.id}
@@ -500,8 +551,22 @@ async function DashboardContent({
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize ${badgeStyle}`}
                           >
-                            {st === "pending" ? "Pending review" : st}
+                            {st === "pending"
+                              ? "Pending review"
+                              : st === "scheduled"
+                                ? "Approved · Scheduled"
+                                : st}
                           </span>
+                          {isFastTrack && st !== "approved" && (
+                            <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
+                              ⚡ Fast Track (2–5h)
+                            </span>
+                          )}
+                          {scheduledLabel && (st === "pending" || st === "scheduled") && (
+                            <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                              Launch: {scheduledLabel}
+                            </span>
+                          )}
                           {badgeVerified && (
                             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
                               <BadgeCheck className="h-3 w-3" />
@@ -522,12 +587,21 @@ async function DashboardContent({
                         slug={ownedApp.slug}
                       />
                     ) : (
-                      <Link
-                        href={`/submit/${item.id}`}
-                        className="shrink-0 rounded-full border border-line bg-canvas px-4 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-surface-2"
-                      >
-                        Continue
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canFastTrackUpgrade && (
+                          <FastTrackUpgradeButton
+                            submissionId={String(item.id)}
+                            priceLabel={fastTrackPriceLabel}
+                            compact
+                          />
+                        )}
+                        <Link
+                          href={`/submit/${item.id}`}
+                          className="shrink-0 rounded-full border border-line bg-canvas px-4 py-1.5 text-[13px] font-semibold text-ink transition hover:bg-surface-2"
+                        >
+                          Continue
+                        </Link>
+                      </div>
                     )}
                   </div>
                 );

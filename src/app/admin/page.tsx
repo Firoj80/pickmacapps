@@ -242,8 +242,9 @@ async function AdminContent() {
   ] = await Promise.all([
     supabase
       .from("submissions")
-      .select("id, app_name, tagline, website, icon, email, status, category_name, badge_ok, deal_offer, created_at")
-      .in("status", ["pending", "awaiting_payment"])
+      .select("id, app_name, tagline, website, icon, email, status, submission_tier, scheduled_for, category_name, badge_ok, deal_offer, created_at")
+      .in("status", ["pending", "awaiting_payment", "scheduled"])
+      .order("submission_tier", { ascending: true })
       .order("created_at", { ascending: false })
       .limit(100),
     supabase
@@ -562,19 +563,28 @@ async function AdminContent() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.email.localeCompare(b.email));
   })();
 
-  const submissions: AdminDashboardSubmission[] = (submissionRows ?? []).map((row) => ({
-    id: String(row.id),
-    appName: String(row.app_name || "Untitled"),
-    tagline: String(row.tagline || ""),
-    website: String(row.website || ""),
-    icon: String(row.icon || ""),
-    email: String(row.email || ""),
-    status: String(row.status || "pending"),
-    categoryName: String(row.category_name || "Productivity"),
-    badgeOk: Boolean(row.badge_ok),
-    dealOffer: String(row.deal_offer || ""),
-    createdAt: String(row.created_at || ""),
-  }));
+  const submissions: AdminDashboardSubmission[] = (submissionRows ?? [])
+    .map((row) => ({
+      id: String(row.id),
+      appName: String(row.app_name || "Untitled"),
+      tagline: String(row.tagline || ""),
+      website: String(row.website || ""),
+      icon: String(row.icon || ""),
+      email: String(row.email || ""),
+      status: String(row.status || "pending"),
+      submissionTier: row.submission_tier === "fast_track" ? "fast_track" : "free",
+      scheduledFor: row.scheduled_for ? String(row.scheduled_for) : "",
+      categoryName: String(row.category_name || "Productivity"),
+      badgeOk: Boolean(row.badge_ok),
+      dealOffer: String(row.deal_offer || ""),
+      createdAt: String(row.created_at || ""),
+    }))
+    .sort((a, b) => {
+      if (a.submissionTier !== b.submissionTier) {
+        return a.submissionTier === "fast_track" ? -1 : 1;
+      }
+      return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    });
 
   const apps: AdminAppItem[] = (appRows ?? []).map((row) => ({
     id: String(row.id),

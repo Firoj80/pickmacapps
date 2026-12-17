@@ -137,18 +137,33 @@ export async function notifySubmissionPending(params: {
   priceLabel?: string | null;
   submitterEmail?: string;
   source?: "web" | "mcp";
+  submissionTier?: "free" | "fast_track";
+  scheduledFor?: string | null;
 }): Promise<void> {
   const siteUrl = getSiteUrl();
   const priceDisplay = params.priceLabel || params.pricing || "free";
   const sourceLabel = params.source === "mcp" ? "AI Agent (MCP)" : "Web Form";
+  const isFastTrack = params.submissionTier === "fast_track";
+  const scheduledLabel =
+    !isFastTrack && params.scheduledFor
+      ? new Intl.DateTimeFormat("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(params.scheduledFor))
+      : "";
 
   const lines = [
-    "📦 <b>New Free App Submission</b>",
+    isFastTrack
+      ? "⚡ <b>New FAST TRACK Submission (Review 2–5h)</b>"
+      : "📦 <b>New Free App Submission</b>",
     "",
     `<b>App:</b> ${escapeHtml(params.appName)}`,
     params.tagline ? `<b>Tagline:</b> ${escapeHtml(params.tagline)}` : "",
     params.categoryName ? `<b>Category:</b> ${escapeHtml(params.categoryName)}` : "",
     `<b>Pricing:</b> ${escapeHtml(priceDisplay)}`,
+    scheduledLabel ? `<b>Scheduled:</b> ${escapeHtml(scheduledLabel)}` : "",
     params.website ? `<b>Website:</b> ${escapeHtml(params.website)}` : "",
     params.submitterEmail ? `<b>By:</b> ${escapeHtml(params.submitterEmail)}` : "",
     `<b>Source:</b> ${sourceLabel}`,

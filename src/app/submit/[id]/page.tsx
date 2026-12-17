@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { isAdminUser } from "@/lib/admin-auth";
 import { loadEditorListing } from "@/lib/editor-listing";
+import { getFastTrackPrice } from "@/lib/dodo";
+import { getNextFreeSlotInfo } from "@/lib/free-queue";
 import { DraftEditor } from "@/components/draft-editor";
 
 export const metadata: Metadata = {
@@ -66,7 +68,22 @@ async function DraftEditorContent({ params }: { params: Promise<{ id: string }> 
     !listing.access.ownsSubmission &&
     !listing.access.ownsApp;
 
-  return <DraftEditor initial={listing.initial} isAdmin={isAdminOnlyContext} />;
+  const [slotInfo, fastTrackPrice] = await Promise.all([
+    getNextFreeSlotInfo(db).catch(() => null),
+    getFastTrackPrice().catch(() => null),
+  ]);
+  const fastTrackPriceLabel = fastTrackPrice
+    ? `$${Math.round(fastTrackPrice.priceCents / 100)}`
+    : null;
+
+  return (
+    <DraftEditor
+      initial={listing.initial}
+      isAdmin={isAdminOnlyContext}
+      nextFreeSlotLabel={slotInfo?.nextDateLabel ?? null}
+      fastTrackPriceLabel={fastTrackPriceLabel}
+    />
+  );
 }
 
 export default function SubmitDraftPage({ params }: { params: Promise<{ id: string }> }) {

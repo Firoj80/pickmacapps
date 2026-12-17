@@ -16,6 +16,8 @@ export interface AdminSubmissionItem {
   icon: string;
   email: string;
   status: string;
+  submissionTier?: string;
+  scheduledFor?: string;
   categoryName: string;
   badgeOk: boolean;
   dealOffer: string;
@@ -59,18 +61,32 @@ export function AdminReviewList({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const json = (await res.json()) as { error?: string };
+      const json = (await res.json()) as {
+        status?: string;
+        scheduledFor?: string;
+        error?: string;
+      };
       if (!res.ok) {
         setError(json.error || "Action failed.");
         return;
       }
       setHandledIds((current) => new Set(current).add(id));
+      const scheduledLabel = json.scheduledFor
+        ? new Intl.DateTimeFormat("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(json.scheduledFor))
+        : "";
       const successMessage =
         action === "reject"
           ? "Submission rejected."
           : mode === "restore"
             ? "App listing restored."
-            : "Submission approved and app published.";
+            : json.status === "scheduled"
+              ? `Submission approved and scheduled for ${scheduledLabel}.`
+              : "Submission approved and app published.";
       setSuccess(successMessage);
       toast.success(successMessage);
       router.refresh();
@@ -115,6 +131,21 @@ export function AdminReviewList({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[15px] font-semibold text-ink">{item.appName}</span>
+                {item.submissionTier === "fast_track" && (
+                  <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-semibold text-amber-500">
+                    ⚡ Fast Track (2–5h)
+                  </span>
+                )}
+                {item.submissionTier !== "fast_track" && item.scheduledFor && (
+                  <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-500">
+                    Scheduled:{" "}
+                    {new Intl.DateTimeFormat("en-US", {
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    }).format(new Date(item.scheduledFor))}
+                  </span>
+                )}
                 <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium capitalize text-muted">
                   {item.status}
                 </span>

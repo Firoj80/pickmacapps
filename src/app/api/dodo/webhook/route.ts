@@ -1,14 +1,16 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import {
   getDodoProductId,
+  getFastTrackProductId,
   LAUNCH_PLANS,
   type LaunchPlan,
   verifyDodoSignature,
 } from "@/lib/dodo";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { approveSubmissionById } from "@/lib/submission-moderation";
-import { notifyPaidAppAutoApproved } from "@/lib/telegram";
+import { repackFreeQueue } from "@/lib/free-queue";
+import { notifyPaidAppAutoApproved, notifySubmissionPending } from "@/lib/telegram";
 
 type DodoPaymentEvent = {
   type?: string;
@@ -59,6 +61,7 @@ export async function POST(request: Request) {
   const appId = metadata.app_id?.trim() ?? "";
   const userId = metadata.user_id?.trim() ?? "";
   const paymentId = data?.payment_id?.trim() ?? "";
+  const flow = metadata.flow?.trim() ?? "";
   const planValue = metadata.plan?.trim() ?? "";
   if (!paymentId) {
     return NextResponse.json({ error: "Payment is missing valid checkout metadata." }, { status: 400 });
@@ -66,16 +69,6 @@ export async function POST(request: Request) {
 
   if (!appId || !userId) {
     return NextResponse.json({ error: "Payment is missing valid checkout metadata." }, { status: 400 });
-  }
-
-  if (!isLaunchPlan(planValue)) {
-    return NextResponse.json({ error: "Payment has an invalid featured plan." }, { status: 400 });
-  }
-
-  const plan = planValue;
-  const productId = getDodoProductId(plan);
-  if (metadata.product_id !== productId) {
-    return NextResponse.json({ error: "Payment product does not match the selected plan." }, { status: 400 });
   }
 
   // A 100% coupon produces a succeeded payment with total_amount 0, and
@@ -94,6 +87,100 @@ export async function POST(request: Request) {
   }
   const currency = isZeroAmountCoupon ? "USD" : data.currency;
 
+  const supabase = createSupabaseServiceClient();
+  if (!supabase) {
+    console.error("Supabase service key is not configured for Dodo payment fulfillment.");
+    return NextResponse.json({ error: "Payment fulfillment is not configured." }, { status: 500 });
+  }
+
+  if (flow === "fast_track") {
+    const fastTrackProductId = getFastTrackProductId();
+    if (metadata.product_id !== fastTrackProductId) {
+      return NextResponse.json({ error: "Payment product does not match Fast Track." }, { status: 400 });
+    }
+
+    const { data: existingPayment } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("provider_payment_id", paymentId)
+      .maybeSingle();
+    if (existingPayment) {
+      return NextResponse.json({ ok: true, duplicate: true });
+    }
+
+    const { data: sub, error: subError } = await supabase
+      .from("submissions")
+      .select("id, user_id, app_name, tagline, website, category_name, pricing, status, submission_tier")
+      .eq("id", appId)
+      .maybeSingle();
+
+    if (subError || !sub || sub.user_id !== userId) {
+      return NextResponse.json({ error: "Fast Track submission owner mismatch." }, { status: 400 });
+    }
+
+    const paidAtMs = data?.created_at ? Date.parse(data.created_at) : Date.now();
+    const paidAtIso = new Date(Number.isFinite(paidAtMs) ? paidAtMs : Date.now()).toISOString();
+
+    await supabase.from("payments").upsert(
+      {
+        id: paymentId,
+        submission_id: appId,
+        provider: "dodo",
+        provider_payment_id: paymentId,
+        amount_cents: data.total_amount,
+        currency: currency || "USD",
+        status: "succeeded",
+        created_at: paidAtIso,
+      },
+      { onConflict: "id" },
+    );
+
+    const wasScheduledApproved = sub.status === "scheduled";
+    await supabase
+      .from("submissions")
+      .update({
+        submission_tier: "fast_track",
+        fast_track_paid_at: paidAtIso,
+        fast_track_payment_id: paymentId,
+        scheduled_for: null,
+        status: wasScheduledApproved ? "scheduled" : "pending",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", appId);
+
+    // Repack remaining free submissions so any vacated slot is filled from the next day.
+    await repackFreeQueue(supabase);
+
+    if (wasScheduledApproved) {
+      await approveSubmissionById(supabase, appId);
+    } else {
+      await notifySubmissionPending({
+        id: appId,
+        appName: String(sub.app_name || "Mac App"),
+        tagline: String(sub.tagline || ""),
+        website: String(sub.website || ""),
+        categoryName: String(sub.category_name || "Productivity"),
+        pricing: String(sub.pricing || "free"),
+        submissionTier: "fast_track",
+      });
+    }
+
+    revalidateTag("catalog-apps", { expire: 0 });
+    revalidatePath("/dashboard");
+    revalidatePath("/admin");
+    return NextResponse.json({ ok: true, fastTrack: true });
+  }
+
+  if (!isLaunchPlan(planValue)) {
+    return NextResponse.json({ error: "Payment has an invalid featured plan." }, { status: 400 });
+  }
+
+  const plan = planValue;
+  const productId = getDodoProductId(plan);
+  if (metadata.product_id !== productId) {
+    return NextResponse.json({ error: "Payment product does not match the selected plan." }, { status: 400 });
+  }
+
   const requestedDate = metadata.start_date ?? "";
   const requestedStartMs = Date.parse(`${requestedDate}T00:00:00.000Z`);
   if (
@@ -102,12 +189,6 @@ export async function POST(request: Request) {
     new Date(requestedStartMs).toISOString().slice(0, 10) !== requestedDate
   ) {
     return NextResponse.json({ error: "Payment has an invalid feature start date." }, { status: 400 });
-  }
-
-  const supabase = createSupabaseServiceClient();
-  if (!supabase) {
-    console.error("Supabase service key is not configured for Dodo payment fulfillment.");
-    return NextResponse.json({ error: "Payment fulfillment is not configured." }, { status: 500 });
   }
 
   let { data: app, error: appError } = await supabase

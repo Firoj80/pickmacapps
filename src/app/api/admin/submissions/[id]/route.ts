@@ -53,5 +53,13 @@ export async function POST(
     return NextResponse.json({ ok: true, status: "rejected" });
   }
 
+  if (result.status === "scheduled") {
+    return NextResponse.json({
+      ok: true,
+      status: "scheduled",
+      scheduledFor: result.scheduledFor,
+    });
+  }
+
   return NextResponse.json({ ok: true, status: "approved", slug: result.slug });
 }

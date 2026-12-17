@@ -1,19 +1,25 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type LaunchPlan = "week" | "month" | "three-months";
+export type LaunchPlan = "week" | "month";
 
 export const LAUNCH_PLANS: Record<
   LaunchPlan,
   { label: string; days: number; envKey: string }
 > = {
-  week: { label: "Week launch", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
-  month: { label: "Month launch", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
-  "three-months": {
-    label: "Three-month launch",
-    days: 90,
-    envKey: "DODO_PRODUCT_ID_THREE_MONTHS",
-  },
+  week: { label: "Weekly Featured", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
+  month: { label: "Monthly Featured", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
 };
+
+export function getFastTrackProductId(): string {
+  const id =
+    process.env.DODO_PRODUCT_ID_FAST_TRACK?.trim() ||
+    process.env.DODO_PRODUCT_ID_THREE_MONTHS?.trim() ||
+    "";
+  if (!id) {
+    throw new Error("Missing Dodo product configuration: DODO_PRODUCT_ID_FAST_TRACK.");
+  }
+  return id;
+}
 
 export interface LaunchPlanPrice {
   plan: LaunchPlan;
@@ -32,7 +38,6 @@ function getConfiguredPlanProductIds(): Record<LaunchPlan, string> {
   const ids: Record<LaunchPlan, string> = {
     week: process.env.DODO_PRODUCT_ID_WEEK?.trim() || "",
     month: process.env.DODO_PRODUCT_ID_MONTH?.trim() || "",
-    "three-months": process.env.DODO_PRODUCT_ID_THREE_MONTHS?.trim() || "",
   };
 
   const missing = (Object.keys(LAUNCH_PLANS) as LaunchPlan[]).find((plan) => !ids[plan]);
@@ -164,6 +169,11 @@ function getUsdPriceCents(product: Record<string, unknown>): number {
     throw new Error("Featured Dodo products must have a positive, one-time USD price.");
   }
   return amount;
+}
+
+export async function getFastTrackPrice(): Promise<{ priceCents: number }> {
+  const product = await dodoProductRequest(getFastTrackProductId());
+  return { priceCents: getUsdPriceCents(product) };
 }
 
 export async function getLaunchPlanPrices(): Promise<LaunchPlanPrice[]> {
@@ -300,6 +310,51 @@ export async function createLaunchCheckout(input: {
   };
   if (!res.ok || !data.checkout_url) {
     throw new Error(data.message || "Failed to create Dodo checkout session.");
+  }
+  return data.checkout_url;
+}
+
+export async function createFastTrackCheckout(input: {
+  submissionId: string;
+  appName: string;
+  userId: string;
+  email: string;
+  name: string;
+  returnUrl: string;
+  mlVisitorId: string;
+  mlSessionId: string;
+}): Promise<string> {
+  const apiKey = getDodoApiKey();
+  const productId = getFastTrackProductId();
+
+  const res = await fetch(`${dodoBase()}/checkouts`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      customer: { email: input.email, name: input.name },
+      return_url: input.returnUrl,
+      metadata: {
+        flow: "fast_track",
+        app_id: input.submissionId,
+        app_name: input.appName,
+        user_id: input.userId,
+        product_id: productId,
+        ml_visitor_id: input.mlVisitorId,
+        ml_session_id: input.mlSessionId,
+      },
+    }),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as {
+    checkout_url?: string;
+    message?: string;
+  };
+  if (!res.ok || !data.checkout_url) {
+    throw new Error(data.message || "Failed to create Fast Track checkout session.");
   }
   return data.checkout_url;
 }
