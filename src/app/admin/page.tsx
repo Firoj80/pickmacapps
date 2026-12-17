@@ -23,6 +23,9 @@ import type { AdminClaimedAppItem } from "@/components/admin-claimed-apps-list";
 import type { AdminUserItem } from "@/components/admin-users-list";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
 import { getDomainRating, getPromoOffer } from "@/lib/site-metrics";
+import { isWithinFeaturedWindow } from "@/lib/featured-window";
+import type { AdminFeaturedAppStat } from "@/components/admin-featured-stats";
+import type { AdminDailyApprovedGroup } from "@/components/admin-daily-approved";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard",
@@ -262,7 +265,7 @@ async function AdminContent() {
       .limit(50),
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified, developer_name, social_links")
+      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified, is_fast_track, developer_name, social_links, created_at")
       .order("created_at", { ascending: false })
       .limit(1000),
     supabase.from("categories").select("slug, name").order("sort_order").order("name"),
@@ -729,6 +732,144 @@ async function AdminContent() {
     getPromoOffer(),
   ]);
 
+  const sevenDaysAgoDate = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+  const [{ data: clickRows }, { data: profileRows }] = await Promise.all([
+    serviceClient
+      .from("app_click_daily")
+      .select("app_id, click_date, click_source, clicks")
+      .gte("click_date", sevenDaysAgoDate),
+    serviceClient
+      .from("profiles")
+      .select("id, name, x_handle"),
+  ]);
+
+  const profileById = new Map<string, { name: string; xHandle: string }>();
+  for (const p of profileRows ?? []) {
+    const rawX = typeof p.x_handle === "string" ? p.x_handle.trim().replace(/^@+/, "") : "";
+    profileById.set(String(p.id), {
+      name: String(p.name || ""),
+      xHandle: rawX,
+    });
+  }
+
+  const clicksByAppId = new Map<
+    string,
+    { featuredCard: number; outbound: number; daily: Map<string, { featuredCard: number; outbound: number }> }
+  >();
+  for (const row of clickRows ?? []) {
+    const appId = String(row.app_id);
+    const date = String(row.click_date).slice(0, 10);
+    const count = typeof row.clicks === "number" ? row.clicks : 0;
+    const entry = clicksByAppId.get(appId) ?? {
+      featuredCard: 0,
+      outbound: 0,
+      daily: new Map(),
+    };
+    const dayEntry = entry.daily.get(date) ?? { featuredCard: 0, outbound: 0 };
+    if (row.click_source === "outbound_website") {
+      entry.outbound += count;
+      dayEntry.outbound += count;
+    } else {
+      entry.featuredCard += count;
+      dayEntry.featuredCard += count;
+    }
+    entry.daily.set(date, dayEntry);
+    clicksByAppId.set(appId, entry);
+  }
+
+  const featuredStats: AdminFeaturedAppStat[] = apps
+    .filter(
+      (app) =>
+        app.status === "published" &&
+        Boolean(app.featuredSource || app.editorChoice) &&
+        isWithinFeaturedWindow(app.featuredAt, app.featuredUntil, nowMs),
+    )
+    .sort((a, b) => (Date.parse(b.featuredAt || "") || 0) - (Date.parse(a.featuredAt || "") || 0))
+    .map((app) => {
+      const profileInfo = app.userId ? profileById.get(app.userId) : undefined;
+      const clicks = clicksByAppId.get(app.id);
+      const featuredCardClicks7d = clicks?.featuredCard ?? 0;
+      const outboundClicks7d = clicks?.outbound ?? 0;
+      return {
+        id: app.id,
+        slug: app.slug,
+        name: app.name,
+        tagline: app.tagline,
+        icon: app.icon,
+        developerName: profileInfo?.name || app.developerName || "",
+        xHandle: app.xHandle || profileInfo?.xHandle || "",
+        featuredSource: app.featuredSource,
+        featuredAt: app.featuredAt,
+        featuredUntil: app.featuredUntil,
+        featuredCardClicks7d,
+        outboundClicks7d,
+        totalClicks7d: featuredCardClicks7d + outboundClicks7d,
+        dailyClicks: [...(clicks?.daily.entries() ?? [])]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, val]) => ({ date, featuredCard: val.featuredCard, outbound: val.outbound })),
+      };
+    });
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const yesterdayIso = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const fourteenDaysAgoIso = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+  const dailyBuckets = new Map<string, AdminDailyApprovedGroup["apps"]>();
+  for (const row of appRows ?? []) {
+    if (String(row.status) !== "published") continue;
+    const createdIso = row.created_at ? String(row.created_at) : "";
+    const dateKey = createdIso.slice(0, 10);
+    if (!dateKey || dateKey < fourteenDaysAgoIso) continue;
+
+    const appId = String(row.id);
+    const ownerId = appOwnerById.get(appId) ?? null;
+    const profileInfo = ownerId ? profileById.get(ownerId) : undefined;
+    const matchingApp = apps.find((a) => a.id === appId);
+    const isGolden = Boolean(
+      (row.featured_source || row.editor_choice) &&
+        isWithinFeaturedWindow(row.featured_at, row.featured_until, nowMs),
+    );
+    const tier = isGolden
+      ? "golden"
+      : row.is_fast_track
+        ? "fast_track"
+        : row.check_badge || row.is_verified
+          ? "blue"
+          : "free";
+
+    const list = dailyBuckets.get(dateKey) ?? [];
+    list.push({
+      id: appId,
+      slug: String(row.slug || ""),
+      name: String(row.name || "Untitled"),
+      tagline: String(row.tagline || ""),
+      icon: String(row.icon || ""),
+      categoryName: String(row.category_name || "Utilities"),
+      tier,
+      makerName: profileInfo?.name || matchingApp?.developerName || "",
+      xHandle: matchingApp?.xHandle || profileInfo?.xHandle || "",
+      createdAt: createdIso,
+    });
+    dailyBuckets.set(dateKey, list);
+  }
+
+  const dailyApprovedGroups: AdminDailyApprovedGroup[] = [...dailyBuckets.entries()]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([date, groupApps]) => {
+      const formatted = new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${date}T00:00:00.000Z`));
+      const label =
+        date === todayIso
+          ? `Today · ${formatted}`
+          : date === yesterdayIso
+            ? `Yesterday · ${formatted}`
+            : formatted;
+      return { date, label, apps: groupApps };
+    });
+
   const adminDrafts: AdminDashboardSubmission[] = (adminDraftRows ?? []).map((row) => ({
     id: String(row.id),
     appName: String(row.app_name || "Untitled Mac App"),
@@ -751,6 +892,8 @@ async function AdminContent() {
       adminDrafts={adminDrafts}
       overviewStats={overviewStats}
       apps={apps}
+      featuredStats={featuredStats}
+      dailyApprovedGroups={dailyApprovedGroups}
       categories={categories}
       users={adminUsers}
       submissions={submissions}

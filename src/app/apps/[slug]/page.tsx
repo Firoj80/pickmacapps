@@ -9,6 +9,7 @@ import { DealSidebarCard } from "@/components/deal-card";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
+import { TrackedOutboundLink } from "@/components/tracked-link";
 import { CategoryIcon } from "@/components/category-icon";
 import { CATEGORY_MAP } from "@/lib/categories-data";
 import { DEFAULT_ALTERNATIVES } from "@/lib/catalog";
@@ -409,7 +410,8 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
             <ArrowLeftRight className="h-4 w-4" />
             <span>Compare</span>
           </Link>
-          <a
+          <TrackedOutboundLink
+            appId={app.id}
             href={websiteHref}
             target="_blank"
             rel={appWebsiteRel(app)}
@@ -417,7 +419,7 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
           >
             {isPaid ? <ArrowUpRight className="h-4 w-4" /> : <Download className="h-4 w-4" />}
             <span>{websiteCtaLabel}</span>
-          </a>
+          </TrackedOutboundLink>
         </div>
       </div>
 

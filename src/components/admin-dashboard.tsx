@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BadgeCheck,
+  BarChart3,
   Boxes,
+  CalendarDays,
   CircleDollarSign,
   ExternalLink,
   FileText,
@@ -28,6 +30,8 @@ import {
   type AdminLegacyHotOrder,
 } from "@/components/admin-featured-manager";
 import { AdminReviewList } from "@/components/admin-review-list";
+import { AdminFeaturedStats, type AdminFeaturedAppStat } from "@/components/admin-featured-stats";
+import { AdminDailyApproved, type AdminDailyApprovedGroup } from "@/components/admin-daily-approved";
 import { InlineAlert } from "@/components/inline-alert";
 import { AdminClaimsList, type AdminClaimItem } from "@/components/admin-claims-list";
 import {
@@ -75,6 +79,8 @@ type DashboardSection =
   | "apps"
   | "users"
   | "featured"
+  | "featured-stats"
+  | "daily-approved"
   | "paid-featured"
   | "claims"
   | "claimed"
@@ -94,6 +100,8 @@ export function AdminDashboard({
   adminEmail,
   overviewStats,
   apps,
+  featuredStats = [],
+  dailyApprovedGroups = [],
   categories,
   submissions,
   orphanedApprovedSubmissions,
@@ -112,6 +120,8 @@ export function AdminDashboard({
   adminDrafts?: AdminDashboardSubmission[];
   overviewStats: AdminOverviewStats;
   apps: AdminAppItem[];
+  featuredStats?: AdminFeaturedAppStat[];
+  dailyApprovedGroups?: AdminDailyApprovedGroup[];
   categories: AdminCategoryOption[];
   submissions: AdminDashboardSubmission[];
   orphanedApprovedSubmissions: AdminDashboardSubmission[];
@@ -364,6 +374,8 @@ export function AdminDashboard({
       group: "Featured & Claims",
       items: [
         { id: "featured", label: "Featured", icon: Star },
+        { id: "featured-stats", label: "Featured Stats", icon: BarChart3 },
+        { id: "daily-approved", label: "Daily Updates", icon: CalendarDays },
         { id: "paid-featured", label: "Paid Orders", icon: CircleDollarSign },
         { id: "claims", label: "App Claims", icon: BadgeCheck },
         { id: "claimed", label: "Claimed", icon: BadgeCheck },
@@ -398,6 +410,14 @@ export function AdminDashboard({
     featured: {
       title: "Featured Controls",
       description: "Manage featured pricing and admin placements.",
+    },
+    "featured-stats": {
+      title: "Featured 7-Day Stats",
+      description: "Track 7-day clicks across all featured apps and share reports on X.",
+    },
+    "daily-approved": {
+      title: "Daily Approved Apps",
+      description: "Per-day approved apps with makers and X handles for daily update screenshots.",
     },
     "paid-featured": {
       title: "Paid Featured Apps",
@@ -751,6 +771,14 @@ export function AdminDashboard({
                   remainingCount={unclaimedApps}
                   claimedCount={claimedCount}
                 />
+              </section>
+            ) : section === "featured-stats" ? (
+              <section aria-label="Featured 7-day stats">
+                <AdminFeaturedStats items={featuredStats} />
+              </section>
+            ) : section === "daily-approved" ? (
+              <section aria-label="Daily approved apps">
+                <AdminDailyApproved groups={dailyApprovedGroups} />
               </section>
             ) : section === "paid-featured" ? (
               <section aria-label="Paid featured apps">

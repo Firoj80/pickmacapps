@@ -4,6 +4,7 @@ import type { AppItem } from "@/lib/catalog-types";
 import { appWebsiteRel, formatGithubStars, pricingText } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import { TrackedFeaturedLink } from "@/components/tracked-link";
 
 function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string }) {
   return (
@@ -107,7 +108,8 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
   })();
 
   return (
-    <Link
+    <TrackedFeaturedLink
+      appId={app.id}
       href={`/apps/${app.slug}`}
       className="group flex flex-col transition-transform duration-200 hover:-translate-y-0.5"
     >
@@ -166,7 +168,7 @@ export function FeaturedAppCard({ app }: { app: AppItem }) {
           </p>
         </div>
       </div>
-    </Link>
+    </TrackedFeaturedLink>
   );
 }
 

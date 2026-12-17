@@ -7,6 +7,7 @@ import { ThemeSwitcher } from "@/components/theme-provider";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { AskAiSection } from "@/components/ask-ai";
 import { OptimizedImage } from "@/components/optimized-image";
+import { LiveVisitorBadge } from "@/components/live-visitor-badge";
 import { useToast } from "@/components/toast";
 
 export function SiteFooter({
@@ -214,18 +215,21 @@ export function SiteFooter({
               PickMacApps is not affiliated with Apple. Mac, macOS and Mac App Store are trademarks of Apple Inc.
             </p>
           </div>
-          <p className="shrink-0">
-            Built with ❤️ by{" "}
-            <a
-              href="https://x.com/hiii_firoj"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-ink hover:underline"
-            >
-              Firoj
-            </a>{" "}
-            and AI
-          </p>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <LiveVisitorBadge />
+            <p className="shrink-0">
+              Built with ❤️ by{" "}
+              <a
+                href="https://x.com/hiii_firoj"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ink hover:underline"
+              >
+                Firoj
+              </a>{" "}
+              and AI
+            </p>
+          </div>
         </div>
       </div>
     </footer>

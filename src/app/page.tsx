@@ -11,6 +11,7 @@ import { DirectorySection } from "@/components/directory-section";
 import { HomeSidebar } from "@/components/home-sidebar";
 import { CategoryIcon } from "@/components/category-icon";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
+import { LiveVisitorBadge } from "@/components/live-visitor-badge";
 import { JsonLdScript, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -72,17 +73,20 @@ async function HomeContent() {
         {/* 1. HERO SECTION */}
         <section className="flex flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
           {/* Status / SEO Pill */}
-          <Link
-            href="/submit"
-            data-ml-goal="signup_click"
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-muted shadow-2xs transition hover:border-line-2 hover:text-ink"
-          >
-            <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-bold text-accent">
-              DR {domainRating}
-            </span>
-            <span>Free backlink · {data.apps.length} apps listed</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Link
+              href="/submit"
+              data-ml-goal="signup_click"
+              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-medium text-muted shadow-2xs transition hover:border-line-2 hover:text-ink"
+            >
+              <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-bold text-accent">
+                DR {domainRating}
+              </span>
+              <span>Free backlink · {data.apps.length} apps listed</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+            <LiveVisitorBadge className="hidden sm:inline-flex" />
+          </div>
 
           {/* Display H1 */}
           <h1 className="mt-5 max-w-4xl text-[44px] font-bold leading-[1.02] tracking-[-0.045em] text-ink sm:text-[58px] lg:text-[66px]">
