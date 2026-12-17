@@ -70,11 +70,7 @@ function GoldMarkSvg({ className = "h-[17px] w-[17px] shrink-0" }: { className?:
 }
 
 function formatWholeOrCents(priceCents: number): string {
-  const dollars = priceCents / 100;
-  if (Number.isInteger(dollars)) {
-    return `$${dollars}`;
-  }
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(dollars);
+  return `$${Math.round(priceCents / 100)}`;
 }
 
 async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig }) {
