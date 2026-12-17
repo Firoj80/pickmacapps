@@ -18,7 +18,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/api/og"],
         disallow: DISALLOW,
       },
       {
@@ -32,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
           "PerplexityBot",
           "Applebot",
         ],
-        allow: "/",
+        allow: ["/", "/api/og"],
         disallow: DISALLOW,
       },
     ],
