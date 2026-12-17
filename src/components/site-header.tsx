@@ -82,7 +82,7 @@ export function SiteHeader({
         alternatives={alternatives}
       />
 
-      {promoOffer?.enabled && (
+      {promoOffer?.enabled && pathname !== "/" && (
         <div className="border-b border-[#2997FF]/35 bg-[#0B254D] px-4 py-2 text-center text-[12.5px]">
           <Link
             href="/pricing"

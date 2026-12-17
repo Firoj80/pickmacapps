@@ -86,6 +86,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please enter your name." }, { status: 400 });
   }
 
+  if (!xHandle) {
+    return NextResponse.json({ error: "Please enter your X handle." }, { status: 400 });
+  }
+
   let storedAvatarUrl = avatarUrl;
   if (avatarUrl?.startsWith("data:")) {
     const serviceClient = createSupabaseServiceClient();

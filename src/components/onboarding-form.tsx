@@ -132,6 +132,11 @@ export function OnboardingForm({
       setError("Please enter your name.");
       return;
     }
+    const cleanedXHandle = xHandle.trim().replace(/^@+/, "");
+    if (!cleanedXHandle) {
+      setError("Please enter your X handle.");
+      return;
+    }
     if (usernameStatus === "taken") {
       setError("That username is already taken.");
       return;
@@ -288,9 +293,8 @@ export function OnboardingForm({
         <div>
           <div className="flex items-center gap-2">
             <label htmlFor="onboard-x" className="text-[13.5px] font-medium text-ink">
-              X handle
+              X handle <span className="text-rose-500">*</span>
             </label>
-            <span className="text-[12px] text-muted">Optional</span>
           </div>
           <div className="mt-1.5 flex h-[44px] items-center rounded-xl bg-surface-2 px-3.5 ring-1 ring-transparent transition focus-within:bg-canvas focus-within:ring-2 focus-within:ring-accent">
             <span className="mr-1.5 inline-flex shrink-0 items-center gap-1 text-[14px] text-muted select-none">
@@ -300,6 +304,7 @@ export function OnboardingForm({
             <input
               id="onboard-x"
               type="text"
+              required
               value={xHandle}
               onChange={(e) => setXHandle(e.target.value.replace(/^@+/, ""))}
               maxLength={40}
