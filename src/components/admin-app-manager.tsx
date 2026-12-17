@@ -29,6 +29,8 @@ export interface AdminAppItem {
   hasPaidBacklink?: boolean;
   userId?: string | null;
   badgeVerified?: boolean;
+  developerName?: string;
+  xHandle?: string;
 }
 
 export interface AdminCategoryOption {
@@ -134,7 +136,7 @@ export function AdminAppManager({
     return apps.filter((app) => {
       if (!matchesAppFilter(app, filter, nowTs)) return false;
       if (!needle) return true;
-      return [app.name, app.slug, app.tagline, app.website].some((value) =>
+      return [app.name, app.slug, app.tagline, app.website, app.developerName ?? "", app.xHandle ?? ""].some((value) =>
         value.toLowerCase().includes(needle),
       );
     });
@@ -349,7 +351,16 @@ export function AdminAppManager({
                   <p className="truncate text-[13px] text-muted">{app.tagline}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-[11.5px] text-muted">
                     <span>{app.categoryName}</span>
-                    <span>/{app.slug}</span>
+                    {app.developerName && <span>by {app.developerName}</span>}
+                    {app.slug && (
+                      <Link
+                        href={`/apps/${app.slug}`}
+                        target="_blank"
+                        className="inline-flex items-center gap-1 font-medium text-ink hover:text-accent hover:underline"
+                      >
+                        /{app.slug} <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    )}
                     {app.website && (
                       <a
                         href={app.website}
@@ -358,6 +369,16 @@ export function AdminAppManager({
                         className="inline-flex items-center gap-1 text-accent hover:underline"
                       >
                         Website <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                    {app.xHandle && (
+                      <a
+                        href={`https://x.com/${encodeURIComponent(app.xHandle)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 font-medium text-ink hover:text-accent"
+                      >
+                        @{app.xHandle} <ExternalLink className="h-3 w-3" />
                       </a>
                     )}
                   </div>

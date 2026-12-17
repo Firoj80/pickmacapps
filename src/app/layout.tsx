@@ -58,6 +58,7 @@ async function SiteFooterWithData() {
   const featuredApps = (data?.featuredApps ?? []).map((app) => ({
     name: app.name,
     slug: app.slug,
+    icon: app.icon,
   }));
   return <SiteFooter featuredApps={featuredApps} />;
 }

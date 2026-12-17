@@ -262,7 +262,7 @@ async function AdminContent() {
       .limit(50),
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified")
+      .select("id, slug, name, tagline, description, website, icon, category, category_name, pricing, price_label, status, featured_source, featured_at, featured_until, editor_choice, has_paid_backlink, check_badge, is_verified, developer_name, social_links")
       .order("created_at", { ascending: false })
       .limit(1000),
     supabase.from("categories").select("slug, name").order("sort_order").order("name"),
@@ -586,30 +586,49 @@ async function AdminContent() {
       return Date.parse(b.createdAt) - Date.parse(a.createdAt);
     });
 
-  const apps: AdminAppItem[] = (appRows ?? []).map((row) => ({
-    id: String(row.id),
-    slug: String(row.slug || ""),
-    name: String(row.name || "Untitled"),
-    tagline: String(row.tagline || ""),
-    description: String(row.description || ""),
-    website: String(row.website || ""),
-    icon: String(row.icon || ""),
-    category: String(row.category || ""),
-    categoryName: String(row.category_name || ""),
-    pricing: String(row.pricing || "free"),
-    priceLabel: String(row.price_label || ""),
-    status: String(row.status || "draft"),
-    featuredSource:
-      row.featured_source === "paid" || row.featured_source === "admin"
-        ? row.featured_source
-        : null,
-    featuredAt: row.featured_at ? String(row.featured_at) : null,
-    featuredUntil: row.featured_until ? String(row.featured_until) : null,
-    editorChoice: Boolean(row.editor_choice),
-    hasPaidBacklink: Boolean(row.has_paid_backlink),
-    userId: appOwnerById.get(String(row.id)) ?? null,
-    badgeVerified: Boolean(row.check_badge || row.is_verified),
-  }));
+  const apps: AdminAppItem[] = (appRows ?? []).map((row) => {
+    const rawSocial =
+      row.social_links && typeof row.social_links === "object"
+        ? (row.social_links as Record<string, unknown>)
+        : {};
+    const rawX =
+      typeof rawSocial.x === "string"
+        ? rawSocial.x.trim()
+        : typeof rawSocial.twitter === "string"
+          ? rawSocial.twitter.trim()
+          : "";
+    const normalizedX = rawX
+      .replace(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i, "")
+      .replace(/^@+/, "")
+      .split(/[/?#]/)[0]
+      ?.trim() || "";
+    return {
+      id: String(row.id),
+      slug: String(row.slug || ""),
+      name: String(row.name || "Untitled"),
+      tagline: String(row.tagline || ""),
+      description: String(row.description || ""),
+      website: String(row.website || ""),
+      icon: String(row.icon || ""),
+      category: String(row.category || ""),
+      categoryName: String(row.category_name || ""),
+      pricing: String(row.pricing || "free"),
+      priceLabel: String(row.price_label || ""),
+      status: String(row.status || "draft"),
+      featuredSource:
+        row.featured_source === "paid" || row.featured_source === "admin"
+          ? row.featured_source
+          : null,
+      featuredAt: row.featured_at ? String(row.featured_at) : null,
+      featuredUntil: row.featured_until ? String(row.featured_until) : null,
+      editorChoice: Boolean(row.editor_choice),
+      hasPaidBacklink: Boolean(row.has_paid_backlink),
+      userId: appOwnerById.get(String(row.id)) ?? null,
+      badgeVerified: Boolean(row.check_badge || row.is_verified),
+      developerName: row.developer_name ? String(row.developer_name) : "",
+      xHandle: normalizedX,
+    };
+  });
 
   const normalize = (value: unknown) => String(value ?? "").trim().toLowerCase();
   const seenOrphanKeys = new Set<string>();

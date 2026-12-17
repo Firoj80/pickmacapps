@@ -6,12 +6,13 @@ import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme-provider";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { AskAiSection } from "@/components/ask-ai";
+import { OptimizedImage } from "@/components/optimized-image";
 import { useToast } from "@/components/toast";
 
 export function SiteFooter({
   featuredApps = [],
 }: {
-  featuredApps?: Array<{ name: string; slug: string }>;
+  featuredApps?: Array<{ name: string; slug: string; icon?: string }>;
 }) {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
@@ -161,8 +162,17 @@ export function SiteFooter({
                   <li key={item.slug}>
                     <Link
                       href={`/apps/${item.slug}`}
-                      className="inline-flex items-center gap-1 hover:text-ink"
+                      className="inline-flex items-center gap-2 hover:text-ink"
                     >
+                      {item.icon && (
+                        <OptimizedImage
+                          src={item.icon}
+                          alt={item.name}
+                          width={18}
+                          height={18}
+                          className="h-4.5 w-4.5 shrink-0 rounded-[4px] border border-line object-cover"
+                        />
+                      )}
                       <span>{item.name}</span>
                       <ArrowUpRight className="h-3 w-3 text-faint" />
                     </Link>

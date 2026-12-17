@@ -108,9 +108,9 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
       summary: "Top of the homepage and every list for 7 days.",
       features: [
         "Featured card on the home page",
-        "First in every category & list",
+        "First on /apps, categories & every list",
         "Gold mark by your app’s name",
-        "Included in the weekly newsletter",
+        "Dedicated X & Threads shoutout",
       ],
       cta: "Book a week",
       href: "/launch?plan=week",
@@ -124,9 +124,9 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
       summary: "Maximum visibility across the entire directory for a full month.",
       features: [
         "Featured card on the home page",
-        "First in every category & list",
+        "First on /apps, categories & every list",
         "Gold mark by your app’s name",
-        "Priority placement for 30 days",
+        "Dedicated X & Threads shoutouts + priority",
       ],
       cta: "Book a month",
       href: "/launch?plan=month",
