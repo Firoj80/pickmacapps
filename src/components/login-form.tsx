@@ -8,9 +8,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { InlineAlert } from "@/components/inline-alert";
 
-// Email sign-in is disabled; Google and GitHub OAuth are enabled.
+// Existing users can sign in with email; new registrations must use Google or GitHub OAuth.
 const GOOGLE_LOGIN_ENABLED = true;
-const EMAIL_LOGIN_ENABLED = false;
+const EMAIL_LOGIN_ENABLED = true;
 
 function GitHubIcon({ className = "h-4.5 w-4.5" }: { className?: string }) {
   return (
@@ -34,7 +34,6 @@ function GoogleIcon({ className = "h-4.5 w-4.5" }: { className?: string }) {
 export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"providers" | "password" | "email" | "verify">("providers");
-  const [emailMode, setEmailMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [otp, setOtp] = useState("");
@@ -152,54 +151,18 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       return;
     }
 
-    if (emailMode === "signup") {
-      const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
-      const { data, error: authErr } = await supabase.auth.signUp({
-        email: normalizedEmail,
-        password,
-        options: { emailRedirectTo },
-      });
-
-      if (authErr) {
-        setError(authErr.message);
-        setLoading(null);
-        return;
-      }
-
-      window.minilytics?.("goal", "signup_completed");
-
-      if (data.session && data.user) {
-        await continueAfterAuth(data.user, supabase);
-        return;
-      }
-
-      if (data.user) {
-        const metadataName =
-          typeof data.user.user_metadata?.full_name === "string"
-            ? data.user.user_metadata.full_name
-            : typeof data.user.user_metadata?.name === "string"
-              ? data.user.user_metadata.name
-              : undefined;
-        window.minilytics?.("identify", {
-          user_id: data.user.id,
-          email: data.user.email ?? normalizedEmail,
-          name: metadataName,
-        });
-      }
-
-      setLoading(null);
-      setPassword("");
-      setNotice(`Check ${normalizedEmail} for a confirmation link. After confirming, you can finish setting up your account.`);
-      return;
-    }
-
     const { data, error: authErr } = await supabase.auth.signInWithPassword({
       email: normalizedEmail,
       password,
     });
 
     if (authErr) {
-      setError(authErr.message);
+      const isInvalid = /invalid login credentials/i.test(authErr.message);
+      setError(
+        isInvalid
+          ? "Invalid email or password. New here? Please use Google or GitHub to create an account."
+          : authErr.message,
+      );
       setLoading(null);
       return;
     }
@@ -231,12 +194,17 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
     const emailRedirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
     const { error: otpErr } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo },
+      options: { emailRedirectTo, shouldCreateUser: false },
     });
 
     setLoading(null);
     if (otpErr) {
-      setError(otpErr.message);
+      const signupBlocked = /signups not allowed|user not found/i.test(otpErr.message);
+      setError(
+        signupBlocked
+          ? "No existing account found for this email. Please sign in with Google or GitHub to create a new account."
+          : otpErr.message,
+      );
       return;
     }
 
@@ -359,32 +327,8 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
         </div>
       ) : mode === "password" ? (
         <form onSubmit={handlePasswordAuth} className="mt-7 space-y-3 text-left">
-          <div className="grid grid-cols-2 rounded-xl border border-line bg-surface p-1 text-[13px]">
-            {([
-              { id: "signin", label: "Sign in" },
-              { id: "signup", label: "Create account" },
-            ] as const).map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={emailMode === option.id}
-                onClick={() => {
-                  setError("");
-                  setNotice("");
-                  setEmailMode(option.id);
-                }}
-                className={`rounded-lg py-2 font-medium transition cursor-pointer ${
-                  emailMode === option.id ? "bg-ink text-canvas" : "text-muted hover:text-ink"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
           <p className="text-[13px] leading-relaxed text-muted">
-            {emailMode === "signup"
-              ? "Create an account with your email and a password."
-              : "Enter your email and password to sign in."}
+            Sign in with your existing email and password. New here? Use Google or GitHub instead.
           </p>
           <input
             type="email"
@@ -401,8 +345,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
           <input
             type="password"
             required
-            minLength={emailMode === "signup" ? 8 : undefined}
-            autoComplete={emailMode === "signup" ? "new-password" : "current-password"}
+            autoComplete="current-password"
             name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -410,22 +353,12 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
             aria-label="Password"
             className="h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-[14px] text-ink placeholder:text-muted focus:border-accent focus:outline-none"
           />
-          {emailMode === "signup" && (
-            <p className="text-[12px] text-muted">Use at least 8 characters.</p>
-          )}
           <button
             type="submit"
             disabled={!email.trim() || !password || loading !== null}
-            data-ml-goal={emailMode === "signup" ? "signup_click" : undefined}
             className="h-11 w-full rounded-xl bg-accent text-[13.5px] font-semibold text-white transition hover:brightness-110 disabled:opacity-50 cursor-pointer"
           >
-            {loading === "email"
-              ? emailMode === "signup"
-                ? "Creating account..."
-                : "Signing in..."
-              : emailMode === "signup"
-                ? "Create account"
-                : "Sign in"}
+            {loading === "email" ? "Signing in..." : "Sign in"}
           </button>
           <button
             type="button"
@@ -454,7 +387,7 @@ export function LoginForm({ nextPath = "/" }: { nextPath?: string }) {
       ) : mode === "email" ? (
         <form onSubmit={handleSendCode} className="mt-7 space-y-3 text-left">
           <p className="text-[13px] leading-relaxed text-muted">
-            Enter your email address, and we&apos;ll send you a code to sign in.
+            Enter your existing account email, and we&apos;ll send you a sign-in code. New users must use Google or GitHub.
           </p>
           <input
             type="email"
