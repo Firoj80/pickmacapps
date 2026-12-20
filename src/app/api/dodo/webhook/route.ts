@@ -151,8 +151,16 @@ export async function POST(request: Request) {
     // Repack remaining free submissions so any vacated slot is filled from the next day.
     await repackFreeQueue(supabase);
 
-    if (wasScheduledApproved) {
-      await approveSubmissionById(supabase, appId);
+    const approval = await approveSubmissionById(supabase, appId, { forcePublishNow: true });
+    if (approval.ok && approval.status === "approved") {
+      await notifyPaidAppAutoApproved({
+        appName: approval.appName,
+        slug: approval.slug,
+        plan: "Fast Track Submission",
+        amountMinor: data.total_amount,
+        currency: currency || "USD",
+        autoApproved: !approval.alreadyApproved,
+      });
     } else {
       await notifySubmissionPending({
         id: appId,
@@ -168,7 +176,11 @@ export async function POST(request: Request) {
     revalidateTag("catalog-apps", { expire: 0 });
     revalidatePath("/dashboard");
     revalidatePath("/admin");
-    return NextResponse.json({ ok: true, fastTrack: true });
+    return NextResponse.json({
+      ok: true,
+      fastTrack: true,
+      autoApproved: approval.ok && approval.status === "approved",
+    });
   }
 
   if (!isLaunchPlan(planValue)) {

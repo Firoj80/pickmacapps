@@ -722,31 +722,72 @@ export function AdminDashboard({
                 </div>
               </section>
             ) : section === "submissions" ? (
-              <section aria-label="Submissions" className="space-y-8">
-                <section>
-                  <div className="mb-4">
-                    <h2 className="text-lg font-bold tracking-tight">Pending submissions</h2>
-                    <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                      Approve submissions to publish them, or reject them.
-                    </p>
-                  </div>
-                  <AdminReviewList items={submissions} />
-                </section>
+              (() => {
+                const todayIso = new Date().toISOString().slice(0, 10);
+                const isFutureScheduled = (item: AdminDashboardSubmission) =>
+                  item.submissionTier !== "fast_track" &&
+                  Boolean(item.scheduledFor) &&
+                  item.scheduledFor!.slice(0, 10) > todayIso;
 
-                {orphanedApprovedSubmissions.length > 0 && (
-                  <section>
-                    <div className="mb-4">
-                      <h2 className="text-lg font-bold tracking-tight">
-                        Approved submissions missing app listings
-                      </h2>
-                      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Restore these approved submissions to the public app directory.
-                      </p>
-                    </div>
-                    <AdminReviewList items={orphanedApprovedSubmissions} mode="restore" />
+                const pendingReviewItems = submissions.filter((item) => !isFutureScheduled(item));
+                const scheduledQueueItems = submissions
+                  .filter(isFutureScheduled)
+                  .sort((a, b) => (a.scheduledFor || "").localeCompare(b.scheduledFor || ""));
+
+                return (
+                  <section aria-label="Submissions" className="space-y-8">
+                    <section>
+                      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <h2 className="text-lg font-bold tracking-tight">Pending review</h2>
+                          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            Fast Track, unscheduled, and due-today submissions ready for approval.
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-surface-2 px-2.5 py-1 text-xs font-semibold text-muted">
+                          {pendingReviewItems.length} ready
+                        </span>
+                      </div>
+                      <AdminReviewList
+                        items={pendingReviewItems}
+                        emptyMessage="No submissions ready for review today."
+                      />
+                    </section>
+
+                    <section>
+                      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <h2 className="text-lg font-bold tracking-tight">Scheduled queue</h2>
+                          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            Free submissions scheduled for future dates (5 apps/day). Approval unlocks on the scheduled date.
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-500">
+                          {scheduledQueueItems.length} scheduled
+                        </span>
+                      </div>
+                      <AdminReviewList
+                        items={scheduledQueueItems}
+                        emptyMessage="No future-scheduled free submissions in the queue."
+                      />
+                    </section>
+
+                    {orphanedApprovedSubmissions.length > 0 && (
+                      <section>
+                        <div className="mb-4">
+                          <h2 className="text-lg font-bold tracking-tight">
+                            Approved submissions missing app listings
+                          </h2>
+                          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                            Restore these approved submissions to the public app directory.
+                          </p>
+                        </div>
+                        <AdminReviewList items={orphanedApprovedSubmissions} mode="restore" />
+                      </section>
+                    )}
                   </section>
-                )}
-              </section>
+                );
+              })()
             ) : section === "apps" ? (
               <section aria-label="Manage apps">
                 <AdminAppManager apps={apps} categories={categories} />

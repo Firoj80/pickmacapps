@@ -175,20 +175,16 @@ export async function approveSubmissionById(
   const todayDate = nowIso.slice(0, 10);
 
   if (!options?.forcePublishNow && !isFastTrack && scheduledDate && scheduledDate > todayDate) {
-    const { error: scheduleError } = await db
-      .from("submissions")
-      .update({ status: "scheduled", updated_at: nowIso })
-      .eq("id", id);
-    if (scheduleError) {
-      return { ok: false, httpStatus: 500, error: "Unable to schedule approved submission." };
-    }
-    revalidatePath("/admin");
-    revalidatePath("/dashboard");
+    const formattedDate = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${scheduledDate}T00:00:00.000Z`));
     return {
-      ok: true,
-      status: "scheduled",
-      scheduledFor: scheduledIso!,
-      appName,
+      ok: false,
+      httpStatus: 400,
+      error: `Scheduled for ${formattedDate}. Free submissions can only be approved on or after their scheduled date.`,
     };
   }
 

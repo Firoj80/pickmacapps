@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { Check, ExternalLink, X } from "lucide-react";
+import { Check, ExternalLink, Lock, X } from "lucide-react";
 import { normalizeAppUrl } from "@/lib/app-identity";
 import { InlineAlert } from "@/components/inline-alert";
 import { useToast } from "@/components/toast";
@@ -27,9 +27,11 @@ export interface AdminSubmissionItem {
 export function AdminReviewList({
   items,
   mode = "review",
+  emptyMessage,
 }: {
   items: AdminSubmissionItem[];
   mode?: "review" | "restore";
+  emptyMessage?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -37,6 +39,23 @@ export function AdminReviewList({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [handledIds, setHandledIds] = useState<Set<string>>(() => new Set());
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const getScheduleLock = (item: AdminSubmissionItem) => {
+    if (mode !== "review" || item.submissionTier === "fast_track" || !item.scheduledFor) {
+      return { locked: false, label: "" };
+    }
+    const scheduledDate = item.scheduledFor.slice(0, 10);
+    if (scheduledDate <= todayIso) {
+      return { locked: false, label: "" };
+    }
+    const label = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${scheduledDate}T00:00:00.000Z`));
+    return { locked: true, label };
+  };
 
   const duplicateIds = new Set<string>();
   const seenUrls = new Set<string>();
@@ -106,9 +125,12 @@ export function AdminReviewList({
 
       {visibleItems.length === 0 ? (
         <div className="rounded-3xl border border-line bg-surface p-10 text-center text-[14px] text-muted">
-          {mode === "restore" ? "No approved listings need restoring." : "No pending submissions to review."}
+          {emptyMessage ||
+            (mode === "restore" ? "No approved listings need restoring." : "No pending submissions to review.")}
         </div>
-      ) : visibleItems.map((item) => (
+      ) : visibleItems.map((item) => {
+        const lock = getScheduleLock(item);
+        return (
         <div
           key={item.id}
           className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-4"
@@ -187,12 +209,26 @@ export function AdminReviewList({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={busyId === item.id}
+              disabled={busyId === item.id || lock.locked}
+              title={
+                lock.locked
+                  ? `Scheduled for ${lock.label}. Can only be approved on or after its scheduled date.`
+                  : undefined
+              }
               onClick={() => handleAction(item.id, "approve")}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-zinc-600 disabled:opacity-60 cursor-pointer"
             >
-              <Check className="h-3.5 w-3.5" />
-              {mode === "restore" ? "Restore listing" : "Approve"}
+              {lock.locked ? (
+                <>
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Unlocks {lock.label}</span>
+                </>
+              ) : (
+                <>
+                  <Check className="h-3.5 w-3.5" />
+                  <span>{mode === "restore" ? "Restore listing" : "Approve"}</span>
+                </>
+              )}
             </button>
             {mode === "review" && (
               <button
@@ -207,7 +243,8 @@ export function AdminReviewList({
             )}
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
