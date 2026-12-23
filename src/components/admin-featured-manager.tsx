@@ -50,7 +50,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
   const [loadingPrices, setLoadingPrices] = useState(true);
   const [savingPlan, setSavingPlan] = useState<LaunchPlan | "fast_track" | null>(null);
   const [selectedAppId, setSelectedAppId] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState<LaunchPlan>("week");
+  const [selectedPlan, setSelectedPlan] = useState<LaunchPlan>("month");
   const [busyApp, setBusyApp] = useState<string | null>(null);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const [message, setMessage] = useState("");

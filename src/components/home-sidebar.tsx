@@ -47,7 +47,7 @@ export function HomeSidebar({
           </div>
           <Link
             href="/launch?plan=month"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 text-[12px] font-semibold text-amber-500 shadow-xs transition hover:border-amber-400 hover:bg-amber-500/15"
+            className="tactile-pill inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-500/35 bg-amber-500/10 px-3.5 py-1.5 text-[12px] font-semibold text-amber-500 shadow-xs hover:border-amber-400 hover:bg-amber-500/15"
           >
             <span>Get featured</span>
             <ChevronRight className="h-3.5 w-3.5" />

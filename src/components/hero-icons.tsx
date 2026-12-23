@@ -22,7 +22,10 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
   };
 
   return (
-    <div className="relative flex items-center justify-center gap-3 py-2 sm:gap-4 overflow-visible">
+    <div
+      className="hero-drift relative flex items-center justify-center gap-3 py-2 sm:gap-4 overflow-visible"
+      style={{ animationPlayState: hoveredSlug ? "paused" : "running" }}
+    >
       {apps.slice(0, 4).map((app, idx) => {
         const isHovered = hoveredSlug === app.slug;
         const hasDemo = Boolean(app.demo && !/\.mp4($|\?)/i.test(app.demo));
@@ -38,10 +41,10 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
             <Link
               href={`/apps/${app.slug}`}
               title={app.name}
-              className={`relative block h-13 w-13 sm:h-[60px] sm:w-[60px] overflow-hidden rounded-[15px] sm:rounded-[17px] bg-surface border border-line shadow-md transition-all duration-200 ${
+              className={`relative block h-13 w-13 sm:h-[60px] sm:w-[60px] overflow-hidden rounded-[15px] sm:rounded-[17px] bg-surface border border-line shadow-md transition-all duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${
                 isHovered
-                  ? "-translate-y-1 scale-105 border-accent/60 shadow-xl"
-                  : "hover:-translate-y-1 hover:scale-105 hover:border-line-2"
+                  ? "-translate-y-1.5 scale-110 ring-2 ring-accent border-transparent shadow-[0_12px_28px_-6px_rgba(0,122,255,0.45)]"
+                  : "hover:-translate-y-1.5 hover:scale-110 hover:border-line-2"
               }`}
             >
               <OptimizedImage

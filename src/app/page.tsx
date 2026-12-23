@@ -98,7 +98,7 @@ async function HomeContent() {
           <div className="mt-7 flex w-full max-w-[260px] flex-col gap-2.5 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-3">
             <a
               href="#latest"
-              className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm transition hover:brightness-110"
+              className="tactile-pill inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm hover:brightness-110"
             >
               <Compass className="h-4 w-4" />
               <span>Browse apps</span>
@@ -106,7 +106,7 @@ async function HomeContent() {
             <Link
               href="/submit"
               data-ml-goal="signup_click"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-[14px] font-semibold text-ink transition hover:border-line-2 hover:bg-surface-2"
+              className="tactile-pill inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-2.5 text-[14px] font-semibold text-ink hover:border-line-2 hover:bg-surface-2"
             >
               <SubmitMascotIcon className="h-4 w-4 shrink-0" />
               <span>Submit your app</span>

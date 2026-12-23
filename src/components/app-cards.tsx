@@ -184,7 +184,7 @@ export function DirectoryAppCard({ app }: { app: AppItem }) {
   })();
 
   return (
-    <div className="group relative flex flex-col justify-between rounded-xl border border-line bg-surface p-4 transition-all duration-150 hover:border-line-2 hover:bg-surface-2/40">
+    <div className="card-spotlight group relative flex flex-col justify-between rounded-xl border border-line bg-surface p-4 transition-all duration-200 hover:border-line-2 hover:bg-surface-2/40 hover:shadow-lg">
       {/* Hover-revealed External Link */}
       <a
         href={websiteHref}

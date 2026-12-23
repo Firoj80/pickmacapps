@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createLaunchCheckout, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { canBookFeaturedWindow, getFeaturedSlotAvailability } from "@/lib/featured-slots";
 import { getPromoOffer } from "@/lib/site-metrics";
 
 export async function POST(request: Request) {
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   }
 
   const appId = String(body.appId || "").trim();
-  const rawPlan = String(body.plan || "week");
+  const rawPlan = String(body.plan || "month");
   if (!Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, rawPlan)) {
     return NextResponse.json({ error: "Select a valid featured plan." }, { status: 400 });
   }
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please select an app." }, { status: 400 });
   }
   const startDateMs = Date.parse(`${startDate}T00:00:00.000Z`);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
     !Number.isFinite(startDateMs) ||
@@ -47,11 +48,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose today or a future start date." }, { status: 400 });
   }
 
-  const [{ data: publishedApp, error: appError }, { data: eligibleSub, error: subError }, { count: activeFeaturedCount }] =
+  const [{ data: publishedApp, error: appError }, { data: eligibleSub, error: subError }] =
     await Promise.all([
       supabase
         .from("apps")
-        .select("id, name, slug, user_id, status, editor_choice, featured_until")
+        .select("id, name, slug, user_id, status")
         .eq("id", appId)
         .eq("user_id", user.id)
         .eq("status", "published")
@@ -63,12 +64,6 @@ export async function POST(request: Request) {
         .eq("user_id", user.id)
         .in("status", ["pending", "scheduled", "draft"])
         .maybeSingle(),
-      supabase
-        .from("apps")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .or(`editor_choice.eq.true,featured_source.not.is.null`)
-        .gt("featured_until", new Date().toISOString()),
     ]);
 
   if (appError || subError) {
@@ -86,15 +81,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const isAlreadyActiveFeatured = Boolean(
-    publishedApp &&
-      publishedApp.editor_choice &&
-      publishedApp.featured_until &&
-      Date.parse(String(publishedApp.featured_until)) > Date.now(),
-  );
-  if (!isAlreadyActiveFeatured && (activeFeaturedCount ?? 0) >= 3) {
+  const durationDays = LAUNCH_PLANS[plan].days;
+  const bookingCheck = await canBookFeaturedWindow(supabase, startDate, durationDays, app.id);
+  if (!bookingCheck.ok) {
+    const availability = await getFeaturedSlotAvailability(supabase, app.id);
     return NextResponse.json(
-      { error: "All 3 Featured monthly spots are currently filled. Please check back once a slot opens." },
+      {
+        error: `All 3 Featured slots are booked on ${startDate}. Next available slot opens on ${availability.nextAvailableLabel}.`,
+        nextAvailableDate: availability.nextAvailableDate,
+      },
       { status: 409 },
     );
   }

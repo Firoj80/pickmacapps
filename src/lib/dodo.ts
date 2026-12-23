@@ -1,12 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type LaunchPlan = "week" | "month";
+export type LaunchPlan = "month";
 
 export const LAUNCH_PLANS: Record<
   LaunchPlan,
   { label: string; days: number; envKey: string }
 > = {
-  week: { label: "Weekly Featured", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
   month: { label: "Monthly Featured", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
 };
 
@@ -36,16 +35,12 @@ export function dodoBase() {
 
 function getConfiguredPlanProductIds(): Record<LaunchPlan, string> {
   const ids: Record<LaunchPlan, string> = {
-    week: process.env.DODO_PRODUCT_ID_WEEK?.trim() || "",
     month: process.env.DODO_PRODUCT_ID_MONTH?.trim() || "",
   };
 
   const missing = (Object.keys(LAUNCH_PLANS) as LaunchPlan[]).find((plan) => !ids[plan]);
   if (missing) {
     throw new Error(`Missing Dodo product configuration: ${LAUNCH_PLANS[missing].envKey}.`);
-  }
-  if (new Set(Object.values(ids)).size !== Object.keys(LAUNCH_PLANS).length) {
-    throw new Error("Each featured duration must use a different Dodo product.");
   }
   return ids;
 }

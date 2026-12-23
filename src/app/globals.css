@@ -97,6 +97,73 @@ body:has([data-admin-page]) [data-site-chrome] {
   animation: toast-pop 0.2s ease-out;
 }
 
+/* Tactile MacIndex-inspired micro-interactions */
+@keyframes hero-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(6px, -2px, 0);
+  }
+}
+
+.hero-drift {
+  animation: hero-drift 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+.tactile-pill {
+  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tactile-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.tactile-pill:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.card-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    240px circle at 18% 0%,
+    rgba(0, 122, 255, 0.08),
+    transparent 70%
+  );
+  transition: opacity 0.22s ease;
+}
+
+html.dark .card-spotlight::before {
+  background: radial-gradient(
+    240px circle at 18% 0%,
+    rgba(255, 255, 255, 0.07),
+    transparent 70%
+  );
+}
+
+.card-spotlight:hover::before {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-drift {
+    animation: none;
+  }
+  .tactile-pill:hover:not(:disabled) {
+    transform: none;
+  }
+}
+
 
 @keyframes snow-fall {
   0% {

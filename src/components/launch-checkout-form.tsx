@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Award } from "lucide-react";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import type { FeaturedAvailability } from "@/lib/featured-slots";
 import { applyPromoDiscountCents, type PromoOfferConfig } from "@/lib/promo-offer";
 import { InlineAlert } from "@/components/inline-alert";
 
@@ -16,11 +17,12 @@ export interface LaunchableApp {
 
 export function LaunchCheckoutForm({
   apps,
-  initialPlan = "week",
+  initialPlan = "month",
   initialStartDate,
   priceCentsByPlan,
   pricingError,
   promoOffer = null,
+  slotAvailability = null,
 }: {
   apps: LaunchableApp[];
   initialPlan?: LaunchPlan;
@@ -28,6 +30,7 @@ export function LaunchCheckoutForm({
   priceCentsByPlan: Partial<Record<LaunchPlan, number>>;
   pricingError: string;
   promoOffer?: PromoOfferConfig | null;
+  slotAvailability?: FeaturedAvailability | null;
 }) {
   const [plan, setPlan] = useState<LaunchPlan>(initialPlan);
   const [appId, setAppId] = useState(apps[0]?.id ?? "");
@@ -87,10 +90,56 @@ export function LaunchCheckoutForm({
 
   return (
     <form onSubmit={handleCheckout} className="space-y-6 rounded-3xl border border-line bg-surface p-6 sm:p-7">
+      {/* Live 3-Slot Featured Availability Queue */}
+      {slotAvailability && (
+        <div className="rounded-2xl border border-line bg-surface-2/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-semibold text-ink">
+              Featured slots (max 3 active at once)
+            </p>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                slotAvailability.openNowCount > 0
+                  ? "bg-emerald-500/15 text-emerald-500"
+                  : "bg-amber-500/15 text-amber-500"
+              }`}
+            >
+              {slotAvailability.openNowCount > 0
+                ? `${slotAvailability.openNowCount} of 3 open now`
+                : `Full · Next slot ${slotAvailability.nextAvailableLabel}`}
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {slotAvailability.slots.map((slot, idx) => {
+              const selected = startDate === slot.nextOpenDate;
+              return (
+                <button
+                  key={`${slot.slotNumber}-${slot.nextOpenDate}`}
+                  type="button"
+                  onClick={() => setStartDate(slot.nextOpenDate)}
+                  className={`flex flex-col items-start rounded-xl border px-3 py-2 text-left transition cursor-pointer ${
+                    selected
+                      ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40"
+                      : "border-line bg-surface hover:border-line-2"
+                  }`}
+                >
+                  <span className="text-[11px] font-medium text-muted">
+                    Slot #{idx + 1}
+                  </span>
+                  <span className="mt-0.5 text-[12.5px] font-semibold text-ink">
+                    {slot.isOpenNow ? "Available today" : `Opens ${slot.nextOpenLabel}`}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Package Picker */}
       <div>
         <label className="block text-[13.5px] font-semibold text-ink">Package</label>
-        <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="mt-2 grid grid-cols-1 gap-2.5">
           {(Object.entries(LAUNCH_PLANS) as Array<[LaunchPlan, (typeof LAUNCH_PLANS)[LaunchPlan]]>).map(
             ([key, info]) => {
               const rawCents = priceCentsByPlan[key];

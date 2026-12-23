@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LaunchCheckoutForm, type LaunchableApp } from "@/components/launch-checkout-form";
 import { getLaunchPlanPrices, LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
+import { getFeaturedSlotAvailability } from "@/lib/featured-slots";
 import { getPromoOffer } from "@/lib/site-metrics";
 
 export const metadata: Metadata = {
@@ -76,13 +77,14 @@ async function LaunchContent({
 
   const priceCentsByPlan: Partial<Record<LaunchPlan, number>> = {};
   let pricingError = "";
-  const [pricesResult, promoOffer] = await Promise.all([
+  const [pricesResult, promoOffer, slotAvailability] = await Promise.all([
     getLaunchPlanPrices().catch((error) => {
       pricingError =
         error instanceof Error ? error.message : "Unable to load current plan prices.";
       return [];
     }),
     getPromoOffer(),
+    getFeaturedSlotAvailability(supabase).catch(() => null),
   ]);
   for (const price of pricesResult) {
     priceCentsByPlan[price.plan] = price.priceCents;
@@ -92,10 +94,11 @@ async function LaunchContent({
     <LaunchCheckoutForm
       apps={apps}
       initialPlan={initialPlan}
-      initialStartDate={new Date().toISOString().slice(0, 10)}
+      initialStartDate={slotAvailability?.nextAvailableDate ?? new Date().toISOString().slice(0, 10)}
       priceCentsByPlan={priceCentsByPlan}
       pricingError={pricingError}
       promoOffer={promoOffer}
+      slotAvailability={slotAvailability}
     />
   );
 }
