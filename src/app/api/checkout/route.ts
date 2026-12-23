@@ -47,11 +47,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose today or a future start date." }, { status: 400 });
   }
 
-  const [{ data: publishedApp, error: appError }, { data: eligibleSub, error: subError }] =
+  const [{ data: publishedApp, error: appError }, { data: eligibleSub, error: subError }, { count: activeFeaturedCount }] =
     await Promise.all([
       supabase
         .from("apps")
-        .select("id, name, slug, user_id, status")
+        .select("id, name, slug, user_id, status, editor_choice, featured_until")
         .eq("id", appId)
         .eq("user_id", user.id)
         .eq("status", "published")
@@ -63,6 +63,12 @@ export async function POST(request: Request) {
         .eq("user_id", user.id)
         .in("status", ["pending", "scheduled", "draft"])
         .maybeSingle(),
+      supabase
+        .from("apps")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .or(`editor_choice.eq.true,featured_source.not.is.null`)
+        .gt("featured_until", new Date().toISOString()),
     ]);
 
   if (appError || subError) {
@@ -77,6 +83,19 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Choose an app or submission from your own account." },
       { status: 404 },
+    );
+  }
+
+  const isAlreadyActiveFeatured = Boolean(
+    publishedApp &&
+      publishedApp.editor_choice &&
+      publishedApp.featured_until &&
+      Date.parse(String(publishedApp.featured_until)) > Date.now(),
+  );
+  if (!isAlreadyActiveFeatured && (activeFeaturedCount ?? 0) >= 3) {
+    return NextResponse.json(
+      { error: "All 3 Featured monthly spots are currently filled. Please check back once a slot opens." },
+      { status: 409 },
     );
   }
 

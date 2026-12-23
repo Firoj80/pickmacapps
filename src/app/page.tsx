@@ -118,7 +118,7 @@ async function HomeContent() {
         {data.featuredApps.length > 0 && (
           <div className="lg:hidden">
             <FeaturedCarousel>
-              {data.featuredApps.map((app) => (
+              {data.featuredApps.slice(0, 3).map((app) => (
                 <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
                   <FeaturedAppCard app={app} />
                 </div>
