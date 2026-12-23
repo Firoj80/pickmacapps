@@ -203,73 +203,70 @@ export function DealSidebarCard({
         </div>
       )}
 
-      {/* 2. Member Deal Card with Coupon Code & Peeking Mascot */}
-      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface-2/75 p-5 dark:bg-[#161618]">
-        <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
-            <Tag className="h-4.5 w-4.5" />
-          </span>
-          <div>
-            <p className="text-[14px] font-semibold leading-tight text-ink">
-              Member deal
-            </p>
-            <p className="mt-0.5 text-[12px] text-muted">{endsLabel || "Never expires"}</p>
-          </div>
-        </div>
-
-        <p className="mt-4 text-[19px] font-bold tracking-tight text-ink">
-          {badge}
-        </p>
-
-        {/* Inset Coupon Code Box */}
-        {loading ? (
-          <div className="mt-3.5 h-[42px] w-full animate-pulse rounded-xl border border-sky-500/20 bg-sky-500/10" />
-        ) : code ? (
-          <div className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5">
-            <code className="font-mono text-[12.5px] font-semibold tracking-wider text-sky-700 dark:text-sky-300">
-              {code}
-            </code>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-sky-700/80 transition hover:text-sky-900 dark:text-sky-300/80 dark:hover:text-white cursor-pointer"
+      {/* 2. Member Deal Card (Slim Nested Style) */}
+      <div className="rounded-[22px] border border-line bg-surface p-2">
+        <div className="rounded-[16px] border border-line bg-emerald-500/[0.06] p-3.5">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-emerald-500 text-white shadow-xs">
+                <Tag className="h-3.5 w-3.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold leading-tight text-ink">
+                  {badge}
+                </p>
+                <p className="mt-0.5 text-[11px] text-muted">
+                  Member deal · {endsLabel || "Never expires"}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/deals"
+              className="shrink-0 text-[11.5px] font-medium text-muted transition hover:text-ink"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-500" />
-                  <span className="text-emerald-500">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Copy</span>
-                </>
-              )}
-            </button>
+              All →
+            </Link>
           </div>
-        ) : (
-          <Link
-            href={loginHref}
-            className="mt-3.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-[12.5px] font-medium text-sky-700 transition hover:bg-sky-500/15 dark:text-sky-300"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <Lock className="h-3.5 w-3.5 shrink-0" />
-              <span>Sign in to view code</span>
-            </span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          </Link>
-        )}
 
-        <div className="mt-4">
-          <Link
-            href="/deals"
-            className="text-[12.5px] font-medium text-muted transition hover:text-ink"
-          >
-            See all deals
-          </Link>
+          {/* Slim Coupon Code Box */}
+          {loading ? (
+            <div className="mt-2.5 h-[34px] w-full animate-pulse rounded-xl border border-sky-500/20 bg-sky-500/10" />
+          ) : code ? (
+            <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-1.5">
+              <code className="font-mono text-[12px] font-semibold tracking-wider text-sky-700 dark:text-sky-300">
+                {code}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-700/80 transition hover:text-sky-900 dark:text-sky-300/80 dark:hover:text-white cursor-pointer"
+              >
+                {copied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    <span className="text-emerald-500">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
+              </button>
+            </div>
+          ) : (
+            <Link
+              href={loginHref}
+              className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3 py-1.5 text-[12px] font-medium text-sky-700 transition hover:bg-sky-500/15 dark:text-sky-300"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                <span>Sign in to view code</span>
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          )}
         </div>
-
-        <SubmitMascotIcon className="pointer-events-none absolute right-5 -bottom-3 h-16 w-16" />
       </div>
     </div>
   );
@@ -304,7 +301,7 @@ export function DealCard({
             </h2>
             {app.editorChoice || app.featured ? (
               <GoldenBadge className="h-4 w-4" />
-            ) : app.isVerified ? (
+            ) : app.isFastTrack ? (
               <BadgeCheck className="h-4 w-4 shrink-0 fill-accent/15 text-accent" />
             ) : null}
           </div>

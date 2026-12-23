@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import type { AppItem, CategoryItem } from "@/lib/catalog-types";
 import { DirectoryAppCard } from "@/components/app-cards";
 
@@ -13,17 +14,21 @@ export function DirectorySection({
 }) {
   return (
     <section id="latest" aria-labelledby="latest-heading" className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 id="latest-heading" className="text-[22px] font-bold tracking-tight text-ink">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 id="latest-heading" className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">
             New on PickMacApps
           </h2>
-          <p className="mt-0.5 text-[13.5px] text-muted">
-            The latest listings, with badge-verified apps shown first.
+          <p className="mt-1 text-[13.5px] leading-snug text-muted">
+            The latest listings, with Featured &amp; Fast Track apps shown first.
           </p>
         </div>
-        <Link href="/apps" className="text-[12px] font-semibold text-accent hover:underline">
-          Browse all {totalAppCount} apps
+        <Link
+          href="/apps"
+          className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12px] font-semibold text-ink shadow-xs transition hover:border-accent/50 hover:bg-surface-2 hover:text-accent"
+        >
+          <span>Browse all {totalAppCount} apps</span>
+          <ChevronRight className="h-3.5 w-3.5 text-muted" />
         </Link>
       </div>
 

@@ -230,7 +230,7 @@ export async function approveSubmissionById(
       deal_code: sub.deal_code || null,
       deal_ends_at: sub.deal_ends_at || null,
       check_badge: Boolean(sub.badge_ok),
-      is_verified: Boolean(sub.badge_ok),
+      is_verified: isFastTrack,
       editor_choice: false,
       featured_tier: null,
       featured_source: null,

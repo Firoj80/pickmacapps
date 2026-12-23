@@ -23,7 +23,7 @@ export function AlternativesFilterGrid({ apps }: { apps: AppItem[] }) {
       if (pricing === "paid" && app.pricing !== "paid") {
         return false;
       }
-      if (verifiedOnly && !app.isVerified) return false;
+      if (verifiedOnly && !app.editorChoice && !app.featured && !app.isFastTrack) return false;
       if (openSourceOnly && !app.isOpenSource) return false;
       if (appleSiliconOnly && app.appleSilicon === false) return false;
       if (offlineOnly && !app.isOffline) return false;

@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose today or a future start date." }, { status: 400 });
   }
 
-  const [{ data: publishedApp, error: appError }, { data: pendingSub, error: subError }] =
+  const [{ data: publishedApp, error: appError }, { data: eligibleSub, error: subError }] =
     await Promise.all([
       supabase
         .from("apps")
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         .select("id, app_name, user_id, status")
         .eq("id", appId)
         .eq("user_id", user.id)
-        .eq("status", "pending")
+        .in("status", ["pending", "scheduled", "draft"])
         .maybeSingle(),
     ]);
 
@@ -70,12 +70,12 @@ export async function POST(request: Request) {
   }
   const app = publishedApp
     ? { id: String(publishedApp.id), name: String(publishedApp.name), slug: String(publishedApp.slug) }
-    : pendingSub
-      ? { id: String(pendingSub.id), name: String(pendingSub.app_name), slug: "" }
+    : eligibleSub
+      ? { id: String(eligibleSub.id), name: String(eligibleSub.app_name || "Untitled Mac App"), slug: "" }
       : null;
   if (!app) {
     return NextResponse.json(
-      { error: "Choose a published or pending app from your own account." },
+      { error: "Choose an app or submission from your own account." },
       { status: 404 },
     );
   }

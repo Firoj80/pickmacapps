@@ -18,8 +18,8 @@ async function LaunchContent({
   searchParams: Promise<{ plan?: string }>;
 }) {
   const params = await searchParams;
-  const rawPlan = typeof params.plan === "string" ? params.plan : "week";
-  const initialPlan = (rawPlan in LAUNCH_PLANS ? rawPlan : "week") as LaunchPlan;
+  const rawPlan = typeof params.plan === "string" ? params.plan : "month";
+  const initialPlan = (rawPlan in LAUNCH_PLANS ? rawPlan : "month") as LaunchPlan;
 
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/login?next=%2Flaunch");
@@ -41,9 +41,9 @@ async function LaunchContent({
       .order("created_at", { ascending: false }),
     supabase
       .from("submissions")
-      .select("id, app_name, icon")
+      .select("id, app_name, icon, status")
       .eq("user_id", user.id)
-      .eq("status", "pending")
+      .in("status", ["pending", "scheduled", "draft"])
       .order("created_at", { ascending: false }),
   ]);
 
@@ -57,12 +57,21 @@ async function LaunchContent({
     })),
     ...(pendingSubs ?? [])
       .filter((s) => !publishedIds.has(String(s.id)))
-      .map((s) => ({
-        id: String(s.id),
-        name: `${String(s.app_name)} (Pending — auto-approves on payment)`,
-        slug: String(s.id),
-        icon: String(s.icon || ""),
-      })),
+      .map((s) => {
+        const st = String(s.status || "pending");
+        const label =
+          st === "scheduled"
+            ? "Scheduled"
+            : st === "draft"
+              ? "Draft"
+              : "Pending";
+        return {
+          id: String(s.id),
+          name: `${String(s.app_name || "Untitled Mac App")} (${label} — auto-approves on payment)`,
+          slug: String(s.id),
+          icon: String(s.icon || ""),
+        };
+      }),
   ];
 
   const priceCentsByPlan: Partial<Record<LaunchPlan, number>> = {};

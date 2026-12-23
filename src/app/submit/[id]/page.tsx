@@ -5,8 +5,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { isAdminUser } from "@/lib/admin-auth";
 import { loadEditorListing } from "@/lib/editor-listing";
-import { getFastTrackPrice } from "@/lib/dodo";
+import { getFastTrackPrice, getLaunchPlanPrices } from "@/lib/dodo";
 import { getNextFreeSlotInfo } from "@/lib/free-queue";
+import { applyPromoDiscountCents, getPromoOffer } from "@/lib/site-metrics";
 import { DraftEditor } from "@/components/draft-editor";
 
 export const metadata: Metadata = {
@@ -68,12 +69,18 @@ async function DraftEditorContent({ params }: { params: Promise<{ id: string }> 
     !listing.access.ownsSubmission &&
     !listing.access.ownsApp;
 
-  const [slotInfo, fastTrackPrice] = await Promise.all([
+  const [slotInfo, fastTrackPrice, launchPrices, promoOffer] = await Promise.all([
     getNextFreeSlotInfo(db).catch(() => null),
     getFastTrackPrice().catch(() => null),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
   ]);
   const fastTrackPriceLabel = fastTrackPrice
     ? `$${Math.round(fastTrackPrice.priceCents / 100)}`
+    : null;
+  const monthPrice = launchPrices.find((p) => p.plan === "month");
+  const featuredMonthPriceLabel = monthPrice
+    ? `$${Math.round(applyPromoDiscountCents(monthPrice.priceCents, promoOffer).finalCents / 100)}/mo`
     : null;
 
   return (
@@ -82,6 +89,7 @@ async function DraftEditorContent({ params }: { params: Promise<{ id: string }> 
       isAdmin={isAdminOnlyContext}
       nextFreeSlotLabel={slotInfo?.nextDateLabel ?? null}
       fastTrackPriceLabel={fastTrackPriceLabel}
+      featuredMonthPriceLabel={featuredMonthPriceLabel}
     />
   );
 }

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Download, ShieldCheck } from "lucide-react";
 import { getAppBySlug, getAppsInCategory, getHomepageData } from "@/lib/catalog";
 import { appWebsiteRel, formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
 import { DealSidebarCard } from "@/components/deal-card";
@@ -347,90 +347,92 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
         <span>{app.categoryName}</span>
       </Link>
 
-      {/* 2. App Header Row */}
-      <div className="mt-5 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-5">
-          <OptimizedImage
-            src={app.icon}
-            alt={app.name}
-            width={96}
-            height={96}
-            className="h-20 w-20 shrink-0 rounded-[20px] border border-line bg-surface-2 object-cover shadow-sm sm:h-24 sm:w-24 sm:rounded-[24px]"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[40px]">
-                {app.name}
-              </h1>
-              {app.editorChoice || app.featured ? (
-                <a href="https://pickmacapps.store/sponsor" title="Featured on PickMacApps">
-                  <GoldenBadge className="h-5 w-5" />
-                </a>
-              ) : app.isVerified ? (
-                <span title="Verified on PickMacApps">
-                  <BadgeCheck className="h-5 w-5 fill-accent/15 text-accent" />
-                </span>
-              ) : null}
+      {/* 2. App Hero Card (Nested Card Style) */}
+      <div className="mt-4 rounded-[24px] border border-line bg-surface p-2">
+        <div className="flex flex-col justify-between gap-5 rounded-[18px] border border-line bg-gradient-to-br from-emerald-500/[0.06] via-surface-2/60 to-surface-2/80 p-5 sm:flex-row sm:items-center sm:p-6">
+          <div className="flex items-center gap-4 sm:gap-5">
+            <OptimizedImage
+              src={app.icon}
+              alt={app.name}
+              width={72}
+              height={72}
+              className="h-16 w-16 shrink-0 rounded-[16px] border border-line bg-surface-2 object-cover shadow-md sm:h-[72px] sm:w-[72px] sm:rounded-[18px]"
+            />
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h1 className="text-[26px] font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]">
+                  {app.name}
+                </h1>
+                {app.editorChoice || app.featured ? (
+                  <a href="https://pickmacapps.store/sponsor" title="Featured on PickMacApps">
+                    <GoldenBadge className="h-5 w-5" />
+                  </a>
+                ) : app.isFastTrack ? (
+                  <span title="Verified Fast Track on PickMacApps">
+                    <BadgeCheck className="h-5 w-5 fill-accent/15 text-accent" />
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1 text-[14.5px] leading-snug text-muted sm:text-[15.5px]">{app.tagline}</p>
+              <p className="mt-1.5 text-[12.5px] text-faint">
+                {pricingText(app)} · {app.macosVersion || "macOS 14 or later"}
+              </p>
             </div>
-            <p className="mt-1 text-[15.5px] text-muted sm:text-[17px]">{app.tagline}</p>
-            <p className="mt-2 text-[13px] text-faint">
-              {developerDisplayName} · {pricingText(app)} ·{" "}
-              {app.macosVersion || "macOS 14 or later"}
-            </p>
           </div>
-        </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-          {showTrialCta && (
-            <a
-              href={trialHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-[14px] font-medium text-ink shadow-xs transition hover:bg-surface-2/80"
+          <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+            {showTrialCta && (
+              <a
+                href={trialHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13.5px] font-medium text-ink shadow-xs transition hover:border-line-2 hover:bg-surface-2"
+              >
+                {isPaid ? "Free trial" : "Download"}
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {showAppStoreCta && (
+              <a
+                href={appStoreHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13.5px] font-medium text-ink shadow-xs transition hover:border-line-2 hover:bg-surface-2"
+              >
+                Mac App Store
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            )}
+            <Link
+              href={`/compare?apps=${app.slug}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-4 text-[13.5px] font-medium text-ink shadow-xs transition hover:border-line-2 hover:bg-surface-2"
             >
-              {isPaid ? "Free trial" : "Download"}
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
-          )}
-          {showAppStoreCta && (
-            <a
-              href={appStoreHref}
+              <ArrowLeftRight className="h-3.5 w-3.5" />
+              <span>Compare</span>
+            </Link>
+            <TrackedOutboundLink
+              appId={app.id}
+              href={websiteHref}
               target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-2 px-4 text-[14px] font-medium text-ink shadow-xs transition hover:bg-surface-2/80"
+              rel={appWebsiteRel(app)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-orange-500 px-5 text-[13.5px] font-semibold text-white shadow-sm shadow-orange-500/25 transition hover:bg-orange-400"
             >
-              Mac App Store
-              <ArrowUpRight className="h-4 w-4" />
-            </a>
-          )}
-          <Link
-            href={`/compare?apps=${app.slug}`}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 text-[14px] font-medium text-ink shadow-xs transition hover:bg-surface-2/80"
-          >
-            <ArrowLeftRight className="h-4 w-4" />
-            <span>Compare</span>
-          </Link>
-          <TrackedOutboundLink
-            appId={app.id}
-            href={websiteHref}
-            target="_blank"
-            rel={appWebsiteRel(app)}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-accent px-4 text-[14px] font-medium text-white shadow-xs transition hover:brightness-110"
-          >
-            {isPaid ? <ArrowUpRight className="h-4 w-4" /> : <Download className="h-4 w-4" />}
-            <span>{websiteCtaLabel}</span>
-          </TrackedOutboundLink>
+              {isPaid ? <ArrowUpRight className="h-4 w-4" /> : <Download className="h-4 w-4" />}
+              <span>{websiteCtaLabel}</span>
+            </TrackedOutboundLink>
+          </div>
         </div>
       </div>
 
-      {/* 3. Screenshot Carousel */}
-      <ScreenshotCarousel appName={app.name} images={screenshots} />
-
-      {/* 4. Two-Column Split: About + Alternatives (Left) & Metadata Sidebar (Right) */}
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* 3. Unified Two-Column Layout: Gallery + About (Left) & Facts + Extras Sidebar (Right) */}
+      <div className="mt-5 flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-x-6 lg:gap-y-0">
         {/* Left Column */}
-        <div className="min-w-0 space-y-10">
-          <section aria-labelledby="about-heading">
+        <div className="contents lg:col-start-1 lg:block lg:min-w-0 lg:space-y-8">
+          <div className="order-1">
+            <ScreenshotCarousel appName={app.name} images={screenshots} className="relative" />
+          </div>
+
+          <section aria-labelledby="about-heading" className="order-2">
             <h2 id="about-heading" className="text-[21px] font-semibold tracking-[-0.02em] text-ink">
               About {app.name}
             </h2>
@@ -443,54 +445,15 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
             </div>
           </section>
 
-          {app.youtubeUrl && <YouTubeVideo appName={app.name} url={app.youtubeUrl} />}
-
-          {/* An alternative to */}
-          {relatedAlternatives.length > 0 && (
-          <section aria-labelledby="alternatives-heading">
-            <h2 id="alternatives-heading" className="text-[21px] font-semibold tracking-[-0.02em] text-ink">
-              An alternative to
-            </h2>
-            <p className="mt-1 text-[13.5px] text-muted">
-              Apps people use {app.name} instead of.
-            </p>
-
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {relatedAlternatives.map((alt) => (
-                <Link
-                  key={alt.slug}
-                  href={alt.href}
-                  className="group flex h-[72px] items-center justify-between gap-3 rounded-2xl bg-surface-2/80 px-4 transition hover:bg-surface-2 dark:bg-[#161618] dark:hover:bg-[#222226]"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    {alt.icon ? (
-                      <OptimizedImage
-                        src={alt.icon}
-                        alt={alt.name}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-line"
-                      />
-                    ) : (
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface text-[15px] font-bold text-ink ring-1 ring-line">
-                        {alt.name.charAt(0)}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <p className="truncate text-[14px] font-semibold text-ink">{alt.name}</p>
-                      <p className="truncate text-[12px] text-muted">{alt.tagline || "See alternatives"}</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
-                </Link>
-              ))}
+          {app.youtubeUrl && (
+            <div className="order-3">
+              <YouTubeVideo appName={app.name} url={app.youtubeUrl} />
             </div>
-          </section>
           )}
 
           {/* Reverse Alternatives: Apps listed as alternatives TO this app */}
           {reverseAlternatives.length > 0 && (
-          <section aria-labelledby="alternatives-to-this-heading">
+          <section aria-labelledby="alternatives-to-this-heading" className="order-6">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 id="alternatives-to-this-heading" className="text-[21px] font-semibold tracking-[-0.02em] text-ink">
@@ -543,137 +506,174 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
         </div>
 
         {/* Right Sidebar */}
-        <aside aria-label="App metadata" className="space-y-6">
-          {showClaimButton && <ClaimButton appId={app.id} appSlug={app.slug} variant="card" />}
-          {(app.dealBadge || app.dealCode) && (
-            <DealSidebarCard
-              badge={app.dealBadge || "Member deal"}
-              appSlug={app.slug}
-              priceLabel={app.priceLabel}
-              websiteHref={websiteHref}
-              endsLabel={app.dealEndsAt ? `Ends ${formatDate(app.dealEndsAt)}` : undefined}
-              loginHref={`/login?next=${encodeURIComponent(`/apps/${app.slug}`)}`}
-            />
-          )}
-          {/* Metadata Card */}
-          <div className="rounded-2xl bg-surface-2/75 p-4 text-[13px] dark:bg-[#161618]">
-            <dl className="divide-y divide-line">
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-muted">Price</dt>
-                <dd className="font-medium text-ink">{pricingText(app)}</dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-muted">Requires</dt>
-                <dd className="font-medium text-ink">{app.macosVersion || "macOS 14 or later"}</dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-muted">Apple silicon</dt>
-                <dd className="font-medium text-ink">
-                  {app.appleSilicon !== false ? "Native or Universal" : "Intel only"}
-                </dd>
-              </div>
-              {app.languages && app.languages.length > 0 && (
-                <div className="flex items-start justify-between gap-4 py-2.5">
-                  <dt className="shrink-0 text-muted">Languages</dt>
-                  <dd className="text-right font-medium text-ink">{app.languages.join(", ")}</dd>
-                </div>
-              )}
-              {app.trialDuration && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Free trial</dt>
-                  <dd className="font-medium text-ink">{app.trialDuration}</dd>
-                </div>
-              )}
-              {app.notarized && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Apple notarized</dt>
-                  <dd className="font-medium text-accent">Yes</dd>
-                </div>
-              )}
-              {appStoreHref && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Mac App Store</dt>
-                  <dd>
-                    <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                      View app ↗
-                    </a>
+        <aside
+          aria-label="App metadata"
+          className="contents lg:sticky lg:top-20 lg:col-start-2 lg:block lg:max-h-[calc(100vh-6rem)] lg:space-y-5 lg:self-start lg:overflow-y-auto lg:[scrollbar-width:none]"
+        >
+          {app.dealBadge || app.dealCode ? (
+            <div className="order-4">
+              <DealSidebarCard
+                badge={app.dealBadge || "Member deal"}
+                appSlug={app.slug}
+                priceLabel={app.priceLabel}
+                websiteHref={websiteHref}
+                endsLabel={app.dealEndsAt ? `Ends ${formatDate(app.dealEndsAt)}` : undefined}
+                loginHref={`/login?next=${encodeURIComponent(`/apps/${app.slug}`)}`}
+              />
+            </div>
+          ) : showClaimButton ? (
+            <div className="order-4">
+              <ClaimButton appId={app.id} appSlug={app.slug} variant="card" />
+            </div>
+          ) : null}
+
+          <div className="order-5 rounded-[22px] border border-line bg-surface p-2">
+            <div className="rounded-[16px] border border-line bg-surface-2/70 p-5 text-[13px]">
+              <h2 className="text-[14.5px] font-semibold tracking-tight text-ink">
+                Mac compatibility &amp; facts
+              </h2>
+              <dl className="mt-3.5 divide-y divide-line">
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Category</dt>
+                  <dd className="min-w-0 truncate text-right font-medium text-ink">
+                    <Link href={`/categories/${app.category}`} className="inline-flex items-center gap-0.5 hover:text-accent">
+                      <span>{app.categoryName}</span>
+                      <ChevronRight className="h-3.5 w-3.5 text-muted" />
+                    </Link>
                   </dd>
                 </div>
-              )}
-              {trialHref && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Trial download</dt>
-                  <dd>
-                    <a href={trialHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
-                      Get trial ↗
-                    </a>
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Price</dt>
+                  <dd className="text-right font-medium text-ink">{pricingText(app)}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Requires</dt>
+                  <dd className="text-right font-medium text-ink">{app.macosVersion || "macOS 14 or later"}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Apple silicon</dt>
+                  <dd className="text-right font-medium text-ink">
+                    {app.appleSilicon !== false ? "Native or Universal" : "Intel only"}
                   </dd>
                 </div>
-              )}
-              {app.isOpenSource && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Open source</dt>
-                  <dd className="font-medium text-accent">
-                    {app.githubUrl ? (
-                      <a
-                        href={app.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:underline"
-                      >
-                        {typeof app.githubStars === "number"
-                          ? `${app.githubStars.toLocaleString()} stars`
-                          : "GitHub ↗"}
+                {app.languages && app.languages.length > 0 && (
+                  <div className="flex items-start justify-between gap-4 py-2">
+                    <dt className="shrink-0 text-muted">Languages</dt>
+                    <dd className="text-right font-medium text-ink">{app.languages.join(", ")}</dd>
+                  </div>
+                )}
+                {app.trialDuration && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Free trial</dt>
+                    <dd className="text-right font-medium text-ink">{app.trialDuration}</dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Distribution</dt>
+                  <dd className="text-right font-medium text-ink">
+                    {appStoreHref ? "Mac App Store & Direct" : "Direct"}
+                  </dd>
+                </div>
+                {app.notarized && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Apple notarized</dt>
+                    <dd className="text-right font-medium text-emerald-500">Yes</dd>
+                  </div>
+                )}
+                {appStoreHref && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Mac App Store</dt>
+                    <dd className="text-right">
+                      <a href={appStoreHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                        View app ↗
                       </a>
-                    ) : typeof app.githubStars === "number" ? (
-                      `${app.githubStars.toLocaleString()} stars`
+                    </dd>
+                  </div>
+                )}
+                {trialHref && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Trial download</dt>
+                    <dd className="text-right">
+                      <a href={trialHref} target="_blank" rel="noopener noreferrer" className="font-medium text-accent hover:underline">
+                        Get trial ↗
+                      </a>
+                    </dd>
+                  </div>
+                )}
+                {app.isOpenSource && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Open source</dt>
+                    <dd className="text-right font-medium text-accent">
+                      {app.githubUrl ? (
+                        <a
+                          href={app.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:underline"
+                        >
+                          {typeof app.githubStars === "number"
+                            ? `${app.githubStars.toLocaleString()} stars`
+                            : "GitHub ↗"}
+                        </a>
+                      ) : typeof app.githubStars === "number" ? (
+                        `${app.githubStars.toLocaleString()} stars`
+                      ) : (
+                        "Yes"
+                      )}
+                    </dd>
+                  </div>
+                )}
+                {app.isOffline && (
+                  <div className="flex items-center justify-between gap-3 py-2">
+                    <dt className="text-muted">Works offline</dt>
+                    <dd className="text-right font-medium text-emerald-500">Yes</dd>
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Developer</dt>
+                  <dd className="min-w-0 truncate text-right font-medium text-ink">
+                    {ownerProfile?.username ? (
+                      <Link
+                        href={`/u/${ownerProfile.username}`}
+                        className="text-accent hover:underline"
+                      >
+                        {developerDisplayName}
+                      </Link>
                     ) : (
-                      "Yes"
+                      developerDisplayName
                     )}
                   </dd>
                 </div>
-              )}
-              {app.isOffline && (
-                <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-muted">Works offline</dt>
-                  <dd className="font-medium text-accent">Yes</dd>
+                <div className="flex items-center justify-between gap-3 py-2">
+                  <dt className="text-muted">Listed</dt>
+                  <dd className="text-right font-medium tabular-nums text-ink">{listedDate}</dd>
                 </div>
-              )}
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-muted">Developer</dt>
-                <dd className="font-medium text-ink">
-                  {ownerProfile?.username ? (
-                    <Link
-                      href={`/u/${ownerProfile.username}`}
-                      className="text-accent hover:underline"
-                    >
-                      {developerDisplayName}
-                    </Link>
-                  ) : (
-                    developerDisplayName
-                  )}
-                </dd>
+                <div className="pt-2.5 pb-1">
+                  <a
+                    href={websiteHref}
+                    target="_blank"
+                    rel={appWebsiteRel(app)}
+                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                  >
+                    <span>{websiteDomain}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </dl>
+              <div className="mt-4 flex items-center gap-2 border-t border-line pt-3.5 text-[12px] text-muted">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+                <span>Verified macOS &amp; hardware compatibility data.</span>
               </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-muted">Listed</dt>
-                <dd className="font-medium text-ink">{listedDate}</dd>
-              </div>
-              <div className="pt-3 pb-1">
-                <a
-                  href={websiteHref}
-                  target="_blank"
-                  rel={appWebsiteRel(app)}
-                  className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-                >
-                  <span>{websiteDomain}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </dl>
+            </div>
           </div>
 
+          {(app.dealBadge || app.dealCode) && showClaimButton && (
+            <div className="order-7">
+              <ClaimButton appId={app.id} appSlug={app.slug} variant="card" />
+            </div>
+          )}
           {socialLinks.length > 0 && (
-            <section aria-label="Social links" className="space-y-2.5 px-1">
+            <section aria-label="Social links" className="order-8 space-y-2.5 px-1">
               <p className="text-[12.5px] font-medium text-muted">Follow {app.name}</p>
               <div className="flex flex-wrap gap-2">
                 {socialLinks.map((link) => (
@@ -692,17 +692,68 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
           )}
 
           {/* Ask AI about this app */}
-          <div className="space-y-2.5 px-1">
-            <p className="text-[12.5px] font-medium text-muted">Ask AI about {app.name}</p>
+          <div className="order-8">
             <AskAiSection
-              variant="inline"
+              variant="card"
+              title={`Ask AI about ${app.name}`}
               prompt={`Tell me about ${app.name} for Mac (${app.website}): ${app.tagline}. Summarize its key features, pricing (${pricingText(app)}), and alternatives.`}
               markdownHref={`https://pickmacapps.store/llms-full.txt`}
             />
           </div>
 
+          {/* An alternative to (Sidebar Card) */}
+          {relatedAlternatives.length > 0 && (
+            <section
+              aria-labelledby="alternatives-heading"
+              className="order-6 rounded-[22px] border border-line bg-surface p-2"
+            >
+              <div className="rounded-[16px] border border-line bg-surface-2/70 p-4">
+                <h2 id="alternatives-heading" className="text-[13.5px] font-semibold text-ink">
+                  An alternative to
+                </h2>
+                <p className="mt-0.5 text-[11.5px] text-muted">
+                  Apps people use {app.name} instead of.
+                </p>
+                <div className="mt-3 space-y-2">
+                  {relatedAlternatives.map((alt) => (
+                    <Link
+                      key={alt.slug}
+                      href={alt.href}
+                      className="group flex items-center justify-between gap-2.5 rounded-xl border border-line bg-surface px-3 py-2 transition hover:border-line-2 hover:bg-surface-2"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {alt.icon ? (
+                          <OptimizedImage
+                            src={alt.icon}
+                            alt={alt.name}
+                            width={30}
+                            height={30}
+                            className="h-7.5 w-7.5 shrink-0 rounded-lg object-cover ring-1 ring-line"
+                          />
+                        ) : (
+                          <span className="flex h-7.5 w-7.5 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-[12.5px] font-bold text-ink ring-1 ring-line">
+                            {alt.name.charAt(0)}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold leading-tight text-ink">
+                            {alt.name}
+                          </p>
+                          <p className="truncate text-[11px] text-muted">
+                            {alt.tagline || "See alternatives"}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ink" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Categories */}
-          <div className="space-y-2.5 px-1">
+          <div className="order-8 space-y-2.5 px-1">
             <p className="text-[12.5px] font-medium text-muted">Categories</p>
             <div className="flex flex-wrap gap-2">
               {categoryPills.map((cat) => (

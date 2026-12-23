@@ -2,19 +2,9 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
-
-const FAN_PRESETS = [
-  { rotate: -3.5, translateY: 0 },
-  { rotate: -1.5, translateY: 2 },
-  { rotate: 2.5, translateY: -2 },
-  { rotate: 1.5, translateY: 0 },
-  { rotate: -2.5, translateY: 2 },
-  { rotate: 0, translateY: -1 },
-  { rotate: 3, translateY: 1 },
-  { rotate: -2, translateY: 0 },
-];
 
 export function HeroIcons({ apps }: { apps: AppItem[] }) {
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
@@ -32,37 +22,33 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
   };
 
   return (
-    <div className="relative flex items-center justify-center py-1 overflow-visible">
-      {apps.slice(0, 8).map((app, idx) => {
+    <div className="relative flex items-center justify-center gap-3 py-2 sm:gap-4 overflow-visible">
+      {apps.slice(0, 4).map((app, idx) => {
         const isHovered = hoveredSlug === app.slug;
-        const preset = FAN_PRESETS[idx % FAN_PRESETS.length];
         const hasDemo = Boolean(app.demo && !/\.mp4($|\?)/i.test(app.demo));
 
         return (
           <div
             key={app.slug}
             className="relative shrink-0"
-            style={{ zIndex: isHovered ? 50 : idx + 1, marginLeft: idx === 0 ? 0 : -14 }}
+            style={{ zIndex: isHovered ? 50 : idx + 1 }}
             onMouseEnter={() => show(app.slug)}
             onMouseLeave={hide}
           >
             <Link
               href={`/apps/${app.slug}`}
               title={app.name}
-              style={{
-                transform: isHovered
-                  ? "rotate(0deg) translateY(-6px) scale(1.08)"
-                  : `rotate(${preset.rotate}deg) translateY(${preset.translateY}px)`,
-              }}
-              className={`relative block h-9 w-9 sm:h-10 sm:w-10 overflow-hidden rounded-[11px] bg-surface ring-2 ring-canvas shadow-md transition-all duration-200 ${
-                isHovered ? "ring-accent shadow-xl" : "hover:ring-line-2"
+              className={`relative block h-13 w-13 sm:h-[60px] sm:w-[60px] overflow-hidden rounded-[15px] sm:rounded-[17px] bg-surface border border-line shadow-md transition-all duration-200 ${
+                isHovered
+                  ? "-translate-y-1 scale-105 border-accent/60 shadow-xl"
+                  : "hover:-translate-y-1 hover:scale-105 hover:border-line-2"
               }`}
             >
               <OptimizedImage
                 src={app.icon}
                 alt={app.name}
                 fill
-                sizes="40px"
+                sizes="60px"
                 className="h-full w-full object-cover"
               />
             </Link>
@@ -120,6 +106,19 @@ export function HeroIcons({ apps }: { apps: AppItem[] }) {
           </div>
         );
       })}
+
+      {/* 5th slot: Submit your app CTA */}
+      <Link
+        href="/submit"
+        data-ml-goal="signup_click"
+        title="Submit your Mac app"
+        className="group flex h-13 w-13 shrink-0 flex-col items-center justify-center gap-0.5 rounded-[15px] border border-dashed border-orange-500/70 bg-orange-500/10 text-orange-400 shadow-[0_0_24px_-4px_rgba(249,115,22,0.4)] transition-all duration-200 hover:-translate-y-1 hover:scale-105 hover:border-orange-400 hover:bg-orange-500/15 hover:text-orange-300 sm:h-[60px] sm:w-[60px] sm:rounded-[17px]"
+      >
+        <Plus className="h-4 w-4 stroke-[2.2] transition-transform duration-200 group-hover:scale-110" />
+        <span className="text-[10.5px] font-semibold leading-none tracking-tight sm:text-[11px]">
+          Yours
+        </span>
+      </Link>
     </div>
   );
 }

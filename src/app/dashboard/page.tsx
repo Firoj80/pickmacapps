@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, CheckCircle2, Clock, ExternalLink, Eye, Plus, Search, Tag } from "lucide-react";
+import { BadgeCheck, CheckCircle2, Clock, ExternalLink, Eye, Lock, Plus, Search, Tag } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { SubmitWithAiModalButton } from "@/components/submit-mcp-card";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -81,7 +81,7 @@ async function DashboardContent({
     // claim-system migration adds the column.
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, icon, status, check_badge, is_verified, deal_badge, deal_code, deal_ends_at, views_7d")
+      .select("id, slug, name, tagline, icon, status, check_badge, is_verified, is_fast_track, featured_source, editor_choice, featured_until, deal_badge, deal_code, deal_ends_at, views_7d")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false }),
     // Own claim requests. Only pending ones are shown in the Pending Claims
@@ -107,14 +107,29 @@ async function DashboardContent({
   );
   // Live app rows behind approved listings (same id): gives the public
   // slug for View and the authoritative badge state.
+  const nowMs = Date.now();
+  const isPaidAppRow = (row: {
+    is_fast_track?: boolean | null;
+    featured_source?: string | null;
+    editor_choice?: boolean | null;
+    featured_until?: string | null;
+  }) => {
+    const hasFeaturedWindow =
+      (row.featured_source === "paid" || row.featured_source === "admin" || row.editor_choice === true) &&
+      (!row.featured_until || Date.parse(String(row.featured_until)) > nowMs);
+    return Boolean(row.is_fast_track) || hasFeaturedWindow;
+  };
+  const hasFullAnalytics = (claimedAppRows ?? []).some((row) => isPaidAppRow(row));
   const ownedAppById = new Map<
     string,
-    { slug: string; badgeVerified: boolean; dealBadge: string; dealCode: string; dealEndsAt: string }
+    { slug: string; badgeVerified: boolean; hasPaidTier: boolean; dealBadge: string; dealCode: string; dealEndsAt: string }
   >();
   for (const row of claimedAppRows ?? []) {
+    const hasPaidTier = isPaidAppRow(row);
     ownedAppById.set(String(row.id), {
       slug: String(row.slug || ""),
-      badgeVerified: Boolean(row.check_badge || row.is_verified),
+      badgeVerified: hasPaidTier,
+      hasPaidTier,
       dealBadge: String(row.deal_badge || ""),
       dealCode: String(row.deal_code || ""),
       dealEndsAt: String(row.deal_ends_at || ""),
@@ -280,7 +295,7 @@ async function DashboardContent({
 
       {(tab === "overview" || tab === "apps") && submitted === "1" && (
         <InlineAlert variant="success" className="mt-6">
-          Your app was submitted! Free listings are published in our 5/day scheduled queue after review.
+          Your app was submitted! Free listings are published in our 3/day scheduled queue after review.
         </InlineAlert>
       )}
 
@@ -292,7 +307,7 @@ async function DashboardContent({
               {formatScheduledDateLabel(String(longWaitFreeListing.scheduled_for))}
             </p>
             <p className="mt-0.5 text-[13px] text-muted">
-              Skip the free queue wait — get reviewed in 2–5 hours and rank above Blue Badge &amp; Free apps.
+              Skip the free queue wait — get reviewed in 2–5 hours, a dofollow backlink, blue badge, and full dashboard analytics.
             </p>
           </div>
           <FastTrackUpgradeButton
@@ -352,12 +367,37 @@ async function DashboardContent({
             <div className="rounded-2xl border border-line bg-surface p-5">
               <div className="flex items-center justify-between">
                 <span className="text-[12.5px] font-medium text-muted">App page views</span>
-                <Eye className="h-4 w-4 text-sky-500" />
+                {hasFullAnalytics ? (
+                  <Eye className="h-4 w-4 text-sky-500" />
+                ) : (
+                  <Lock className="h-4 w-4 text-amber-500" />
+                )}
               </div>
-              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
-                {totalPageViews.toLocaleString()}
-              </p>
-              <p className="mt-1 text-[12px] text-faint">Total opens across your apps</p>
+              {hasFullAnalytics ? (
+                <>
+                  <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                    {totalPageViews.toLocaleString()}
+                  </p>
+                  <p className="mt-1 text-[12px] text-faint">Full analytics unlocked (7-day views)</p>
+                </>
+              ) : (
+                <>
+                  <div className="mt-2 flex items-center gap-2">
+                    <p
+                      className="select-none text-[28px] font-bold tracking-tight text-ink blur-[6px]"
+                      aria-hidden="true"
+                    >
+                      {totalPageViews.toLocaleString()}
+                    </p>
+                  </div>
+                  <Link
+                    href="/pricing"
+                    className="mt-1 inline-flex text-[12px] font-medium text-accent hover:underline"
+                  >
+                    Unlock full stats → Fast Track
+                  </Link>
+                </>
+              )}
             </div>
 
             <Link
@@ -456,10 +496,23 @@ async function DashboardContent({
                       </div>
                     </div>
                     <div className="flex items-center gap-4 text-[13px]">
-                      <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                        <Eye className="h-3.5 w-3.5 text-sky-500" />
-                        <span>{typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : 0} views</span>
-                      </span>
+                      {isPaidAppRow(row) ? (
+                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                          <Eye className="h-3.5 w-3.5 text-sky-500" />
+                          <span>{typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : 0} views</span>
+                        </span>
+                      ) : (
+                        <Link
+                          href="/pricing"
+                          className="inline-flex items-center gap-1.5 font-medium text-muted transition hover:text-accent"
+                        >
+                          <Lock className="h-3.5 w-3.5 text-amber-500" />
+                          <span className="select-none blur-[4px]" aria-hidden="true">
+                            {typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : "0"}
+                          </span>
+                          <span>Unlock stats →</span>
+                        </Link>
+                      )}
                       <Link
                         href={`/submit/${String(row.slug || row.id)}`}
                         className="rounded-full border border-line bg-canvas px-3 py-1 text-[12px] font-medium text-ink transition hover:bg-surface-2"
@@ -504,8 +557,8 @@ async function DashboardContent({
                 const st = String(item.status || "draft");
                 const ownedApp = ownedAppById.get(String(item.id));
                 const badgeVerified = ownedApp
-                  ? ownedApp.badgeVerified
-                  : Boolean(item.badge_ok);
+                  ? ownedApp.hasPaidTier
+                  : item.submission_tier === "fast_track";
                 const badgeStyle =
                   st === "approved"
                     ? "bg-emerald-500/15 text-emerald-500"

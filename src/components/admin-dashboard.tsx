@@ -759,7 +759,7 @@ export function AdminDashboard({
                         <div>
                           <h2 className="text-lg font-bold tracking-tight">Scheduled queue</h2>
                           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                            Free submissions scheduled for future dates (5 apps/day). Approval unlocks on the scheduled date.
+                            Free submissions scheduled for future dates (3 apps/day). Approval unlocks on the scheduled date.
                           </p>
                         </div>
                         <span className="rounded-full bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-500">

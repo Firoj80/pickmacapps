@@ -86,7 +86,7 @@ export async function POST(
   if (app) {
     const { error: appUpdateError } = await serviceClient
       .from("apps")
-      .update({ check_badge: found, is_verified: found })
+      .update({ check_badge: found })
       .eq("id", id);
     if (appUpdateError) {
       console.error("Unable to update published app badge status:", appUpdateError.message);
@@ -100,7 +100,7 @@ export async function POST(
     ok: true,
     found,
     message: found
-      ? "Badge verified! Your listing will get a check mark and dofollow link."
-      : `No dofollow badge link to pickmacapps.store found on ${targetUrl}, so the blue badge was removed. Add the badge code below and check again.`,
+      ? "Badge link detected on your site! Note: dofollow backlinks and the Blue Badge are included with Fast Track and Featured plans."
+      : `No badge link to pickmacapps.store found on ${targetUrl}. Add the badge code below if you'd like to display it.`,
   });
 }

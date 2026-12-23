@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-export const FREE_QUEUE_DAILY_LIMIT = 5;
+export const FREE_QUEUE_DAILY_LIMIT = 3;
 export const FREE_QUEUE_START_DATE = "2026-12-25";
 
 export function getQueueAnchorDate(): string {

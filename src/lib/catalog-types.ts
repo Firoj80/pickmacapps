@@ -114,9 +114,8 @@ export interface HomepageData {
 }
 
 function appListingTier(app: AppItem): number {
-  if (app.editorChoice || app.featured || app.hasPaidBacklink) return 3;
-  if (app.isFastTrack) return 2;
-  if (app.isVerified) return 1;
+  if (app.editorChoice || app.featured || app.hasPaidBacklink) return 2;
+  if (app.isFastTrack) return 1;
   return 0;
 }
 
@@ -134,10 +133,11 @@ export function sortAppsByDofollowPriority(apps: AppItem[]): AppItem[] {
 }
 
 export function appWebsiteRel(
-  app: Pick<AppItem, "isVerified" | "hasPaidBacklink">,
+  app: Pick<AppItem, "featured" | "editorChoice" | "isFastTrack" | "hasPaidBacklink">,
 ): string {
-  if (app.isVerified) return "noopener noreferrer";
-  if (app.hasPaidBacklink) return "noopener noreferrer sponsored";
+  if (app.editorChoice || app.featured || app.hasPaidBacklink || app.isFastTrack) {
+    return "noopener noreferrer";
+  }
   return "noopener noreferrer nofollow";
 }
 

@@ -1,103 +1,59 @@
 import Link from "next/link";
-import { Code2, WifiOff } from "lucide-react";
 import type { AppItem } from "@/lib/catalog-types";
-import { formatGithubStars, pricingText } from "@/lib/catalog-types";
-import { OptimizedImage } from "@/components/optimized-image";
+import { DirectoryAppCard } from "@/components/app-cards";
 
-import { HomeMemberDealsBanner } from "@/components/home-member-deals-banner";
-
-function CompactSidebarList({
-  id,
-  title,
-  icon,
-  apps,
-  seeAllHref,
-}: {
-  id: string;
-  title: string;
-  icon: React.ReactNode;
-  apps: AppItem[];
-  seeAllHref: string;
-}) {
-  if (apps.length === 0) return null;
-
+function GoldenBadgeIcon({ className = "h-5 w-5 shrink-0" }: { className?: string }) {
   return (
-    <div id={id} className="rounded-2xl border border-line bg-surface p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-          {icon}
-          <span>{title}</span>
-        </h3>
-        <Link href={seeAllHref} className="text-[12px] font-medium text-muted hover:text-ink">
-          See all
-        </Link>
-      </div>
-
-      <div className="mt-3 space-y-2.5">
-        {apps.map((app) => (
-          <Link
-            key={app.slug}
-            href={`/apps/${app.slug}`}
-            className="group flex items-center justify-between gap-2.5 rounded-xl p-1.5 transition hover:bg-surface-2"
-          >
-            <div className="flex min-w-0 items-center gap-2.5">
-              <OptimizedImage
-                src={app.icon}
-                alt={app.name}
-                width={32}
-                height={32}
-                className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-ink group-hover:text-accent">
-                  {app.name}
-                </p>
-                <p className="truncate text-[11.5px] text-muted">{app.categoryName}</p>
-              </div>
-            </div>
-            <span className="shrink-0 text-[11px] font-medium text-muted">
-              {formatGithubStars(app.githubStars) ?? pricingText(app)}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </div>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`${className} fill-amber-500 text-stone-950 drop-shadow-xs`}
+      aria-hidden="true"
+    >
+      <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z" />
+      <path d="m9 12 2 2 4-4" fill="none" />
+    </svg>
   );
 }
 
 export function HomeSidebar({
-  dealsApps = [],
-  totalDealsCount = 0,
-  openSourceApps,
-  offlineApps,
+  featuredApps = [],
 }: {
-  dealsApps?: AppItem[];
-  totalDealsCount?: number;
-  openSourceApps: AppItem[];
-  offlineApps: AppItem[];
+  featuredApps?: AppItem[];
 }) {
+  if (featuredApps.length === 0) return null;
+
   return (
-    <aside aria-label="Directory highlights" className="w-full space-y-5 lg:w-[320px] xl:w-[340px] shrink-0">
-      {/* 0. Member Deals */}
-      <HomeMemberDealsBanner dealsApps={dealsApps} totalDealsCount={totalDealsCount} />
+    <aside aria-label="Featured apps" className="w-full shrink-0 lg:w-[320px] xl:w-[340px]">
+      <div id="featured-sidebar" className="space-y-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-[22px] font-bold tracking-tight text-ink">
+              <GoldenBadgeIcon className="h-5 w-5 shrink-0" />
+              <span>Featured</span>
+            </h2>
+            <p className="mt-0.5 text-[13.5px] text-muted">
+              Sponsored Mac apps
+            </p>
+          </div>
+          <Link href="/pricing" className="text-[12px] font-semibold text-accent hover:underline">
+            Get featured
+          </Link>
+        </div>
 
-      {/* 1. Open Source */}
-      <CompactSidebarList
-        id="open-source"
-        title="Open Source"
-        icon={<Code2 className="h-4 w-4 text-accent" />}
-        apps={openSourceApps}
-        seeAllHref="/open-source"
-      />
-
-      {/* 2. Offline Apps */}
-      <CompactSidebarList
-        id="offline"
-        title="Offline Apps"
-        icon={<WifiOff className="h-4 w-4 text-emerald-500" />}
-        apps={offlineApps}
-        seeAllHref="/offline"
-      />
+        <div className="space-y-3.5">
+          {featuredApps.map((app) => (
+            <DirectoryAppCard key={app.slug} app={app} />
+          ))}
+        </div>
+      </div>
     </aside>
   );
 }

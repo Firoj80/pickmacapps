@@ -35,9 +35,9 @@ function AppTierBadge({ app, forceGolden = false }: { app: AppItem; forceGolden?
       </span>
     );
   }
-  if (app.isVerified) {
+  if (app.isFastTrack) {
     return (
-      <span title="Verified on PickMacApps" className="inline-flex shrink-0 text-accent">
+      <span title="Verified Fast Track on PickMacApps" className="inline-flex shrink-0 text-accent">
         <BadgeCheck className="h-4 w-4 fill-accent/15 text-accent" />
       </span>
     );

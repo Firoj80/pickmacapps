@@ -70,16 +70,16 @@ export function LaunchCheckoutForm({
     return (
       <div className="rounded-3xl border border-line bg-surface p-8 text-center">
         <Award className="mx-auto h-10 w-10 text-amber-500" />
-        <h2 className="mt-4 text-[18px] font-bold text-ink">No live apps on your account yet</h2>
+        <h2 className="mt-4 text-[18px] font-bold text-ink">No apps on your account yet</h2>
         <p className="mt-1.5 text-[14px] text-muted">
-          Submit your Mac app first (for free). Once it’s approved, you can book a featured launch spot.
+          Submit your Mac app and choose Featured on the final step — it goes live with the Golden badge right after payment.
         </p>
         <Link
-          href="/submit"
+          href="/submit?tier=featured"
           data-ml-goal="signup_click"
           className="mt-5 inline-flex rounded-full bg-accent px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-accent-hover"
         >
-          Submit your app
+          Submit your app &amp; Feature it
         </Link>
       </div>
     );

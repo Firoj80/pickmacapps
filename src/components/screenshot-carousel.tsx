@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { OptimizedImage } from "@/components/optimized-image";
 
 export function ScreenshotCarousel({
   appName,
   images,
+  className = "relative mt-8",
 }: {
   appName: string;
   images: string[];
+  className?: string;
 }) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
+  const [activeIdx, setActiveIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   useEffect(() => {
@@ -28,60 +30,67 @@ export function ScreenshotCarousel({
 
   if (images.length === 0) return null;
 
-  const scrollBy = (dir: -1 | 1) => {
-    if (!trackRef.current) return;
-    trackRef.current.scrollBy({ left: dir * 460, behavior: "smooth" });
-  };
+  const safeIdx = activeIdx % images.length;
+  const goPrev = () => setActiveIdx((i) => (i - 1 + images.length) % images.length);
+  const goNext = () => setActiveIdx((i) => (i + 1) % images.length);
 
   return (
     <>
-      <section aria-label="Screenshots" className="relative mt-8">
-        {images.length > 1 && (
-          <>
+      <section aria-label="Screenshots" className={className}>
+        <div className="relative overflow-hidden rounded-[22px] border border-line bg-surface p-2">
+          <div className="relative aspect-16/10 w-full overflow-hidden rounded-[16px] border border-line bg-surface-2">
             <button
               type="button"
-              onClick={() => scrollBy(-1)}
-              aria-label="Previous screenshot"
-              className="absolute left-3 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 sm:inline-flex cursor-pointer"
-            >
-              <ChevronLeft className="h-4.5 w-4.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollBy(1)}
-              aria-label="Next screenshot"
-              className="absolute right-3 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 sm:inline-flex cursor-pointer"
-            >
-              <ChevronRight className="h-4.5 w-4.5" />
-            </button>
-          </>
-        )}
-
-        <div
-          ref={trackRef}
-          className="flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] snap-x snap-mandatory"
-        >
-          {images.map((src, idx) => (
-            <button
-              key={`${src}-${idx}`}
-              type="button"
-              onClick={() => setLightboxIdx(idx)}
-              aria-label={`Open screenshot ${idx + 1} of ${images.length}`}
-              className={`group relative shrink-0 snap-start overflow-hidden rounded-2xl border border-line bg-surface-2 transition hover:border-line-2 cursor-zoom-in ${
-                images.length === 1
-                  ? "aspect-16/9 w-full max-w-2xl"
-                  : "aspect-16/10 w-[85%] sm:w-[480px]"
-              }`}
+              onClick={() => setLightboxIdx(safeIdx)}
+              aria-label={`Open screenshot ${safeIdx + 1} of ${images.length}`}
+              className="group relative block h-full w-full cursor-zoom-in"
             >
               <OptimizedImage
-                src={src}
-                alt={`${appName} screenshot ${idx + 1}`}
+                src={images[safeIdx]}
+                alt={`${appName} screenshot ${safeIdx + 1}`}
                 fill
-                sizes={images.length === 1 ? "(min-width: 1024px) 768px, 100vw" : "(min-width: 640px) 480px, 85vw"}
-                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.015]"
+                sizes="(min-width: 1024px) 760px, 100vw"
+                className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.01]"
               />
             </button>
-          ))}
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Previous screenshot"
+                  className="absolute left-3 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4.5 w-4.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Next screenshot"
+                  className="absolute right-3 top-1/2 z-10 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white backdrop-blur-md transition hover:bg-black/80 cursor-pointer"
+                >
+                  <ChevronRight className="h-4.5 w-4.5" />
+                </button>
+
+                <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-1.5">
+                  {images.map((_, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setActiveIdx(idx)}
+                      aria-label={`Show screenshot ${idx + 1}`}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        idx === safeIdx
+                          ? "w-6 bg-white shadow-sm"
+                          : "w-1.5 bg-white/50 hover:bg-white/80"
+                      }`}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </section>
 

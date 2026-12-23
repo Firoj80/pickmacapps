@@ -1,7 +1,9 @@
 import { Suspense } from "react";
+import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check, ChevronRight } from "lucide-react";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import {
   getFastTrackPrice,
   getLaunchPlanPrices,
@@ -69,6 +71,63 @@ function GoldMarkSvg({ className = "h-[17px] w-[17px] shrink-0" }: { className?:
   );
 }
 
+function ListedTierIcon() {
+  return (
+    <span
+      className="flex h-10 w-10 items-center justify-center rounded-[12px] border border-line bg-gradient-to-b from-surface to-surface-2 shadow-xs"
+      aria-hidden="true"
+    >
+      <SubmitMascotIcon className="h-6 w-6" />
+    </span>
+  );
+}
+
+function FastTrackTierIcon() {
+  return (
+    <span
+      className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-gradient-to-b from-[#3B82F6] to-[#2563EB] text-white shadow-md shadow-blue-500/25"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+        <path
+          d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="m9 12 2 2 4-4"
+          stroke="#2563EB"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function FeaturedTierIcon() {
+  return (
+    <span
+      className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-gradient-to-b from-[#FFE042] to-[#FFAE00] text-white shadow-md shadow-amber-500/25"
+      aria-hidden="true"
+    >
+      <svg viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+        <path
+          d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="m9 12 2 2 4-4"
+          stroke="#D97706"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 function formatWholeOrCents(priceCents: number): string {
   return `$${Math.round(priceCents / 100)}`;
 }
@@ -90,181 +149,190 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
     priceError = "Live launch prices are temporarily unavailable.";
   }
 
-  const tiers: Array<{
-    plan: LaunchPlan;
-    subtitle: string;
-    unitLabel: string;
-    summary: string;
-    features: string[];
-    cta: string;
-    href: string;
-    highlight: boolean;
-    analyticsPlan: string;
-  }> = [
-    {
-      plan: "week",
-      subtitle: "7 days featured",
-      unitLabel: "for 7 days",
-      summary: "Top of the homepage and every list for 7 days.",
-      features: [
-        "Featured card on the home page",
-        "First on /apps, categories & every list",
-        "Gold mark by your app’s name",
-        "Dedicated X & Threads shoutout",
-      ],
-      cta: "Book a week",
-      href: "/launch?plan=week",
-      highlight: false,
-      analyticsPlan: "week",
-    },
-    {
-      plan: "month",
-      subtitle: "30 days featured",
-      unitLabel: "for 30 days",
-      summary: "Maximum visibility across the entire directory for a full month.",
-      features: [
-        "Featured card on the home page",
-        "First on /apps, categories & every list",
-        "Gold mark by your app’s name",
-        "Dedicated X & Threads shoutouts + priority",
-      ],
-      cta: "Book a month",
-      href: "/launch?plan=month",
-      highlight: true,
-      analyticsPlan: "month",
-    },
-  ];
+  const monthPriceCents = prices.month;
+  const monthDiscounted =
+    monthPriceCents !== undefined
+      ? applyPromoDiscountCents(monthPriceCents, promoOffer)
+      : null;
+  const monthDisplayCents = monthDiscounted ? monthDiscounted.finalCents : monthPriceCents;
+  const monthHasDiscount = Boolean(monthDiscounted && monthDiscounted.discountPercent > 0);
 
   return (
     <>
-      <ul className="mx-auto mt-12 grid max-w-[960px] grid-cols-1 gap-4 sm:grid-cols-3">
-        <li className="relative flex flex-col rounded-[22px] border border-line bg-surface p-6">
-          <h2 className="text-[16px] font-semibold text-ink">Fast track</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted">2–5h priority review</p>
-          <div className="mt-4 flex items-baseline gap-2">
-            <p className="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
-              {fastTrackCents === undefined ? "—" : formatWholeOrCents(fastTrackCents)}
+      <ul className="mx-auto mt-12 grid max-w-[1040px] grid-cols-1 gap-4 md:grid-cols-3">
+        {/* 1. LISTED (FREE) */}
+        <li className="flex flex-col rounded-[22px] border border-line bg-surface p-2">
+          <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
+            <ListedTierIcon />
+            <h2 className="mt-5 text-[18px] font-semibold tracking-tight text-ink">Listed</h2>
+            <div className="mt-2 flex items-baseline gap-2">
+              <p className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                $0
+              </p>
+              <span className="text-[13px] text-muted">listed</span>
+            </div>
+            <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
+              3 free apps published per day
             </p>
-            <span className="text-[13px] text-muted">one time</span>
+            <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
+              Get listed in your category and search with a permanent page on PickMacApps.
+            </p>
+            <Link
+              href="/submit"
+              data-ml-goal="pricing_cta"
+              data-ml-goal-plan="free"
+              className="mt-5 inline-flex h-10 w-fit items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition hover:opacity-90"
+            >
+              Submit Listed
+            </Link>
           </div>
-          <p className="mt-2.5 text-[13.5px] leading-snug text-muted">
-            Skip the 5/day free waiting list. Reviewed in 2–5 hours.
-          </p>
 
-          <hr className="my-5 border-line" />
-
-          <ul className="mb-6 space-y-2.5 text-[13.5px] text-body">
+          <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
             {[
-              "Everything in the free launch",
-              "Skip the 5/day waiting list",
-              "Reviewed & live within 2–5 hours",
-              "Ranked above Blue Badge & Free apps",
+              "Listed in category, tags, and search",
+              "Scheduled in our 3/day free launch queue",
+              "Nofollow link (no dofollow backlink)",
+              "No blue check mark badge",
+              "Ranked after Featured & Fast Track apps",
+              "Blurred analytics preview (full stats in paid tiers)",
+              "Public maker profile page (/u/you)",
+              "Share a promo code on Deals for free",
             ].map((feature) => (
-              <li key={feature} className="flex items-start gap-2">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+              <li key={feature} className="flex items-start gap-2.5">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
                 <span>{feature}</span>
               </li>
             ))}
           </ul>
-
-          {fastTrackCents !== undefined ? (
-            <Link
-              href="/submit"
-              data-ml-goal="pricing_cta"
-              data-ml-goal-plan="fast_track"
-              className="mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full border border-accent/70 bg-transparent px-5 text-[14.5px] font-semibold text-accent transition hover:bg-accent hover:text-white"
-            >
-              Fast track my app
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <span
-              aria-disabled="true"
-              className="mt-auto flex h-11 items-center justify-center rounded-full border border-line px-5 text-[14px] font-medium text-muted"
-            >
-              Price unavailable
-            </span>
-          )}
         </li>
-        {tiers.map((tier) => {
-          const priceCents = prices[tier.plan];
-          const discounted =
-            priceCents !== undefined
-              ? applyPromoDiscountCents(priceCents, promoOffer)
-              : null;
-          const displayCents = discounted ? discounted.finalCents : priceCents;
-          const hasDiscount = Boolean(discounted && discounted.discountPercent > 0);
-          return (
-            <li
-              key={tier.plan}
-              className={`relative flex flex-col rounded-[22px] border bg-surface p-6 ${
-                tier.highlight ? "border-accent" : "border-line"
-              }`}
-            >
-              {tier.highlight && (
-                <span className="absolute -top-2.5 right-5 rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-semibold text-white">
-                  Best value
-                </span>
-              )}
 
-              <h2 className="text-[16px] font-semibold text-ink">
-                {LAUNCH_PLANS[tier.plan].label}
-              </h2>
-              <p className="mt-0.5 text-[12.5px] text-muted">{tier.subtitle}</p>
-              <div className="mt-4 flex items-baseline gap-2">
-                {hasDiscount && priceCents !== undefined && (
-                  <span className="text-[20px] font-semibold tabular-nums text-muted line-through">
-                    {formatWholeOrCents(priceCents)}
-                  </span>
-                )}
-                <p className="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
-                  {displayCents === undefined ? "—" : formatWholeOrCents(displayCents)}
-                </p>
-                <span className="text-[13px] text-muted">{tier.unitLabel}</span>
-              </div>
-              <p className="mt-2.5 text-[13.5px] leading-snug text-muted">
-                {tier.summary}
+        {/* 2. FAST TRACK */}
+        <li className="flex flex-col rounded-[22px] border border-line bg-surface p-2">
+          <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
+            <FastTrackTierIcon />
+            <h2 className="mt-5 text-[18px] font-semibold tracking-tight text-ink">
+              Fast Track
+            </h2>
+            <div className="mt-2 flex items-baseline gap-2">
+              <p className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                {fastTrackCents === undefined ? "—" : formatWholeOrCents(fastTrackCents)}
               </p>
+              <span className="text-[13px] text-muted">one time</span>
+            </div>
+            <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
+              Skip the queue · 2–5h priority review
+            </p>
+            <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
+              Skip the waiting list with a dofollow backlink, blue badge, and 2nd placement priority everywhere.
+            </p>
+            {fastTrackCents !== undefined ? (
+              <Link
+                href="/submit"
+                data-ml-goal="pricing_cta"
+                data-ml-goal-plan="fast_track"
+                className="mt-5 inline-flex h-10 w-fit items-center justify-center gap-1.5 rounded-full border border-line-2 bg-surface px-5 text-[13px] font-semibold text-ink transition hover:border-accent hover:text-accent"
+              >
+                Fast track my app
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="mt-5 inline-flex h-10 w-fit items-center justify-center rounded-full border border-line bg-surface/60 px-5 text-[13px] font-medium text-muted"
+              >
+                Price unavailable
+              </span>
+            )}
+          </div>
 
-              <hr className="my-5 border-line" />
+          <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
+            {[
+              "Everything in Listed included",
+              "Dofollow backlink from PickMacApps",
+              "2nd placement priority (home, /apps, categories & alternatives)",
+              "Blue badge next to your app name",
+              "Full analytics in your dashboard",
+              "Skip the 3/day queue (2–5h review)",
+              "One-time payment, nothing renews",
+            ].map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
 
-              <ul className="mb-6 space-y-2.5 text-[13.5px] text-body">
-                {tier.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              {priceCents !== undefined ? (
-                <Link
-                  href={tier.href}
-                  data-ml-goal="pricing_cta"
-                  data-ml-goal-plan={tier.analyticsPlan}
-                  className={`mt-auto flex h-11 items-center justify-center gap-1.5 rounded-full px-5 text-[14.5px] font-semibold transition ${
-                    tier.highlight
-                      ? "bg-accent text-white hover:brightness-110"
-                      : "border border-accent/70 bg-transparent text-accent hover:bg-accent hover:text-white"
-                  }`}
-                >
-                  {tier.cta}
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              ) : (
-                <span
-                  aria-disabled="true"
-                  className="mt-auto flex h-11 items-center justify-center rounded-full border border-line px-5 text-[14px] font-medium text-muted"
-                >
-                  Price unavailable
+        {/* 3. FEATURED (MONTHLY) */}
+        <li className="relative flex flex-col rounded-[22px] border border-accent/60 bg-surface p-2 shadow-sm">
+          <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
+            <div className="flex items-start justify-between gap-2">
+              <FeaturedTierIcon />
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
+                Most visible
+              </span>
+            </div>
+            <h2 className="mt-5 text-[18px] font-semibold tracking-tight text-ink">
+              Featured
+            </h2>
+            <div className="mt-2 flex items-baseline gap-2">
+              {monthHasDiscount && monthPriceCents !== undefined && (
+                <span className="text-[18px] font-semibold tabular-nums text-muted line-through">
+                  {formatWholeOrCents(monthPriceCents)}
                 </span>
               )}
-            </li>
-          );
-        })}
+              <p className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
+                {monthDisplayCents === undefined ? "—" : formatWholeOrCents(monthDisplayCents)}
+              </p>
+              <span className="text-[13px] text-muted">per month</span>
+            </div>
+            <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
+              1st priority · Golden badge · Full promo bundle
+            </p>
+            <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
+              Sponsored top spot with a golden badge, dofollow backlink, social shoutouts, newsletter &amp; Medium mention.
+            </p>
+            {monthPriceCents !== undefined ? (
+              <Link
+                href="/launch?plan=month"
+                data-ml-goal="pricing_cta"
+                data-ml-goal-plan="month"
+                className="mt-5 inline-flex h-10 w-fit items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-[13px] font-semibold text-white transition hover:brightness-110"
+              >
+                Book Featured
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : (
+              <span
+                aria-disabled="true"
+                className="mt-5 inline-flex h-10 w-fit items-center justify-center rounded-full border border-line bg-surface/60 px-5 text-[13px] font-medium text-muted"
+              >
+                Price unavailable
+              </span>
+            )}
+          </div>
+
+          <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
+            {[
+              "1st placement priority everywhere",
+              "Golden badge next to your app name",
+              "Dofollow backlink from PickMacApps",
+              "Full analytics in your dashboard",
+              "Social shoutout (X & Threads)",
+              "Newsletter feature mention",
+              "Medium article mention",
+              "One-time 30-day payment, nothing renews",
+            ].map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5">
+                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
       </ul>
 
-      <p className="mt-4 text-center text-[13px] text-muted">
+      <p className="mt-5 text-center text-[13px] text-muted">
         Prices in US dollars, with tax included where it applies. One payment, nothing renews.
       </p>
 
@@ -277,10 +345,47 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
   );
 }
 
+const getPricingStats30d = unstable_cache(
+  async () => {
+    const db = createSupabaseServiceClient();
+    if (!db) {
+      return { appViews: 0, outboundClicks: 0, sponsoredClicks: 0 };
+    }
+    const sinceDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+
+    const [{ data: appRows }, { data: clickRows }] = await Promise.all([
+      db.from("apps").select("views_7d").eq("status", "published"),
+      db
+        .from("app_click_daily")
+        .select("click_source, clicks")
+        .gte("click_date", sinceDate),
+    ]);
+
+    const appViews = (appRows ?? []).reduce(
+      (sum, row) => sum + (typeof row.views_7d === "number" ? row.views_7d : 0),
+      0,
+    );
+    let outboundClicks = 0;
+    let sponsoredClicks = 0;
+    for (const row of clickRows ?? []) {
+      const c = typeof row.clicks === "number" ? row.clicks : 0;
+      if (row.click_source === "outbound_website") outboundClicks += c;
+      else if (row.click_source === "featured_card") sponsoredClicks += c;
+    }
+
+    return { appViews, outboundClicks, sponsoredClicks };
+  },
+  ["pricing-stats-30d"],
+  { revalidate: 3600 },
+);
+
 export default async function PricingPage() {
-  const [data, promoOffer] = await Promise.all([
+  const [data, promoOffer, stats] = await Promise.all([
     getHomepageData(),
     getPromoOffer(),
+    getPricingStats30d().catch(() => ({ appViews: 0, outboundClicks: 0, sponsoredClicks: 0 })),
   ]);
   const previewApps = data.featuredApps.slice(0, 2);
 
@@ -288,26 +393,26 @@ export default async function PricingPage() {
     {
       icon: WindowCardFilledIcon,
       bg: "bg-gradient-to-b from-[#3B82F6] to-[#2563EB]",
-      title: "The home page",
-      desc: "A large card with your screenshot in the Featured row, the first thing under the heading, and your icon in the row above it if your app is verified.",
+      title: "Homepage sidebar",
+      desc: "Pinned at the top of the homepage Featured sidebar using the same full directory card, seen by every visitor.",
     },
     {
       icon: Grid2x2FilledIcon,
       bg: "bg-gradient-to-b from-[#C084FC] to-[#9333EA]",
-      title: "First in every list",
-      desc: "Your app leads its categories, alternatives, open source and deals, above the verified apps.",
+      title: "1st in every list + dofollow",
+      desc: "Leads /apps, categories, and alternatives ahead of Fast Track and free apps, with a dofollow backlink from PickMacApps.",
     },
     {
       icon: SparkleFilledIcon,
       bg: "bg-gradient-to-b from-[#FDE047] to-[#F59E0B]",
-      title: "A gold mark",
-      desc: "By your app’s name on its page and every card, in place of the check mark, for as long as it’s featured.",
+      title: "A golden badge",
+      desc: "Shown beside your app’s name on its page and every directory card for the entire 30-day featured window.",
     },
     {
       icon: EnvelopeFilledIcon,
       bg: "bg-gradient-to-b from-[#4ADE80] to-[#16A34A]",
-      title: "The newsletter",
-      desc: "Your app in the Featured section of the next weekly email, right after the editor’s note, and in every issue while it’s featured.",
+      title: "Social, newsletter & Medium",
+      desc: "A dedicated X & Threads shoutout, featured spot in our weekly newsletter, and a mention in our Medium article.",
     },
   ];
 
@@ -362,7 +467,7 @@ export default async function PricingPage() {
 
   return (
     <main className="flex-1">
-      <div className="mx-auto w-full max-w-[960px] px-5 pt-14 pb-20">
+      <div className="mx-auto w-full max-w-[1040px] px-5 pt-14 pb-20">
         {/* Centered Hero */}
         <div className="flex flex-col items-center text-center">
           <div
@@ -383,87 +488,101 @@ export default async function PricingPage() {
           </p>
         </div>
 
-        {/* Home Page "Featured" Preview Mockup (3-Column Row) */}
-        <div className="mt-12 rounded-[24px] border border-line bg-surface p-5 sm:p-6">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className="text-[18px] font-semibold tracking-[-0.02em] text-ink">Featured</p>
-            <p className="text-[12px] text-muted">The home page, as it looks today</p>
-          </div>
-
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {/* Card 1: Your spot */}
-            <div className="overflow-hidden rounded-2xl border border-amber-400/30 bg-canvas">
-              <div className="relative flex aspect-[16/10] items-center justify-center bg-gradient-to-br from-amber-400/20 via-amber-500/5 to-surface-2">
-                <span className="absolute top-3 left-3 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-canvas">
-                  Your spot
-                </span>
-                <SubmitMascotIcon className="h-12 w-12" />
-              </div>
-              <div className="flex items-center gap-2.5 bg-surface p-3.5">
-                <span className="flex h-8 w-8 shrink-0 items-end justify-center overflow-hidden rounded-lg border border-line bg-canvas pt-1">
-                  <SubmitMascotIcon className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-                    <span className="truncate">Your app</span>
-                    <GoldMarkSvg />
-                  </p>
-                  <p className="truncate text-[13px] text-muted">
-                    Your tagline, as on your listing.
-                  </p>
-                </div>
-              </div>
+        {/* Home Page "Featured" Sidebar Preview Mockup */}
+        <div className="mt-12 rounded-[24px] border border-line bg-surface p-2">
+          <div className="rounded-[18px] border border-line bg-surface-2/50 p-5 sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <p className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-ink">
+                <GoldMarkSvg className="h-[18px] w-[18px] shrink-0" />
+                <span>Featured</span>
+              </p>
+              <p className="text-[12px] text-muted">How your app appears in the homepage sidebar</p>
             </div>
 
-            {/* Cards 2 & 3: Live featured apps */}
-            {previewApps.map((app) => {
-              const shot =
-                app.demo && !/\.mp4($|\?)/i.test(app.demo)
-                  ? app.demo
-                  : app.galleryImages?.[0];
-              return (
-                <div
-                  key={app.slug}
-                  className="overflow-hidden rounded-2xl border border-line bg-canvas"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-accent/15 via-surface-2 to-indigo-500/15">
-                    {shot ? (
-                      <OptimizedImage
-                        src={shot}
-                        alt={`${app.name} screenshot`}
-                        fill
-                        sizes="(max-width: 640px) 100vw, 33vw"
-                        className="object-cover"
-                      />
-                    ) : (
+            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+              {/* Left: subtle directory representation */}
+              <div className="hidden rounded-2xl border border-dashed border-line bg-canvas/60 p-4 lg:flex lg:flex-col lg:justify-between">
+                <div>
+                  <p className="text-[13px] font-semibold text-muted">New on PickMacApps</p>
+                  <div className="mt-3 grid grid-cols-2 gap-3 opacity-55">
+                    {[1, 2, 3, 4].map((i) => (
+                      <div key={i} className="rounded-2xl border border-line bg-surface p-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="h-9 w-9 rounded-xl bg-surface-2" />
+                          <div className="flex-1 space-y-1.5">
+                            <div className="h-2.5 w-2/3 rounded-full bg-surface-2" />
+                            <div className="h-2 w-1/2 rounded-full bg-surface-2" />
+                          </div>
+                        </div>
+                        <div className="mt-3 h-2 w-full rounded-full bg-surface-2" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <p className="mt-4 text-[11.5px] text-faint">
+                  Featured apps sit in the dedicated spotlight sidebar right next to the directory feed.
+                </p>
+              </div>
+
+              {/* Right: Real Featured sidebar cards */}
+              <div className="space-y-3">
+                {/* Your spot */}
+                <div className="rounded-2xl border border-amber-400/45 bg-surface p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-end justify-center overflow-hidden rounded-xl border border-amber-400/30 bg-amber-500/10 pt-1">
+                        <SubmitMascotIcon className="h-6 w-6" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+                          <span className="truncate">Your app</span>
+                          <GoldMarkSvg className="h-4 w-4 shrink-0" />
+                        </p>
+                        <p className="truncate text-[12px] text-muted">
+                          Your category · Paid / Free
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-500">
+                      Your spot
+                    </span>
+                  </div>
+                  <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-snug text-muted">
+                    Your tagline, shown right alongside live featured Mac apps.
+                  </p>
+                </div>
+
+                {/* Live featured apps */}
+                {previewApps.slice(0, 2).map((app) => (
+                  <div
+                    key={app.slug}
+                    className="rounded-2xl border border-line bg-surface p-4"
+                  >
+                    <div className="flex items-center gap-3">
                       <OptimizedImage
                         src={app.icon}
                         alt={app.name}
-                        width={112}
-                        height={112}
-                        className="absolute inset-0 m-auto h-14 w-14 rounded-2xl object-cover"
+                        width={40}
+                        height={40}
+                        className="h-10 w-10 shrink-0 rounded-xl border border-line object-cover"
                       />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2.5 bg-surface p-3.5">
-                    <OptimizedImage
-                      src={app.icon}
-                      alt={app.name}
-                      width={32}
-                      height={32}
-                      className="h-8 w-8 shrink-0 rounded-lg border border-line object-cover"
-                    />
-                    <div className="min-w-0">
-                      <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
-                        <span className="truncate">{app.name}</span>
-                        <GoldMarkSvg />
-                      </p>
-                      <p className="truncate text-[13px] text-muted">{app.tagline}</p>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+                          <span className="truncate">{app.name}</span>
+                          <GoldMarkSvg className="h-4 w-4 shrink-0" />
+                        </p>
+                        <p className="truncate text-[12px] text-muted">
+                          {app.categoryName}
+                        </p>
+                      </div>
                     </div>
+                    <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-snug text-muted">
+                      {app.tagline}
+                    </p>
                   </div>
-                </div>
-              );
-            })}
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -479,21 +598,78 @@ export default async function PricingPage() {
           <LaunchPricingCards promoOffer={promoOffer} />
         </Suspense>
 
-        {/* Free Launch Strip */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[18px] border border-line bg-surface px-5 py-4">
-          <p className="text-[14px] leading-snug text-muted">
-            <span className="font-semibold text-ink">Free launch, $0.</span> Your app’s page, and
-            a place among the new apps on the home page once it’s approved.
-          </p>
-          <Link
-            href="/submit"
-            data-ml-goal="signup_click"
-            className="inline-flex shrink-0 items-center text-[14px] font-medium text-accent hover:underline"
-          >
-            Submit your app
-            <ChevronRight className="ml-0.5 h-4 w-4" />
-          </Link>
+        {/* Free Launch Strip (Nested Card Style) */}
+        <div className="mt-6 rounded-[22px] border border-line bg-surface p-2">
+          <div className="flex flex-col items-start justify-between gap-4 rounded-[16px] border border-line bg-surface-2/70 px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] border border-line bg-surface shadow-xs">
+                <SubmitMascotIcon className="h-5 w-5" />
+              </span>
+              <p className="text-[13.5px] leading-snug text-muted">
+                <span className="font-semibold text-ink">Free launch, $0.</span> Listed in our
+                3/day queue with a permanent page, nofollow link, and blurred analytics preview.
+              </p>
+            </div>
+            <Link
+              href="/submit"
+              data-ml-goal="signup_click"
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-ink px-4 text-[12.5px] font-semibold text-canvas transition hover:opacity-90"
+            >
+              <span>Submit your app</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
+
+        {/* Dynamic 30-Day Stats Section (Below Pricing Cards) */}
+        <section aria-labelledby="stats-30d-heading" className="mt-10">
+          <div className="rounded-[24px] border border-line bg-surface p-2">
+            <div className="rounded-[18px] border border-line bg-surface-2/60 p-5 sm:p-6">
+              <p
+                id="stats-30d-heading"
+                className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-muted"
+              >
+                The last 30 days
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="rounded-[16px] border border-line bg-surface p-5">
+                  <p className="text-[38px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink sm:text-[44px]">
+                    {stats.appViews.toLocaleString()}
+                  </p>
+                  <p className="mt-2.5 text-[14.5px] font-semibold text-ink">App page views</p>
+                  <p className="mt-0.5 text-[12.5px] text-muted">
+                    People who opened apps on PickMacApps.
+                  </p>
+                </div>
+
+                <div className="rounded-[16px] border border-line bg-surface p-5">
+                  <p className="text-[38px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink sm:text-[44px]">
+                    {stats.outboundClicks.toLocaleString()}
+                  </p>
+                  <p className="mt-2.5 text-[14.5px] font-semibold text-ink">
+                    Clicks to makers’ sites
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-muted">
+                    Visits we sent to apps’ websites.
+                  </p>
+                </div>
+
+                <div className="rounded-[16px] border border-line bg-surface p-5">
+                  <p className="text-[38px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink sm:text-[44px]">
+                    {stats.sponsoredClicks.toLocaleString()}
+                  </p>
+                  <p className="mt-2.5 text-[14.5px] font-semibold text-ink">
+                    Clicks on sponsored spots
+                  </p>
+                  <p className="mt-0.5 text-[12.5px] text-muted">
+                    Clicks on Featured cards in the last 30 days.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
         {/* What a launch package gets you */}
         <section className="mt-20">
@@ -503,16 +679,21 @@ export default async function PricingPage() {
 
           <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {benefits.map((item) => (
-              <li key={item.title} className="rounded-[20px] border border-line bg-surface p-5">
-                <span
-                  className={`inline-flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-xs ${item.bg}`}
-                >
-                  <item.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 text-[16px] font-semibold tracking-[-0.01em] text-ink">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-[14px] leading-relaxed text-muted">{item.desc}</p>
+              <li
+                key={item.title}
+                className="flex flex-col rounded-[22px] border border-line bg-surface p-2"
+              >
+                <div className="flex flex-1 flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
+                  <span
+                    className={`inline-flex h-10 w-10 items-center justify-center rounded-[12px] text-white shadow-xs ${item.bg}`}
+                  >
+                    <item.icon className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-4 text-[15.5px] font-semibold tracking-[-0.01em] text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{item.desc}</p>
+                </div>
               </li>
             ))}
           </ul>
@@ -520,33 +701,37 @@ export default async function PricingPage() {
           {/* 2-Column Visual Preview Mockups */}
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             {/* Left Mockup: Your app's page */}
-            <div className="rounded-[22px] border border-line bg-surface p-6">
-              <p className="text-[12px] font-medium text-muted">Your app’s page</p>
-              <div className="mt-3 rounded-xl border border-line bg-canvas p-4">
-                <div className="flex items-start gap-3.5">
-                  <span className="flex h-14 w-14 shrink-0 items-end justify-center overflow-hidden rounded-2xl border border-line bg-surface pt-2">
-                    <SubmitMascotIcon className="h-10 w-10" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 text-[16px] font-semibold text-ink">
-                      <span className="truncate">Your app</span>
-                      <span title="Featured on PickMacApps" className="inline-flex shrink-0">
-                        <GoldMarkSvg />
+            <div className="rounded-[22px] border border-line bg-surface p-2">
+              <div className="flex h-full flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
+                <p className="text-[12px] font-medium text-muted">Your app’s page</p>
+                <div className="mt-3 rounded-[16px] border border-line bg-gradient-to-br from-emerald-500/[0.06] via-surface to-surface p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-12 w-12 shrink-0 items-end justify-center overflow-hidden rounded-[14px] border border-line bg-surface-2 pt-1.5">
+                        <SubmitMascotIcon className="h-8 w-8" />
                       </span>
-                    </p>
-                    <p className="mt-0.5 truncate text-[13.5px] text-muted">
-                      Your tagline, as on your listing.
-                    </p>
-                    <p className="mt-2 truncate text-[12px] text-faint">
-                      You · Price · macOS version
-                    </p>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 text-[15px] font-semibold text-ink">
+                          <span className="truncate">Your app</span>
+                          <span title="Featured on PickMacApps" className="inline-flex shrink-0">
+                            <GoldMarkSvg />
+                          </span>
+                        </p>
+                        <p className="mt-0.5 truncate text-[12.5px] text-muted">
+                          Your tagline, as on your listing.
+                        </p>
+                      </div>
+                    </div>
+                    <span className="hidden shrink-0 rounded-full bg-orange-500 px-3 py-1.5 text-[11px] font-semibold text-white sm:inline-flex">
+                      Visit website ↗
+                    </span>
                   </div>
                 </div>
+                <p className="mt-4 text-[13.5px] leading-relaxed text-muted">
+                  The golden badge appears on your hero card and every directory card, with a
+                  dofollow backlink and full dashboard analytics.
+                </p>
               </div>
-              <p className="mt-4 text-[14px] leading-relaxed text-muted">
-                The gold mark takes the place of the check mark, here and on every card, for as long
-                as you’re featured. Nothing else about your listing changes.
-              </p>
             </div>
 
             {/* Right Mockup: Its category, and every list it's in */}

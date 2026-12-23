@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Trash2, Upload, X, Zap } from "lucide-react";
+import { Check, CheckCircle2, Circle, Copy, Eye, Plus, Sparkles, Trash2, Upload, X, Zap } from "lucide-react";
 import { ALL_CATEGORIES } from "@/lib/categories-data";
 import { formatUsdPriceLabel, stripCurrencyPrefix } from "@/lib/catalog-types";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -154,11 +154,13 @@ export function DraftEditor({
   isAdmin = false,
   nextFreeSlotLabel = null,
   fastTrackPriceLabel = null,
+  featuredMonthPriceLabel = null,
 }: {
   initial: DraftListingData;
   isAdmin?: boolean;
   nextFreeSlotLabel?: string | null;
   fastTrackPriceLabel?: string | null;
+  featuredMonthPriceLabel?: string | null;
 }) {
   const router = useRouter();
   const { confirm, toast } = useToast();
@@ -241,7 +243,7 @@ export function DraftEditor({
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [fastTracking, setFastTracking] = useState(false);
-  const [submissionChoice, setSubmissionChoice] = useState<"free" | "fast_track" | null>(null);
+  const [submissionChoice, setSubmissionChoice] = useState<"free" | "fast_track" | "featured" | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -397,6 +399,73 @@ export function DraftEditor({
       window.location.href = checkoutJson.checkoutUrl;
     } catch {
       setError("Network error while starting Fast Track checkout.");
+      setFastTracking(false);
+    }
+  };
+
+  const handleFeaturedSubmit = async () => {
+    setError("");
+    setNotice("");
+    setFastTracking(true);
+    try {
+      const saveRes = await fetch(`/api/submit/${initial.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          appName,
+          tagline,
+          description,
+          developerName,
+          icon,
+          screenshots,
+          videoUrl,
+          website,
+          macAppStoreUrl,
+          trialUrl,
+          notarized,
+          pricing,
+          priceLabel: pricing === "free" ? "" : formatUsdPriceLabel(priceLabel),
+          trialDuration,
+          macosVersion,
+          appleSilicon,
+          languages,
+          isOpenSource,
+          isOffline,
+          category: mainCategory,
+          secondaryCategories,
+          alternatives,
+          socialLinks,
+          dealOffer,
+          dealCode,
+          dealEndsAt,
+        }),
+      });
+      const saveJson = (await saveRes.json()) as { error?: string };
+      if (!saveRes.ok) {
+        setError(saveJson.error || "Could not save listing before Featured checkout.");
+        setFastTracking(false);
+        return;
+      }
+
+      const checkoutRes = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          appId: initial.id,
+          plan: "month",
+          startDate: new Date().toISOString().slice(0, 10),
+        }),
+      });
+      const checkoutJson = (await checkoutRes.json()) as { checkoutUrl?: string; error?: string };
+      if (!checkoutRes.ok || !checkoutJson.checkoutUrl) {
+        setError(checkoutJson.error || "Could not start Featured checkout.");
+        setFastTracking(false);
+        return;
+      }
+      window.location.href = checkoutJson.checkoutUrl;
+    } catch {
+      setError("Network error while starting Featured checkout.");
       setFastTracking(false);
     }
   };
@@ -1244,7 +1313,7 @@ export function DraftEditor({
               <span className="text-[12px] text-muted">Optional</span>
             </div>
             <p className="text-[13px] leading-relaxed text-muted">
-              With the badge on your site, your app is reviewed first and gets a verified check mark and a followed link back to {website || "your site"}.
+              Optionally display the PickMacApps badge on {website || "your site"}. Note: dofollow backlinks, the Blue Badge, 2nd placement priority, and full analytics are included with Fast Track and Featured plans.
             </p>
 
             <div className="flex gap-2">
@@ -1438,7 +1507,7 @@ export function DraftEditor({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => setSubmissionChoice("free")}
@@ -1449,19 +1518,19 @@ export function DraftEditor({
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-[14.5px] font-semibold text-ink">
-                      Continue with Free Submission
+                    <span className="text-[14px] font-semibold text-ink">
+                      Free Submission
                     </span>
                     <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-                      Free
+                      $0
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[13px] text-muted">
+                  <p className="mt-1.5 text-[12.5px] text-muted">
                     Scheduled for{" "}
                     <span className="font-semibold text-ink">
                       {nextFreeSlotLabel || "Dec 25, 2026"}
                     </span>{" "}
-                    (max 5 free apps/day).
+                    (max 3/day). Nofollow link, no blue badge, blurred stats preview.
                   </p>
                 </button>
 
@@ -1470,21 +1539,44 @@ export function DraftEditor({
                   onClick={() => setSubmissionChoice("fast_track")}
                   className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
                     submissionChoice === "fast_track"
+                      ? "border-accent bg-accent/10 ring-1 ring-accent"
+                      : "border-line bg-surface hover:border-line-2"
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                      <Zap className="h-4 w-4 text-accent fill-current" />
+                      Fast Track
+                    </span>
+                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                      {fastTrackPriceLabel || "Paid"}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[12.5px] text-muted">
+                    2–5h review, dofollow backlink, blue badge, 2nd priority &amp; full dashboard analytics.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSubmissionChoice("featured")}
+                  className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
+                    submissionChoice === "featured"
                       ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500"
                       : "border-line bg-surface hover:border-line-2"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
-                      <Zap className="h-4 w-4 text-amber-500 fill-current" />
-                      Continue with Fast Track
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink">
+                      <Sparkles className="h-4 w-4 text-amber-500" />
+                      Featured (Direct)
                     </span>
                     <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
-                      {fastTrackPriceLabel || "Paid"}
+                      {featuredMonthPriceLabel || "Monthly"}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-[13px] text-muted">
-                    Reviewed in 2–5 hours, publishes immediately, and ranks above Blue Badge &amp; Free apps.
+                  <p className="mt-1.5 text-[12.5px] text-muted">
+                    1st priority, golden badge, dofollow, full analytics, X/Threads shoutout, newsletter &amp; Medium mention.
                   </p>
                 </button>
               </div>
@@ -1506,7 +1598,7 @@ export function DraftEditor({
               </span>
             ) : !isAdmin && !submissionChoice ? (
               <span className="text-amber-500">
-                Select Free or Fast Track above to submit
+                Select Free, Fast Track, or Featured above to submit
               </span>
             ) : (
               <span className="text-emerald-500">Ready to submit for review</span>
@@ -1530,6 +1622,8 @@ export function DraftEditor({
                   void saveListing("save");
                 } else if (!isAdmin && submissionChoice === "fast_track") {
                   void handleFastTrackSubmit();
+                } else if (!isAdmin && submissionChoice === "featured") {
+                  void handleFeaturedSubmit();
                 } else {
                   void saveListing("publish");
                 }
@@ -1541,7 +1635,7 @@ export function DraftEditor({
                 (!isLive && !isAdmin && (missingItems.length > 0 || !submissionChoice))
               }
               className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition disabled:opacity-50 cursor-pointer ${
-                !isLive && !isAdmin && submissionChoice === "fast_track"
+                !isLive && !isAdmin && submissionChoice === "featured"
                   ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
                   : "bg-accent text-white hover:bg-accent-hover"
               }`}

@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
-import { getLaunchPlanPrices } from "@/lib/dodo";
-import { applyPromoDiscountCents, getDomainRating, getPromoOffer } from "@/lib/site-metrics";
+import { getDomainRating } from "@/lib/site-metrics";
 import { HeroIcons } from "@/components/hero-icons";
-import { FeaturedAppCard, FeaturedSpotCard } from "@/components/app-cards";
+import { FeaturedAppCard } from "@/components/app-cards";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { DirectorySection } from "@/components/directory-section";
 import { HomeSidebar } from "@/components/home-sidebar";
@@ -29,22 +28,10 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  const [data, domainRating, launchPrices, promoOffer] = await Promise.all([
+  const [data, domainRating] = await Promise.all([
     getHomepageData(),
     getDomainRating(),
-    getLaunchPlanPrices().catch(() => []),
-    getPromoOffer(),
   ]);
-
-  const priceByPlan = new Map(launchPrices.map((p) => [p.plan, p.priceCents]));
-  const formatPlanPrice = (plan: "week" | "month") => {
-    const raw = priceByPlan.get(plan);
-    if (typeof raw !== "number") return undefined;
-    const discounted = applyPromoDiscountCents(raw, promoOffer);
-    return `$${Math.round(discounted.finalCents / 100)}`;
-  };
-  const weeklyPrice = formatPlanPrice("week");
-  const monthlyPrice = formatPlanPrice("month");
 
   return (
     <>
@@ -82,7 +69,7 @@ async function HomeContent() {
               <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[10.5px] font-bold text-accent">
                 DR {domainRating}
               </span>
-              <span>Free backlink · {data.apps.length} apps listed</span>
+              <span>{data.apps.length} apps listed</span>
               <ChevronRight className="h-3.5 w-3.5" />
             </Link>
             <LiveVisitorBadge className="hidden sm:inline-flex" />
@@ -102,8 +89,8 @@ async function HomeContent() {
             Find great native apps for your Mac, compare alternatives to the ones you know, and list your own for free.
           </p>
 
-          {/* Overlapping 8-Icon Fan */}
-          <div className="mt-6 flex max-w-full justify-center overflow-x-auto [scrollbar-width:none]">
+          {/* Spaced 4-Icon Row + Submit CTA */}
+          <div className="mt-6 flex max-w-full justify-center overflow-visible">
             <HeroIcons apps={data.heroIcons} />
           </div>
 
@@ -127,53 +114,20 @@ async function HomeContent() {
           </div>
         </section>
 
-        {/* 2. FEATURED GRID (Horizontal snap carousel on mobile, grid on sm+) */}
-        <FeaturedCarousel>
-          {data.featuredApps.map((app) => (
-            <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-              <FeaturedAppCard app={app} />
-            </div>
-          ))}
-          {data.featuredApps.length <= 1 && (
-            <>
-              <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <FeaturedSpotCard
-                  href="/launch?plan=week"
-                  badgeLabel="Weekly Featured"
-                  title="Feature for 7 days"
-                  subtitle="Homepage top row, #1 in every list & gold badge."
-                  priceText={weeklyPrice ? `${weeklyPrice}/wk` : undefined}
-                />
-              </div>
-              <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <FeaturedSpotCard
-                  href="/launch?plan=month"
-                  badgeLabel="Monthly Featured"
-                  title="Feature for 30 days"
-                  subtitle="Full-month homepage spotlight, #1 ranking & newsletter."
-                  priceText={monthlyPrice ? `${monthlyPrice}/mo` : undefined}
-                />
-              </div>
-            </>
-          )}
-          {data.featuredApps.length === 2 && (
-            <div className="w-[86vw] max-w-[360px] shrink-0 snap-start sm:w-auto sm:max-w-none">
-              <FeaturedSpotCard
-                href="/pricing"
-                badgeLabel="Your app here"
-                title="Feature your app"
-                subtitle={
-                  weeklyPrice && monthlyPrice
-                    ? `Weekly ${weeklyPrice} or Monthly ${monthlyPrice} — #1 in every list & gold badge.`
-                    : "First here, in every list and in the weekly newsletter."
-                }
-                priceText={weeklyPrice ? `From ${weeklyPrice}` : undefined}
-              />
-            </div>
-          )}
-        </FeaturedCarousel>
+        {/* 2. MOBILE FEATURED CAROUSEL (with cover screenshot) */}
+        {data.featuredApps.length > 0 && (
+          <div className="lg:hidden">
+            <FeaturedCarousel>
+              {data.featuredApps.map((app) => (
+                <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
+                  <FeaturedAppCard app={app} />
+                </div>
+              ))}
+            </FeaturedCarousel>
+          </div>
+        )}
 
-        {/* 3. TWO-COLUMN DIRECTORY SPLIT + RIGHT COMPLEMENTARY SIDEBAR */}
+        {/* 3. TWO-COLUMN DIRECTORY SPLIT + DESKTOP FEATURED SIDEBAR */}
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <DirectorySection
@@ -181,12 +135,9 @@ async function HomeContent() {
               categories={data.categories}
               totalAppCount={data.apps.length}
             />
-            <HomeSidebar
-              dealsApps={data.dealsApps}
-              totalDealsCount={data.totalDealsCount}
-              openSourceApps={data.openSourceApps}
-              offlineApps={data.offlineApps}
-            />
+            <div className="hidden lg:sticky lg:top-20 lg:block lg:shrink-0 lg:self-start">
+              <HomeSidebar featuredApps={data.featuredApps} />
+            </div>
           </div>
         </section>
 

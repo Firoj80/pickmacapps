@@ -23,16 +23,26 @@ export function ClaimButton({
     return (
       <Link
         href={target}
-        className={`block rounded-2xl border border-accent/30 bg-accent/10 p-4 transition hover:bg-accent/15 ${className}`}
+        className={`group block rounded-[22px] border border-line bg-surface p-2 transition hover:border-accent/40 ${className}`}
       >
-        <span className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-          <BadgeCheck className="h-4.5 w-4.5 shrink-0 text-accent" />
-          {label}
-        </span>
-        <span className="mt-1.5 block text-[12.5px] leading-relaxed text-muted">
-          Is this your app? Claim it to edit the listing and launch featured placements. We
-          review each claim manually.
-        </span>
+        <div className="flex items-center justify-between gap-3 rounded-[16px] border border-accent/20 bg-accent/[0.07] px-3.5 py-3 transition group-hover:bg-accent/[0.11]">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#3B82F6] to-[#2563EB] text-white shadow-sm shadow-blue-500/20">
+              <BadgeCheck className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <span className="block truncate text-[13.5px] font-semibold leading-tight text-ink">
+                {label}
+              </span>
+              <span className="mt-0.5 block truncate text-[11.5px] text-muted">
+                Own this? Edit &amp; promote it.
+              </span>
+            </div>
+          </div>
+          <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-[11.5px] font-semibold text-white shadow-xs transition group-hover:brightness-110">
+            Claim →
+          </span>
+        </div>
       </Link>
     );
   }

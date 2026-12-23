@@ -54,10 +54,12 @@ export function AskAiSection({
   variant = "inline",
   prompt = "Tell me about PickMacApps (https://pickmacapps.store), a curated directory of hand-picked Mac apps.",
   markdownHref = "https://pickmacapps.store/llms.txt",
+  title = "Ask AI",
 }: {
-  variant?: "inline" | "footer";
+  variant?: "inline" | "footer" | "card";
   prompt?: string;
   markdownHref?: string;
+  title?: string;
 }) {
   const encoded = encodeURIComponent(prompt);
   const providers = [
@@ -108,6 +110,43 @@ export function AskAiSection({
               {ai.icon}
             </a>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "card") {
+    return (
+      <div className="rounded-[22px] border border-line bg-surface p-2">
+        <div className="rounded-[16px] border border-line bg-surface-2/70 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate text-[13px] font-semibold text-ink">{title}</p>
+            <a
+              href={markdownHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted transition hover:border-line-2 hover:text-ink"
+            >
+              <MarkdownIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Markdown</span>
+            </a>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {providers.map((ai, idx) => (
+              <a
+                key={ai.name}
+                href={ai.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-[12px] font-medium text-body transition hover:border-line-2 hover:bg-surface-2 hover:text-ink ${
+                  providers.length % 2 === 1 && idx === providers.length - 1 ? "col-span-2" : ""
+                }`}
+              >
+                {ai.icon}
+                <span>{ai.name}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     );
