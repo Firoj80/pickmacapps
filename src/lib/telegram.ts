@@ -175,7 +175,7 @@ export async function notifySubmissionPending(params: {
       { text: "✅ Approve", callback_data: `approve:${params.id}` },
       { text: "❌ Reject", callback_data: `reject:${params.id}` },
     ],
-    [{ text: "Open Admin Panel", url: `${siteUrl}/admin` }],
+    [{ text: "Open Admin Panel", url: `${siteUrl}/meadmin` }],
   ]);
 }
 
@@ -236,6 +236,6 @@ export async function notifyClaimPending(params: {
       { text: "✅ Approve Claim", callback_data: `claim_approve:${params.claimId}` },
       { text: "❌ Reject Claim", callback_data: `claim_reject:${params.claimId}` },
     ],
-    [{ text: "Open Admin Panel", url: `${siteUrl}/admin` }],
+    [{ text: "Open Admin Panel", url: `${siteUrl}/meadmin` }],
   ]);
 }

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 const DISALLOW = [
   "/api/",
-  "/admin/",
+  "/meadmin/",
   "/sign-in",
   "/login",
   "/dashboard/",

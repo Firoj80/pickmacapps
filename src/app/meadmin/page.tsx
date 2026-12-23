@@ -699,11 +699,6 @@ async function AdminContent() {
   if (!Number.isSafeInteger(combinedRevenueMinor)) {
     throw new Error("Total Dodo revenue exceeds the supported amount.");
   }
-  for (const order of orders) {
-    if (!Object.prototype.hasOwnProperty.call(LAUNCH_PLANS, order.plan)) {
-      throw new Error(`Featured order ${order.paymentId} has an invalid plan.`);
-    }
-  }
 
   const nowMs = Date.parse(now);
   const activePaidFeatured = apps.filter(

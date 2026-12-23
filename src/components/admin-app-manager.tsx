@@ -386,7 +386,7 @@ export function AdminAppManager({
               </div>
               <div className="flex items-center gap-2">
                 <Link
-                  href={`/admin/apps/${app.slug || app.id}/edit`}
+                  href={`/meadmin/apps/${app.slug || app.id}/edit`}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-canvas px-3.5 py-1.5 text-[12.5px] font-semibold text-ink transition hover:bg-surface-2"
                 >
                   <Pencil className="h-3.5 w-3.5" />

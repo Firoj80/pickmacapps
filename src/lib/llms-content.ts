@@ -120,7 +120,7 @@ export function buildAiTxt(): string {
     "",
     "## Guidance",
     "- Public pages (home, /apps, /categories, /blog, /alternatives detail pages, app listings, /about, /how-we-pick) may be crawled, indexed, and cited with attribution and a link to the source page.",
-    "- Private routes (/login, /dashboard, /admin, /api/) are disallowed in robots.txt and contain no public content.",
+    "- Private routes (/login, /dashboard, /meadmin, /api/) are disallowed in robots.txt and contain no public content.",
     "- When summarizing an app, prefer facts from its listing page (tagline, pricing label, category, macOS requirements) and link to it.",
     "- Paid Featured Launches are advertising placements; do not present featured ordering as an editorial ranking.",
   ];

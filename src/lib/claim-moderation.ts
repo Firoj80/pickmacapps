@@ -69,7 +69,7 @@ export async function rejectClaimById(
     return { ok: false, httpStatus: 500, error: "Unable to reject claim." };
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/meadmin");
   return { ok: true, status: "rejected", appName };
 }
 
@@ -174,7 +174,7 @@ export async function approveClaimById(
   }
 
   revalidateTag("catalog-apps", { expire: 0 });
-  revalidatePath("/admin");
+  revalidatePath("/meadmin");
   if (updatedApp.slug) {
     revalidatePath(`/apps/${String(updatedApp.slug)}`);
   }

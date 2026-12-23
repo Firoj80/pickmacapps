@@ -77,7 +77,7 @@ export async function rejectSubmissionById(
   }
 
   await repackFreeQueue(db);
-  revalidatePath("/admin");
+  revalidatePath("/meadmin");
   revalidatePath("/dashboard");
   return {
     ok: true,
@@ -265,7 +265,7 @@ export async function approveSubmissionById(
     };
   }
 
-  revalidatePath("/admin");
+  revalidatePath("/meadmin");
   revalidatePath("/dashboard");
   revalidatePath(`/apps/${finalSlug}`);
   return {

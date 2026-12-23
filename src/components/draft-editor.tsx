@@ -330,7 +330,7 @@ export function DraftEditor({
         router.push("/dashboard?submitted=1");
         return;
       }
-      router.push(isAdmin ? "/admin" : "/dashboard");
+      router.push(isAdmin ? "/meadmin" : "/dashboard");
       router.refresh();
     } catch {
       setError("Network error while saving.");
@@ -483,7 +483,7 @@ export function DraftEditor({
       const res = await fetch(`/api/submit/${initial.id}`, { method: "DELETE" });
       if (res.ok) {
         toast.success("Listing deleted.");
-        router.push(isAdmin ? "/admin" : "/dashboard");
+        router.push(isAdmin ? "/meadmin" : "/dashboard");
         router.refresh();
       } else {
         setError("Could not delete listing.");
@@ -615,7 +615,7 @@ export function DraftEditor({
                         : status}
                   </span>
                   <Link
-                    href={isAdmin ? "/admin" : "/dashboard"}
+                    href={isAdmin ? "/meadmin" : "/dashboard"}
                     className="text-[12px] text-muted hover:text-ink"
                   >
                     {isAdmin ? "← Back to admin" : "← All your apps"}

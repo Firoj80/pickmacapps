@@ -73,7 +73,7 @@ export function AdminLoginForm({
         return;
       }
 
-      router.replace("/admin");
+      router.replace("/meadmin");
       router.refresh();
     } catch {
       setError("Unable to sign in right now. Please try again.");

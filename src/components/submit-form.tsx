@@ -28,7 +28,7 @@ export function SubmitForm({ unclaimed = false }: { unclaimed?: boolean } = {}) 
         setLoading(false);
         return;
       }
-      router.push(unclaimed ? `/admin/apps/${json.id}/edit` : `/submit/${json.id}`);
+      router.push(unclaimed ? `/meadmin/apps/${json.id}/edit` : `/submit/${json.id}`);
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);

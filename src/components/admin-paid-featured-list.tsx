@@ -68,7 +68,14 @@ export function AdminPaidFeaturedList({
                   <tr key={order.paymentId}>
                     <td className="px-4 py-3.5 font-medium">{order.appName}</td>
                     <td className="px-4 py-3.5">{formatPrice(order.amountMinor)}</td>
-                    <td className="px-4 py-3.5">{LAUNCH_PLANS[order.plan]?.label ?? "Three-month launch"}</td>
+                    <td className="px-4 py-3.5">
+                      {LAUNCH_PLANS[order.plan]?.label ??
+                        (String(order.plan) === "week"
+                          ? "Weekly Featured (legacy)"
+                          : String(order.plan) === "three_months"
+                            ? "Fast Track / 90d (legacy)"
+                            : String(order.plan))}
+                    </td>
                     <td className="px-4 py-3.5">{formatDate(order.paidAt)}</td>
                     <td className="px-4 py-3.5">{order.durationDays} days</td>
                     <td className="px-4 py-3.5">

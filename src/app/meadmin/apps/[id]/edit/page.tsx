@@ -20,7 +20,7 @@ async function AdminEditContent({ params }: { params: Promise<{ id: string }> })
   const { id } = await params;
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    redirect("/admin");
+    redirect("/meadmin");
   }
 
   const {
@@ -28,7 +28,7 @@ async function AdminEditContent({ params }: { params: Promise<{ id: string }> })
   } = await supabase.auth.getUser();
 
   if (!user || !isAdminUser(user)) {
-    redirect("/admin");
+    redirect("/meadmin");
   }
 
   const db = createSupabaseServiceClient() ?? supabase;
@@ -63,7 +63,7 @@ export default function AdminEditAppPage({
 
           <div className="px-3 pb-4 pt-2">
             <Link
-              href="/admin"
+              href="/meadmin"
               className="flex min-h-10 items-center gap-2.5 rounded-xl bg-white/10 px-3 text-[13px] font-medium text-white transition hover:bg-white/15"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />

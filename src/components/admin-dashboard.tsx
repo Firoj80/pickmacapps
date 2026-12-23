@@ -343,7 +343,7 @@ export function AdminDashboard({
         setError("Unable to sign out. Please try again.");
         return;
       }
-      router.replace("/admin");
+      router.replace("/meadmin");
       router.refresh();
     } catch {
       setError("Unable to sign out. Please try again.");
@@ -883,7 +883,7 @@ export function AdminDashboard({
                       Add an Unclaimed App (Same User Submit Flow)
                     </h2>
                     <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      Paste a Mac App Store, website, or GitHub URL. It auto-scrapes metadata and opens `/admin/apps/[id]/edit` with `user_id = null` so the maker can claim it after approval.
+                      Paste a Mac App Store, website, or GitHub URL. It auto-scrapes metadata and opens `/meadmin/apps/[id]/edit` with `user_id = null` so the maker can claim it after approval.
                     </p>
                   </div>
                   <SubmitForm unclaimed />
@@ -903,7 +903,7 @@ export function AdminDashboard({
                       {adminDrafts.map((draft) => (
                         <a
                           key={draft.id}
-                          href={`/admin/apps/${draft.id}/edit`}
+                          href={`/meadmin/apps/${draft.id}/edit`}
                           className="flex items-center justify-between gap-3 rounded-xl border border-zinc-200/80 bg-zinc-50 px-4 py-3 transition hover:border-zinc-300 dark:border-white/10 dark:bg-black/30 dark:hover:border-white/20"
                         >
                           <div className="flex min-w-0 items-center gap-3">
