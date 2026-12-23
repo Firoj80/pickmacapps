@@ -110,14 +110,36 @@ export default function LaunchPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-12 pb-20 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-[620px]">
-        <h1 className="text-[30px] font-bold tracking-[-0.03em] text-ink sm:text-[36px]">
-          Book your launch
-        </h1>
-        <p className="mt-2 text-[15px] text-muted">
-          Pick your live Mac app, package, and start date. Featured apps get top placement and the Gold mark.
-        </p>
-        <div className="mt-8">
+      <div className="mx-auto w-full max-w-[660px]">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-b from-[#FFE042] to-[#FFAE00] text-white shadow-md shadow-amber-500/25"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" fill="none" className="h-5.5 w-5.5">
+              <path
+                d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"
+                fill="#FFFFFF"
+              />
+              <path
+                d="m9 12 2 2 4-4"
+                stroke="#D97706"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink sm:text-[32px]">
+              Book your launch
+            </h1>
+            <p className="text-[14px] text-muted">
+              Choose an app, pick an open slot, and go live with the Golden badge (IST).
+            </p>
+          </div>
+        </div>
+        <div className="mt-7">
           <Suspense fallback={<div className="h-72 animate-pulse rounded-3xl bg-surface" />}>
             <LaunchContent searchParams={searchParams} />
           </Suspense>

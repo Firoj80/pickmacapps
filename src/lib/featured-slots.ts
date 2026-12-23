@@ -62,10 +62,7 @@ function computeSlotEnds(windows: FeaturedWindow[], nowMs: number): [number, num
     if (slotEnds[1] < slotEnds[minIdx]) minIdx = 1;
     if (slotEnds[2] < slotEnds[minIdx]) minIdx = 2;
 
-    const effectiveStart = Math.max(w.startMs, slotEnds[minIdx]);
-    const duration = Math.max(DAY_MS, w.endMs - w.startMs);
-    const effectiveEnd = w.startMs >= slotEnds[minIdx] ? w.endMs : effectiveStart + duration;
-    slotEnds[minIdx] = Math.max(slotEnds[minIdx], effectiveEnd);
+    slotEnds[minIdx] = Math.max(slotEnds[minIdx], w.endMs);
   }
 
   return slotEnds;
