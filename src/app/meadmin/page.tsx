@@ -30,7 +30,16 @@ import type { AdminDailyApprovedGroup } from "@/components/admin-daily-approved"
 export const metadata: Metadata = {
   title: "Admin Dashboard",
   description: "Manage apps and review submissions.",
-  robots: { index: false, follow: false },
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
 };
 
 type ServiceClient = NonNullable<ReturnType<typeof createSupabaseServiceClient>>;

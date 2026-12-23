@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 const DISALLOW = [
   "/api/",
+  "/meadmin",
   "/meadmin/",
   "/sign-in",
   "/login",
@@ -24,12 +25,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: [
           "Googlebot",
+          "Google-Extended",
           "Bingbot",
           "GPTBot",
           "OAI-SearchBot",
           "ClaudeBot",
           "Claude-SearchBot",
+          "anthropic-ai",
           "PerplexityBot",
+          "CCBot",
+          "Bytespider",
+          "Amazonbot",
           "Applebot",
         ],
         allow: ["/", "/api/og"],

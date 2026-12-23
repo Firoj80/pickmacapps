@@ -4,6 +4,7 @@ import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
 import { getDomainRating } from "@/lib/site-metrics";
 import { HeroIcons } from "@/components/hero-icons";
+import { HeroSnowfall } from "@/components/hero-snowfall";
 import { FeaturedAppCard } from "@/components/app-cards";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { DirectorySection } from "@/components/directory-section";
@@ -58,7 +59,9 @@ async function HomeContent() {
       />
       <main className="mx-auto w-full max-w-[1140px] flex-1 px-5 sm:px-6 lg:px-8">
         {/* 1. HERO SECTION */}
-        <section className="flex flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
+        <section className="relative flex flex-col items-center pt-10 pb-10 text-center sm:pt-14 sm:pb-12">
+          <HeroSnowfall />
+          <div className="relative z-10 flex w-full flex-col items-center">
           {/* Status / SEO Pill */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <Link
@@ -111,6 +114,7 @@ async function HomeContent() {
               <SubmitMascotIcon className="h-4 w-4 shrink-0" />
               <span>Submit your app</span>
             </Link>
+          </div>
           </div>
         </section>
 
