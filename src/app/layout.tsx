@@ -54,13 +54,9 @@ export const metadata: Metadata = {
 const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem("pma_theme")||"system";var d=window.matchMedia("(prefers-color-scheme: dark)").matches;var r=m==="system"?(d?"dark":"light"):m;document.documentElement.dataset.theme=r;document.documentElement.classList.toggle("dark",r==="dark");}catch(e){}})();`;
 
 async function SiteFooterWithData() {
-  const data = await getHomepageData().catch(() => null);
-  const featuredApps = (data?.featuredApps ?? []).map((app) => ({
-    name: app.name,
-    slug: app.slug,
-    icon: app.icon,
-  }));
-  return <SiteFooter featuredApps={featuredApps} />;
+  const { getWindowsApps } = await import("@/lib/site-metrics");
+  const windowsApps = await getWindowsApps().catch(() => []);
+  return <SiteFooter windowsApps={windowsApps} />;
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

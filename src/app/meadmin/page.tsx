@@ -22,7 +22,7 @@ import type { AdminClaimItem } from "@/components/admin-claims-list";
 import type { AdminClaimedAppItem } from "@/components/admin-claimed-apps-list";
 import type { AdminUserItem } from "@/components/admin-users-list";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
-import { getDomainRating, getPromoOffer } from "@/lib/site-metrics";
+import { getDomainRating, getPromoOffer, getWindowsApps } from "@/lib/site-metrics";
 import { isWithinFeaturedWindow } from "@/lib/featured-window";
 import type { AdminFeaturedAppStat } from "@/components/admin-featured-stats";
 import type { AdminDailyApprovedGroup } from "@/components/admin-daily-approved";
@@ -731,9 +731,10 @@ async function AdminContent() {
     claimedApps: claimedAppsTotal,
   };
 
-  const [domainRating, promoOffer] = await Promise.all([
+  const [domainRating, promoOffer, windowsApps] = await Promise.all([
     getDomainRating(),
     getPromoOffer(),
+    getWindowsApps(),
   ]);
 
   const sevenDaysAgoDate = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
@@ -893,6 +894,7 @@ async function AdminContent() {
       adminEmail={user.email ?? ""}
       initialDomainRating={domainRating}
       initialPromoOffer={promoOffer}
+      initialWindowsApps={windowsApps}
       adminDrafts={adminDrafts}
       overviewStats={overviewStats}
       apps={apps}

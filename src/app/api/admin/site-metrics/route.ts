@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isAdminUser } from "@/lib/admin-auth";
-import { setDomainRating, setPromoOffer, type PromoOfferConfig } from "@/lib/site-metrics";
+import {
+  setDomainRating,
+  setPromoOffer,
+  setWindowsApps,
+  type PromoOfferConfig,
+  type WindowsAppItem,
+} from "@/lib/site-metrics";
 
 export async function POST(request: Request) {
   const supabase = await createSupabaseServerClient();
@@ -21,7 +27,22 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     domainRating?: unknown;
     promoOffer?: Partial<PromoOfferConfig>;
+    windowsApps?: WindowsAppItem[];
   };
+
+  if (Array.isArray(body.windowsApps)) {
+    try {
+      const saved = await setWindowsApps(body.windowsApps);
+      revalidatePath("/", "layout");
+      revalidatePath("/");
+      return NextResponse.json({ ok: true, windowsApps: saved });
+    } catch (err) {
+      return NextResponse.json(
+        { error: err instanceof Error ? err.message : "Could not update Windows Apps." },
+        { status: 500 },
+      );
+    }
+  }
 
   if (body.promoOffer && typeof body.promoOffer === "object") {
     try {

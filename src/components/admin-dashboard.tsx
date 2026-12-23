@@ -22,7 +22,7 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import type { PromoOfferConfig } from "@/lib/site-metrics";
+import type { PromoOfferConfig, WindowsAppItem } from "@/lib/site-metrics";
 import { AdminAppManager, type AdminAppItem, type AdminCategoryOption } from "@/components/admin-app-manager";
 import {
   AdminFeaturedManager,
@@ -112,11 +112,13 @@ export function AdminDashboard({
   legacyOrders,
   initialDomainRating = 17,
   initialPromoOffer,
+  initialWindowsApps = [],
   adminDrafts = [],
 }: {
   adminEmail: string;
   initialDomainRating?: number;
   initialPromoOffer?: PromoOfferConfig;
+  initialWindowsApps?: WindowsAppItem[];
   adminDrafts?: AdminDashboardSubmission[];
   overviewStats: AdminOverviewStats;
   apps: AdminAppItem[];
@@ -144,6 +146,58 @@ export function AdminDashboard({
   const [error, setError] = useState("");
   const [signingOut, setSigningOut] = useState(false);
   const [drValue, setDrValue] = useState(String(initialDomainRating));
+  const [windowsApps, setWindowsApps] = useState<WindowsAppItem[]>(initialWindowsApps);
+  const [winName, setWinName] = useState("");
+  const [winUrl, setWinUrl] = useState("");
+  const [winTagline, setWinTagline] = useState("");
+  const [savingWinApps, setSavingWinApps] = useState(false);
+  const [winNotice, setWinNotice] = useState("");
+
+  const handleSaveWindowsApps = async (nextApps: WindowsAppItem[]) => {
+    setWinNotice("");
+    setSavingWinApps(true);
+    try {
+      const res = await fetch("/api/admin/site-metrics", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ windowsApps: nextApps }),
+      });
+      const json = (await res.json()) as { windowsApps?: WindowsAppItem[]; error?: string };
+      if (!res.ok) {
+        setWinNotice(json.error || "Could not save Windows Apps.");
+        return;
+      }
+      if (json.windowsApps) setWindowsApps(json.windowsApps);
+      setWinNotice("Saved!");
+    } catch {
+      setWinNotice("Network error while saving Windows Apps.");
+    } finally {
+      setSavingWinApps(false);
+    }
+  };
+
+  const handleAddWindowsApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = winName.trim();
+    const url = winUrl.trim();
+    const tagline = winTagline.trim();
+    if (!name || !/^https?:\/\//i.test(url)) {
+      setWinNotice("Enter a name and a valid https:// URL.");
+      return;
+    }
+    if (windowsApps.length >= 4) {
+      setWinNotice("Maximum 4 links allowed.");
+      return;
+    }
+    const next = [
+      ...windowsApps,
+      { id: crypto.randomUUID(), name, url, tagline },
+    ];
+    setWinName("");
+    setWinUrl("");
+    setWinTagline("");
+    await handleSaveWindowsApps(next);
+  };
   const [savingDr, setSavingDr] = useState(false);
   const [drNotice, setDrNotice] = useState("");
   const [offerForm, setOfferForm] = useState<PromoOfferConfig>(
@@ -1105,6 +1159,105 @@ export function AdminDashboard({
                     )}
                   </div>
                 </form>
+
+                {/* Windows Apps (Footer dofollow links) */}
+                <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-[#111318]">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                        My Portfolio (Footer)
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                        Add up to 4 clickable dofollow links shown under &ldquo;My Portfolio&rdquo; in the site footer.
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                      {windowsApps.length} / 4
+                    </span>
+                  </div>
+
+                  <form onSubmit={handleAddWindowsApp} className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      placeholder="App name (e.g. ScanMyDisk)"
+                      value={winName}
+                      onChange={(e) => setWinName(e.target.value)}
+                      required
+                      className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-950 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
+                    />
+                    <input
+                      type="url"
+                      placeholder="https://scanmydisk.com"
+                      value={winUrl}
+                      onChange={(e) => setWinUrl(e.target.value)}
+                      required
+                      className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-950 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Short tagline (optional)"
+                      value={winTagline}
+                      onChange={(e) => setWinTagline(e.target.value)}
+                      className="h-10 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-xs text-zinc-950 outline-none focus:border-blue-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
+                    />
+                    <div className="flex items-center gap-3 sm:col-span-3">
+                      <button
+                        type="submit"
+                        disabled={savingWinApps || windowsApps.length >= 4}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {savingWinApps ? "Saving..." : "Add Portfolio Link"}
+                      </button>
+                      {winNotice && (
+                        <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                          {winNotice}
+                        </span>
+                      )}
+                    </div>
+                  </form>
+
+                  {windowsApps.length > 0 && (
+                    <ul className="mt-4 divide-y divide-zinc-100 rounded-xl border border-zinc-200 dark:divide-white/5 dark:border-white/10">
+                      {windowsApps.map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-zinc-950 hover:text-blue-600 dark:text-white dark:hover:text-blue-400"
+                            >
+                              <span className="truncate">{item.name}</span>
+                              <ExternalLink className="h-3 w-3 shrink-0" />
+                            </a>
+                            {item.tagline && (
+                              <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                                {item.tagline}
+                              </p>
+                            )}
+                            <p className="truncate text-[11px] text-zinc-400">{item.url}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={savingWinApps}
+                            onClick={() =>
+                              void handleSaveWindowsApps(
+                                windowsApps.filter((w) => w.id !== item.id),
+                              )
+                            }
+                            className="shrink-0 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-500 transition hover:bg-rose-500/20 disabled:opacity-50 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </section>
             ) : (
               <section aria-label="Featured controls">

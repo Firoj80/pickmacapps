@@ -6,14 +6,14 @@ import { ArrowRight, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme-provider";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { AskAiSection } from "@/components/ask-ai";
-import { OptimizedImage } from "@/components/optimized-image";
 import { LiveVisitorBadge } from "@/components/live-visitor-badge";
 import { useToast } from "@/components/toast";
+import type { WindowsAppItem } from "@/lib/site-metrics";
 
 export function SiteFooter({
-  featuredApps = [],
+  windowsApps = [],
 }: {
-  featuredApps?: Array<{ name: string; slug: string; icon?: string }>;
+  windowsApps?: WindowsAppItem[];
 }) {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
@@ -156,39 +156,31 @@ export function SiteFooter({
           </div>
 
           <div className="col-span-1 lg:col-span-2">
-            <p className="text-[13px] font-semibold text-ink">Featured Apps</p>
-            <ul className="mt-3 space-y-2 text-[13px] text-muted">
-              {featuredApps.length > 0 ? (
-                featuredApps.map((item) => (
-                  <li key={item.slug}>
-                    <Link
-                      href={`/apps/${item.slug}`}
-                      className="inline-flex items-center gap-2 hover:text-ink"
+            <p className="text-[13px] font-semibold text-ink">My Portfolio</p>
+            <ul className="mt-3 space-y-2.5 text-[13px] text-muted">
+              {windowsApps.length > 0 ? (
+                windowsApps.map((item) => (
+                  <li key={item.id}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group block rounded-lg transition hover:text-ink"
                     >
-                      {item.icon && (
-                        <OptimizedImage
-                          src={item.icon}
-                          alt={item.name}
-                          width={18}
-                          height={18}
-                          className="h-4.5 w-4.5 shrink-0 rounded-[4px] border border-line object-cover"
-                        />
+                      <span className="inline-flex items-center gap-1 font-medium text-ink group-hover:text-accent">
+                        <span className="truncate">{item.name}</span>
+                        <ArrowUpRight className="h-3 w-3 shrink-0 text-faint group-hover:text-accent" />
+                      </span>
+                      {item.tagline && (
+                        <span className="mt-0.5 block line-clamp-2 text-[11.5px] leading-snug text-muted">
+                          {item.tagline}
+                        </span>
                       )}
-                      <span>{item.name}</span>
-                      <ArrowUpRight className="h-3 w-3 text-faint" />
-                    </Link>
+                    </a>
                   </li>
                 ))
               ) : (
-                <li>
-                  <Link
-                    href="/pricing"
-                    className="inline-flex items-center gap-1 hover:text-ink"
-                  >
-                    <span>Feature your app</span>
-                    <ArrowUpRight className="h-3 w-3 text-faint" />
-                  </Link>
-                </li>
+                <li className="text-[12px] text-faint">Coming soon</li>
               )}
             </ul>
           </div>
