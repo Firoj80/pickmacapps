@@ -38,13 +38,13 @@ export function FastTrackUpgradeButton({
   };
 
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className={`flex flex-col gap-1 ${compact ? "items-start sm:items-end" : "w-full items-stretch sm:w-auto sm:items-end"}`}>
       <button
         type="button"
         onClick={handleUpgrade}
         disabled={loading}
-        className={`inline-flex items-center gap-1.5 rounded-full bg-amber-500 font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60 ${
-          compact ? "px-3 py-1.5 text-[12px]" : "px-4 py-1.5 text-[13px]"
+        className={`inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500 font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-60 ${
+          compact ? "px-3 py-1.5 text-[12px]" : "w-full px-4 py-2.5 text-[13px] sm:w-auto sm:py-1.5"
         }`}
       >
         <Zap className="h-3.5 w-3.5 shrink-0 fill-current" />

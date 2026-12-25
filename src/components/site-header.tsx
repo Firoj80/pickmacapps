@@ -13,7 +13,6 @@ import {
   AiSpeechBubbleIcon,
   PriceTagFilledIcon,
   TerminalPromptIcon,
-  VerifiedRibbonIcon,
 } from "@/components/developer-icons";
 import { PickMacAppsIcon } from "@/components/brand-logo";
 import { OptimizedImage } from "@/components/optimized-image";
@@ -51,7 +50,6 @@ export function SiteHeader({
   const isDeveloperRoute =
     pathname === "/submit" ||
     pathname?.startsWith("/submit/") ||
-    pathname === "/badge" ||
     pathname === "/prompts" ||
     pathname?.startsWith("/prompts/") ||
     pathname === "/dashboard" ||
@@ -327,13 +325,6 @@ export function SiteHeader({
                         bg: "bg-[#A855F7]/15",
                       },
                       {
-                        label: "Get the badge",
-                        desc: "A check mark and a followed link to your site",
-                        href: "/badge",
-                        icon: <VerifiedRibbonIcon className="h-4 w-4" />,
-                        bg: "bg-[#22C55E]/15",
-                      },
-                      {
                         label: "Prompts for your agent",
                         desc: "Tasks to paste into Claude Code or Cursor",
                         href: "/prompts",
@@ -493,7 +484,6 @@ export function SiteHeader({
                 {[
                   { label: "Submit an app", href: "/submit" },
                   { label: "Submit with your AI agent", href: "/submit#mcp" },
-                  { label: "Get the badge", href: "/badge" },
                   { label: "Prompts for your agent", href: "/prompts" },
                   { label: "Pricing", href: "/pricing" },
                 ].map((item) => (

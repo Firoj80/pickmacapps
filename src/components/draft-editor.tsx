@@ -234,10 +234,6 @@ export function DraftEditor({
   const [dealOffer, setDealOffer] = useState(initial.dealOffer);
   const [dealCode, setDealCode] = useState(initial.dealCode);
   const [dealEndsAt, setDealEndsAt] = useState(initial.dealEndsAt);
-  const [badgeTheme, setBadgeTheme] = useState<"light" | "dark">("light");
-  const [badgeOk, setBadgeOk] = useState(initial.badgeOk);
-  const [checkingBadge, setCheckingBadge] = useState(false);
-  const [badgeMsg, setBadgeMsg] = useState("");
   const [status, setStatus] = useState(initial.status);
 
   const [saving, setSaving] = useState(false);
@@ -247,7 +243,6 @@ export function DraftEditor({
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [copiedCode, setCopiedCode] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -495,39 +490,6 @@ export function DraftEditor({
     }
   };
 
-  const badgeSlug = (appName || "app")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-  const badgeSvgPath =
-    badgeTheme === "dark"
-      ? "/badge/featured-on-pickmacapps-dark.svg"
-      : "/badge/featured-on-pickmacapps.svg";
-  const badgeHtml = `<a href="https://pickmacapps.store/apps/${badgeSlug}?ref=badge" target="_blank" rel="noopener">\n  <img src="https://pickmacapps.store${badgeSvgPath}"\n       alt="${appName || "App"} is featured on PickMacApps"\n       height="54" style="height:54px;width:auto">\n</a>`;
-
-  const handleCheckBadge = async () => {
-    setBadgeMsg("");
-    setCheckingBadge(true);
-    try {
-      const res = await fetch(`/api/submit/${initial.id}/check-badge`, { method: "POST" });
-      const json = (await res.json()) as { ok?: boolean; found?: boolean; message?: string; error?: string };
-      if (json.found) {
-        setBadgeOk(true);
-        setBadgeMsg(json.message || "Badge verified!");
-        toast.success(json.message || "Badge verified!");
-      } else {
-        // Reachable-but-missing revokes the blue badge server-side too.
-        if (json.ok && json.found === false) setBadgeOk(false);
-        setBadgeMsg(json.error || json.message || "No link to pickmacapps.store found yet.");
-      }
-    } catch {
-      setBadgeMsg("Network error while checking site.");
-    } finally {
-      setCheckingBadge(false);
-    }
-  };
-
   const navItems = [
     { id: "section-about", label: "About the app", done: aboutDone, required: true },
     { id: "section-media", label: "Icon and screenshots", done: mediaDone, required: true },
@@ -536,7 +498,6 @@ export function DraftEditor({
     { id: "section-categories", label: "Categories", done: categoriesDone, required: true },
     { id: "section-alternatives", label: "An alternative to", done: altFilled, required: false },
     { id: "section-socials", label: "Social links", done: socialsFilled, required: false },
-    { id: "section-badge", label: "Badge", done: badgeOk, required: false },
     {
       id: "section-deal",
       label: "Member deal",
@@ -1304,88 +1265,6 @@ export function DraftEditor({
                 </div>
               ))}
             </div>
-          </section>
-
-          {/* Section 8: Featured on PickMacApps badge */}
-          <section id="section-badge" className="scroll-mt-24 space-y-4 border-t border-line pt-8">
-            <div className="flex items-center gap-2">
-              <h2 className="text-[18px] font-bold text-ink">Featured on PickMacApps badge</h2>
-              <span className="text-[12px] text-muted">Optional</span>
-            </div>
-            <p className="text-[13px] leading-relaxed text-muted">
-              Optionally display the PickMacApps badge on {website || "your site"}. Note: dofollow backlinks, the Blue Badge, 2nd placement priority, and full analytics are included with Fast Track and Featured plans.
-            </p>
-
-            <div className="flex gap-2">
-              {(["light", "dark"] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setBadgeTheme(t)}
-                  className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium capitalize cursor-pointer ${
-                    badgeTheme === t ? "bg-ink text-canvas" : "bg-surface-2 text-body"
-                  }`}
-                >
-                  {t} site
-                </button>
-              ))}
-            </div>
-
-            <div
-              className={`flex items-center justify-center rounded-2xl border p-5 ${
-                badgeTheme === "light"
-                  ? "border-black/10 bg-white"
-                  : "border-white/10 bg-[#14161c]"
-              }`}
-            >
-              <OptimizedImage
-                src={badgeSvgPath}
-                alt="Featured on PickMacApps"
-                width={220}
-                height={54}
-                className="h-[54px] w-auto"
-              />
-            </div>
-
-            <div className="overflow-hidden rounded-2xl bg-[#111318] text-white">
-              <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[11.5px] text-white/60">
-                <span>HTML</span>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(badgeHtml);
-                    setCopiedCode(true);
-                    setTimeout(() => setCopiedCode(false), 1800);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11.5px] font-medium text-white hover:bg-white/20 cursor-pointer"
-                >
-                  {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedCode ? "Copied" : "Copy code"}
-                </button>
-              </div>
-              <pre className="overflow-x-auto p-4 font-mono text-[12px] text-white/90">
-                {badgeHtml}
-              </pre>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleCheckBadge}
-                disabled={checkingBadge || !website.trim()}
-                className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
-              >
-                {checkingBadge ? "Checking…" : badgeOk ? "Verified ✓" : "Check my site"}
-              </button>
-              <span className="text-[12.5px] text-muted">
-                Reads {website || "your site"} and looks for a link to PickMacApps.
-              </span>
-            </div>
-            {badgeMsg && (
-              <p className={`text-[12.5px] ${badgeOk ? "text-emerald-500" : "text-amber-500"}`}>
-                {badgeMsg}
-              </p>
-            )}
           </section>
 
           <section id="section-deal" className="scroll-mt-24 space-y-5 border-t border-line pt-8">

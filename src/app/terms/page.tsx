@@ -48,20 +48,9 @@ export default function TermsPage() {
             <h2 className="text-[17px] font-semibold tracking-tight text-ink">Claims and ownership</h2>
             <p className="mt-1.5">
               Claiming an existing listing requires proof of control (such as
-              the verification badge on your app’s website). Approved claims
+              verifying ownership on your app’s website or domain). Approved claims
               transfer management of the listing to your account. Fraudulent
               claims are revoked and the associated account may be closed.
-            </p>
-          </section>
-
-          <section>
-            <h2 className="text-[17px] font-semibold tracking-tight text-ink">The badge</h2>
-            <p className="mt-1.5">
-              The PickMacApps badge is provided to link from your app’s
-              website. Verification is re-checked automatically; removing the
-              badge link, cloaking it with nofollow or equivalent attributes,
-              or serving it deceptively will revoke verified status and its
-              ranking benefits.
             </p>
           </section>
 

@@ -21,7 +21,7 @@ export const PROMPT_SECTIONS: Array<{
   {
     eyebrow: "YOUR WEBSITE",
     title: "What PickMacApps’s site has, for yours",
-    subtitle: "Readable by AI, structured data, and the badge.",
+    subtitle: "Readable by AI and structured data.",
   },
   {
     eyebrow: "YOUR APP",
@@ -77,7 +77,7 @@ Compare those facts against the website copy in this repo and list any mismatche
     slug: "ai-readable-site",
     section: "YOUR WEBSITE",
     sectionTitle: "What PickMacApps’s site has, for yours",
-    sectionSubtitle: "Readable by AI, structured data, and the badge.",
+    sectionSubtitle: "Readable by AI and structured data.",
     title: "Make my app’s site readable by AI",
     summary:
       "A Markdown copy of every page, llms.txt, llms-full.txt, ai.txt and crawler rules, as pickmacapps.store has.",
@@ -93,21 +93,11 @@ Show me the plan first and wait for my confirmation before writing files.`,
     slug: "app-structured-data",
     section: "YOUR WEBSITE",
     sectionTitle: "What PickMacApps’s site has, for yours",
-    sectionSubtitle: "Readable by AI, structured data, and the badge.",
+    sectionSubtitle: "Readable by AI and structured data.",
     title: "Add structured data for my app",
     summary:
       "SoftwareApplication JSON-LD built from the site’s real data: price, macOS version, category, no invented ratings.",
     prompt: `Add a valid schema.org SoftwareApplication JSON-LD block to the main landing page of this Mac app using only real facts present in the codebase/site (name, operatingSystem, applicationCategory, offers.price, offers.priceCurrency, url, downloadUrl). Do NOT add fake aggregateRating or invented reviews. Show the proposed diff first.`,
-  },
-  {
-    slug: "add-the-badge",
-    section: "YOUR WEBSITE",
-    sectionTitle: "What PickMacApps’s site has, for yours",
-    sectionSubtitle: "Readable by AI, structured data, and the badge.",
-    title: "Add the PickMacApps badge to my site",
-    summary:
-      "Puts the badge where the check finds it, in the right version for light and dark, with the link as given.",
-    prompt: `Inspect my website’s footer or hero layout and add the PickMacApps badge snippet cleanly so it matches the surrounding theme (light or dark) and preserves the exact link to pickmacapps.store without nofollow. Ask me for my app’s exact PickMacApps badge URL/HTML if not provided yet, and show me the diff before saving.`,
   },
   {
     slug: "security-and-privacy-audit",

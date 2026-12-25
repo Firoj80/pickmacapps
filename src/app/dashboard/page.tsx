@@ -300,20 +300,22 @@ async function DashboardContent({
       )}
 
       {(tab === "overview" || tab === "apps") && longWaitFreeListing && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <div className="min-w-0 flex-1">
-            <p className="text-[14px] font-semibold text-ink">
+            <p className="text-[14px] leading-snug font-semibold text-ink">
               {String(longWaitFreeListing.app_name || "Your app")} is scheduled for{" "}
               {formatScheduledDateLabel(String(longWaitFreeListing.scheduled_for))}
             </p>
-            <p className="mt-0.5 text-[13px] text-muted">
+            <p className="mt-1 text-[12.5px] leading-relaxed text-muted sm:mt-0.5 sm:text-[13px]">
               Skip the free queue wait — get reviewed in 2–5 hours, a dofollow backlink, blue badge, and full dashboard analytics.
             </p>
           </div>
-          <FastTrackUpgradeButton
-            submissionId={String(longWaitFreeListing.id)}
-            priceLabel={fastTrackPriceLabel}
-          />
+          <div className="shrink-0">
+            <FastTrackUpgradeButton
+              submissionId={String(longWaitFreeListing.id)}
+              priceLabel={fastTrackPriceLabel}
+            />
+          </div>
         </div>
       )}
 
@@ -335,56 +337,56 @@ async function DashboardContent({
 
       {tab === "overview" ? (
         <>
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-6 sm:gap-4 lg:grid-cols-4">
             <Link
               href="/dashboard?tab=apps"
-              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+              className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-2 sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium text-muted">Approved apps</span>
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11.5px] leading-snug font-medium text-muted sm:text-[12.5px]">Approved apps</span>
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
               </div>
-              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+              <p className="mt-2 text-[24px] font-bold tracking-tight text-ink sm:text-[28px]">
                 {approvedAppsCount}
               </p>
-              <p className="mt-1 text-[12px] text-faint">Live on PickMacApps</p>
+              <p className="mt-1 text-[11px] leading-snug text-faint sm:text-[12px]">Live on PickMacApps</p>
             </Link>
 
             <Link
               href="/dashboard?tab=apps"
-              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+              className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-2 sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium text-muted">Pending apps</span>
-                <Clock className="h-4 w-4 text-amber-500" />
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11.5px] leading-snug font-medium text-muted sm:text-[12.5px]">Pending apps</span>
+                <Clock className="h-4 w-4 shrink-0 text-amber-500" />
               </div>
-              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+              <p className="mt-2 text-[24px] font-bold tracking-tight text-ink sm:text-[28px]">
                 {pendingAppsCount}
               </p>
-              <p className="mt-1 text-[12px] text-faint">Awaiting review</p>
+              <p className="mt-1 text-[11px] leading-snug text-faint sm:text-[12px]">Awaiting review</p>
             </Link>
 
-            <div className="rounded-2xl border border-line bg-surface p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium text-muted">App page views</span>
+            <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 sm:p-5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11.5px] leading-snug font-medium text-muted sm:text-[12.5px]">App page views</span>
                 {hasFullAnalytics ? (
-                  <Eye className="h-4 w-4 text-sky-500" />
+                  <Eye className="h-4 w-4 shrink-0 text-sky-500" />
                 ) : (
-                  <Lock className="h-4 w-4 text-amber-500" />
+                  <Lock className="h-4 w-4 shrink-0 text-amber-500" />
                 )}
               </div>
               {hasFullAnalytics ? (
                 <>
-                  <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+                  <p className="mt-2 text-[24px] font-bold tracking-tight text-ink sm:text-[28px]">
                     {totalPageViews.toLocaleString()}
                   </p>
-                  <p className="mt-1 text-[12px] text-faint">Full analytics unlocked (7-day views)</p>
+                  <p className="mt-1 text-[11px] leading-snug text-faint sm:text-[12px]">Full analytics (7-day)</p>
                 </>
               ) : (
                 <>
                   <div className="mt-2 flex items-center gap-2">
                     <p
-                      className="select-none text-[28px] font-bold tracking-tight text-ink blur-[6px]"
+                      className="select-none text-[24px] font-bold tracking-tight text-ink blur-[6px] sm:text-[28px]"
                       aria-hidden="true"
                     >
                       {totalPageViews.toLocaleString()}
@@ -392,9 +394,9 @@ async function DashboardContent({
                   </div>
                   <Link
                     href="/pricing"
-                    className="mt-1 inline-flex text-[12px] font-medium text-accent hover:underline"
+                    className="mt-1 inline-flex text-[11px] leading-snug font-medium text-accent hover:underline sm:text-[12px]"
                   >
-                    Unlock full stats → Fast Track
+                    Unlock full stats →
                   </Link>
                 </>
               )}
@@ -402,26 +404,26 @@ async function DashboardContent({
 
             <Link
               href="/dashboard?tab=deals"
-              className="rounded-2xl border border-line bg-surface p-5 transition hover:border-line-2"
+              className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-2 sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-medium text-muted">Active member deals</span>
-                <Tag className="h-4 w-4 text-emerald-500" />
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-[11.5px] leading-snug font-medium text-muted sm:text-[12.5px]">Active deals</span>
+                <Tag className="h-4 w-4 shrink-0 text-emerald-500" />
               </div>
-              <p className="mt-2 text-[28px] font-bold tracking-tight text-ink">
+              <p className="mt-2 text-[24px] font-bold tracking-tight text-ink sm:text-[28px]">
                 {activeDealsCount}
               </p>
-              <p className="mt-1 text-[12px] text-faint">Shown on app &amp; Deals pages</p>
+              <p className="mt-1 text-[11px] leading-snug text-faint sm:text-[12px]">On app &amp; Deals pages</p>
             </Link>
           </div>
 
           {approvedAppsCount > 0 && profile.username && (
-            <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-ink">
                   Your public maker page is live
                 </p>
-                <p className="mt-0.5 truncate text-[12.5px] text-muted">
+                <p className="mt-0.5 break-words text-[12.5px] text-muted">
                   Share all your approved Mac apps at{" "}
                   <Link
                     href={`/u/${String(profile.username)}`}
@@ -449,14 +451,14 @@ async function DashboardContent({
           )}
 
           {(claimedAppRows ?? []).length > 0 && (
-            <section aria-labelledby="overview-apps-heading" className="mt-8 rounded-3xl border border-line bg-surface p-6">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="overview-apps-heading" className="text-[17px] font-bold tracking-tight text-ink">
+            <section aria-labelledby="overview-apps-heading" className="mt-6 rounded-2xl border border-line bg-surface p-4 sm:mt-8 sm:rounded-3xl sm:p-6">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <h2 id="overview-apps-heading" className="text-[16px] font-bold tracking-tight text-ink sm:text-[17px]">
                   Your live apps performance
                 </h2>
                 <Link
                   href="/dashboard?tab=apps"
-                  className="text-[12.5px] font-medium text-accent hover:underline"
+                  className="shrink-0 whitespace-nowrap text-[12.5px] font-medium text-accent hover:underline"
                 >
                   Manage all apps →
                 </Link>
@@ -465,7 +467,7 @@ async function DashboardContent({
                 {(claimedAppRows ?? []).map((row) => (
                   <div
                     key={String(row.id)}
-                    className="flex flex-col gap-2.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {row.icon ? (
@@ -484,41 +486,49 @@ async function DashboardContent({
                       <div className="min-w-0">
                         <Link
                           href={`/apps/${String(row.slug)}`}
-                          className="truncate text-[14px] font-semibold text-ink hover:text-accent"
+                          className="block truncate text-[14px] font-semibold text-ink hover:text-accent"
                         >
                           {String(row.name || "Untitled Mac App")}
                         </Link>
                         {row.deal_badge && (
-                          <p className="text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                          <p className="truncate text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400">
                             Deal: {String(row.deal_badge)}
                           </p>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 text-[13px]">
+                    <div className="flex items-center justify-between gap-2.5 text-[12.5px] sm:justify-end sm:gap-3 sm:text-[13px]">
                       {isPaidAppRow(row) ? (
-                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                          <Eye className="h-3.5 w-3.5 text-sky-500" />
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ink">
+                          <Eye className="h-3.5 w-3.5 shrink-0 text-sky-500" />
                           <span>{typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : 0} views</span>
                         </span>
                       ) : (
                         <Link
                           href="/pricing"
-                          className="inline-flex items-center gap-1.5 font-medium text-muted transition hover:text-accent"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-muted transition hover:text-accent"
                         >
-                          <Lock className="h-3.5 w-3.5 text-amber-500" />
+                          <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
                           <span className="select-none blur-[4px]" aria-hidden="true">
                             {typeof row.views_7d === "number" ? row.views_7d.toLocaleString() : "0"}
                           </span>
                           <span>Unlock stats →</span>
                         </Link>
                       )}
-                      <Link
-                        href={`/submit/${String(row.slug || row.id)}`}
-                        className="rounded-full border border-line bg-canvas px-3 py-1 text-[12px] font-medium text-ink transition hover:bg-surface-2"
-                      >
-                        Edit
-                      </Link>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Link
+                          href={`/submit/${String(row.slug || row.id)}`}
+                          className="rounded-full border border-line bg-canvas px-3 py-1 text-[12px] font-medium text-ink transition hover:bg-surface-2"
+                        >
+                          Edit
+                        </Link>
+                        <Link
+                          href="/launch"
+                          className="rounded-full bg-accent px-3.5 py-1 text-[12px] font-semibold text-white transition hover:brightness-110"
+                        >
+                          Launch
+                        </Link>
+                      </div>
                     </div>
                   </div>
                 ))}

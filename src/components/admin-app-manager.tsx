@@ -99,8 +99,6 @@ export function AdminAppManager({
   const [nowTs, setNowTs] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [verifying, setVerifying] = useState(false);
-  const [verifyMsg, setVerifyMsg] = useState("");
 
   useEffect(() => {
     const timer = window.setTimeout(() => setNowTs(Date.now()), 0);
@@ -169,65 +167,6 @@ export function AdminAppManager({
     }
   };
 
-  // Syncs every published app's blue badge with its live website: granted
-  // only when a dofollow pickmacapps.store badge link is present there.
-  const verifyBadges = async () => {
-    setVerifying(true);
-    setVerifyMsg("");
-    setError("");
-    try {
-      const totals = { granted: 0, revoked: 0, unchanged: 0, unreachable: 0 };
-      let offset = 0;
-      let total = 0;
-      let done = false;
-      let guard = 0;
-      while (!done && guard < 100) {
-        guard += 1;
-        const response = await fetch("/api/admin/badges/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ offset, limit: 200 }),
-        });
-        const json = (await response.json().catch(() => ({}))) as {
-          error?: string;
-          total?: number;
-          granted?: number;
-          revoked?: number;
-          unchanged?: number;
-          unreachable?: number;
-          nextOffset?: number;
-          done?: boolean;
-        };
-        if (!response.ok) {
-          throw new Error(json.error || "Badge verification failed.");
-        }
-        total = json.total ?? total;
-        totals.granted += json.granted ?? 0;
-        totals.revoked += json.revoked ?? 0;
-        totals.unchanged += json.unchanged ?? 0;
-        totals.unreachable += json.unreachable ?? 0;
-        offset = json.nextOffset ?? offset + 200;
-        done = Boolean(json.done);
-        setVerifyMsg(
-          `Verifying badges… ${Math.min(offset, total)} of ${total} apps checked`,
-        );
-      }
-      setVerifyMsg(
-        `Badge check complete: ${totals.granted} granted, ${totals.revoked} revoked, ${totals.unchanged} unchanged, ${totals.unreachable} unreachable.`,
-      );
-      toast.success("Badge verification complete.");
-      router.refresh();
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Network error while verifying badges.",
-      );
-    } finally {
-      setVerifying(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
       {error && <InlineAlert variant="error">{error}</InlineAlert>}
@@ -246,15 +185,6 @@ export function AdminAppManager({
             {visibleApps.length} of {apps.length} apps
           </span>
         </label>
-        <button
-          type="button"
-          onClick={() => void verifyBadges()}
-          disabled={verifying}
-          className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-4 py-2 text-[13px] font-semibold text-accent transition hover:bg-accent/20 disabled:opacity-50 cursor-pointer"
-        >
-          <BadgeCheck className="h-4 w-4" />
-          {verifying ? "Verifying badges…" : "Verify badges"}
-        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter apps">
@@ -277,8 +207,6 @@ export function AdminAppManager({
           </button>
         ))}
       </div>
-
-      {verifyMsg && <InlineAlert variant="success">{verifyMsg}</InlineAlert>}
 
       {visibleApps.length === 0 ? (
         <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
