@@ -54,16 +54,29 @@ export interface FreeQueueSlotInfo {
 
 export async function getNextFreeSlotInfo(db: SupabaseClient): Promise<FreeQueueSlotInfo> {
   const anchor = getQueueAnchorDate();
-  const { count } = await db
-    .from("submissions")
-    .select("id", { count: "exact", head: true })
-    .eq("submission_tier", "free")
-    .in("status", ["pending", "scheduled"])
-    .or(`scheduled_for.is.null,scheduled_for.gte.${anchor}T00:00:00.000Z`);
+  const nextAnchorDay = addUtcDays(anchor, 1);
 
-  const queuedCount = count ?? 0;
-  const dayOffset = Math.floor(queuedCount / FREE_QUEUE_DAILY_LIMIT);
-  const usedOnDate = queuedCount % FREE_QUEUE_DAILY_LIMIT;
+  const [{ count: queuedRaw }, { count: approvedTodayRaw }] = await Promise.all([
+    db
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("submission_tier", "free")
+      .in("status", ["pending", "scheduled"])
+      .or(`scheduled_for.is.null,scheduled_for.gte.${anchor}T00:00:00.000Z`),
+    db
+      .from("submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("submission_tier", "free")
+      .eq("status", "approved")
+      .gte("scheduled_for", `${anchor}T00:00:00.000Z`)
+      .lt("scheduled_for", `${nextAnchorDay}T00:00:00.000Z`),
+  ]);
+
+  const queuedCount = queuedRaw ?? 0;
+  const approvedTodayOffset = Math.min(FREE_QUEUE_DAILY_LIMIT, approvedTodayRaw ?? 0);
+  const totalOffset = approvedTodayOffset + queuedCount;
+  const dayOffset = Math.floor(totalOffset / FREE_QUEUE_DAILY_LIMIT);
+  const usedOnDate = totalOffset % FREE_QUEUE_DAILY_LIMIT;
   const nextDate = addUtcDays(anchor, dayOffset);
 
   return {
