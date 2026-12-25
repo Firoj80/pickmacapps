@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import { getHomepageData } from "@/lib/catalog";
 import { sortAppsByDofollowPriority, type AppItem } from "@/lib/catalog-types";
+import { splitTodayLaunched } from "@/lib/today-launched";
 import { AskAiSection } from "@/components/ask-ai";
 import { DirectoryAppCard } from "@/components/app-cards";
 
 export const metadata: Metadata = {
   title: "Mac apps",
-  description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+  description: "Every Mac app listed on PickMacApps, with Featured & Fast Track apps shown first.",
   alternates: { canonical: "/apps" },
   openGraph: {
     title: "Mac apps | PickMacApps",
-    description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+    description: "Every Mac app listed on PickMacApps, with Featured & Fast Track apps shown first.",
     url: "/apps",
     images: [{ url: "/api/og?type=apps", width: 1200, height: 630, alt: "Mac apps on PickMacApps" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Mac apps | PickMacApps",
-    description: "Every Mac app listed on PickMacApps, with badge-verified apps shown first.",
+    description: "Every Mac app listed on PickMacApps, with Featured & Fast Track apps shown first.",
     images: ["/api/og?type=apps"],
   },
 };
@@ -27,15 +28,18 @@ export const revalidate = 3600;
 interface AppGroup {
   key: string;
   label: string;
+  subtitle?: string;
   apps: AppItem[];
 }
 
 function groupAppsChronologically(apps: AppItem[]): AppGroup[] {
-  // "This week" spotlights every blue-badge app plus anything listed in
-  // the last 7 days; the newest 30% of what's left follows in
-  // "Last week", and everything else sits in "November 2026".
+  // "Today Launched" takes up to 7 apps approved today (IST), sorted
+  // Golden Badge → Fast Track → Free. Overflow (#8+) and earlier days
+  // continue cleanly into "This week", "Last week", and "November 2026".
   const nowMs = Date.now();
   const DAY_MS = 24 * 60 * 60 * 1000;
+  const { todayApps, remainingApps, todayLabel } = splitTodayLaunched(apps, nowMs);
+
   const isNewThisWeek = (app: AppItem) => {
     const createdMs = new Date(app.createdAt).getTime();
     return Number.isFinite(createdMs) && nowMs - createdMs < 7 * DAY_MS;
@@ -44,20 +48,29 @@ function groupAppsChronologically(apps: AppItem[]): AppGroup[] {
   const isFeaturedApp = (app: AppItem) =>
     Boolean(app.editorChoice || app.featured || app.hasPaidBacklink);
 
-  const thisWeekApps = apps.filter(
-    (app) => isFeaturedApp(app) || app.isVerified || isNewThisWeek(app),
-  );
-  const remaining = apps
-    .filter((app) => !isFeaturedApp(app) && !app.isVerified && !isNewThisWeek(app))
+  const isPriorityOrRecent = (app: AppItem) =>
+    isFeaturedApp(app) || Boolean(app.isFastTrack) || isNewThisWeek(app);
+
+  const thisWeekApps = remainingApps.filter(isPriorityOrRecent);
+  const older = remainingApps
+    .filter((app) => !isPriorityOrRecent(app))
     .sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     );
 
-  const lastWeekCount = Math.ceil(remaining.length * 0.3);
-  const lastWeekApps = remaining.slice(0, lastWeekCount);
-  const novemberApps = remaining.slice(lastWeekCount);
+  const lastWeekCount = Math.ceil(older.length * 0.3);
+  const lastWeekApps = older.slice(0, lastWeekCount);
+  const novemberApps = older.slice(lastWeekCount);
 
   const groups: AppGroup[] = [];
+  if (todayApps.length > 0) {
+    groups.push({
+      key: "today-launched",
+      label: "Top Mac Apps Launching Today",
+      subtitle: todayLabel,
+      apps: todayApps,
+    });
+  }
   if (thisWeekApps.length > 0) {
     groups.push({
       key: "this-week",
@@ -95,7 +108,7 @@ async function AppsDirectoryContent() {
           Mac apps
         </h1>
         <p className="mt-2.5 text-[15.5px] leading-relaxed text-muted">
-          Badge-verified apps appear first, with newer listings first within each group. {data.apps.length} apps listed.
+          Featured &amp; Fast Track apps appear first, with newer listings first within each group. {data.apps.length} apps listed.
         </p>
 
         {/* Reusable Inline ASK AI / Markdown Strip */}
@@ -108,21 +121,28 @@ async function AppsDirectoryContent() {
         </div>
       </div>
 
-      {/* Curated sections: blue-badge apps -> newest 30% -> November 2026 */}
+      {/* Curated sections: Today Launched (max 7) -> This week -> Last week -> November 2026 */}
       <div className="mt-10 space-y-12">
         {groups.map((group) => (
           <section key={group.key} aria-labelledby={`group-${group.key}`}>
-            <div className="flex items-baseline gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
               <h2
                 id={`group-${group.key}`}
                 className="text-[20px] font-bold tracking-tight text-ink"
               >
                 {group.label}
               </h2>
-              <span className="text-[13px] font-medium text-muted">
-                {group.apps.length} {group.apps.length === 1 ? "app" : "apps"}
-              </span>
+              {group.key !== "today-launched" && (
+                <span className="text-[13px] font-medium text-muted">
+                  {group.apps.length} {group.apps.length === 1 ? "app" : "apps"}
+                </span>
+              )}
             </div>
+            {group.subtitle && (
+              <p className="mt-1 text-[13.5px] text-muted">
+                {group.subtitle} · Featured &amp; Fast Track apps shown first.
+              </p>
+            )}
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {group.apps.map((app) => (

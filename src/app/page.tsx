@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
 import { getDomainRating } from "@/lib/site-metrics";
+import { splitTodayLaunched } from "@/lib/today-launched";
 import { HeroIcons } from "@/components/hero-icons";
 import { HeroSnowfall } from "@/components/hero-snowfall";
 import { FeaturedAppCard } from "@/components/app-cards";
@@ -33,6 +34,7 @@ async function HomeContent() {
     getHomepageData(),
     getDomainRating(),
   ]);
+  const { todayApps, remainingApps, todayLabel } = splitTodayLaunched(data.apps);
 
   return (
     <>
@@ -135,7 +137,11 @@ async function HomeContent() {
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <DirectorySection
-              apps={data.apps.filter((app) => !app.featured && !app.editorChoice).slice(0, 50)}
+              todayApps={todayApps}
+              todayLabel={todayLabel}
+              apps={remainingApps
+                .filter((app) => !app.featured && !app.editorChoice)
+                .slice(0, 50)}
               categories={data.categories}
               totalAppCount={data.apps.length}
             />
