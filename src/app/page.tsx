@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
-import { getDomainRating } from "@/lib/site-metrics";
-import { splitTodayLaunched } from "@/lib/today-launched";
+import { getLaunchPlanPrices } from "@/lib/dodo";
+import { applyPromoDiscountCents, getDomainRating, getPromoOffer } from "@/lib/site-metrics";
+import { groupHomepageLaunchTabs } from "@/lib/today-launched";
 import { HeroIcons } from "@/components/hero-icons";
 import { HeroSnowfall } from "@/components/hero-snowfall";
 import { FeaturedAppCard } from "@/components/app-cards";
@@ -30,11 +31,18 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  const [data, domainRating] = await Promise.all([
+  const [data, domainRating, launchPrices, promoOffer] = await Promise.all([
     getHomepageData(),
     getDomainRating(),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
   ]);
-  const { todayApps, remainingApps, todayLabel } = splitTodayLaunched(data.apps);
+  const tabs = groupHomepageLaunchTabs(data.apps);
+  const monthRaw = launchPrices.find((p) => p.plan === "month")?.priceCents;
+  const monthlyPrice =
+    typeof monthRaw === "number"
+      ? `$${Math.round(applyPromoDiscountCents(monthRaw, promoOffer).finalCents / 100)}`
+      : undefined;
 
   return (
     <>
@@ -137,16 +145,15 @@ async function HomeContent() {
         <section className="py-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
             <DirectorySection
-              todayApps={todayApps}
-              todayLabel={todayLabel}
-              apps={remainingApps
-                .filter((app) => !app.featured && !app.editorChoice)
-                .slice(0, 50)}
+              tabs={tabs}
               categories={data.categories}
               totalAppCount={data.apps.length}
             />
             <div className="hidden lg:sticky lg:top-20 lg:block lg:shrink-0 lg:self-start">
-              <HomeSidebar featuredApps={data.featuredApps} />
+              <HomeSidebar
+                featuredApps={data.featuredApps}
+                monthlyPrice={monthlyPrice}
+              />
             </div>
           </div>
         </section>

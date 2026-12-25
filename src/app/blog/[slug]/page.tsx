@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Zap } from "lucide-react";
-import { mapCatalogPosts, stripPickMacAppsSuffix } from "@/lib/catalog";
+import { getHomepageData, mapCatalogPosts, stripPickMacAppsSuffix } from "@/lib/catalog";
+import { getLaunchPlanPrices } from "@/lib/dodo";
+import { applyPromoDiscountCents, getPromoOffer } from "@/lib/site-metrics";
 import { AskAiSection } from "@/components/ask-ai";
+import { SponsorsCard } from "@/components/sponsors-card";
 import { BlogCategoryDot, BlogCover } from "@/components/blog-cover";
 import { breadcrumbJsonLd, JsonLdScript, SITE_URL } from "@/lib/seo";
 
@@ -89,6 +92,17 @@ export default async function BlogDetailPage({
       ? related
       : allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
 
+  const [{ featuredApps }, launchPrices, promoOffer] = await Promise.all([
+    getHomepageData().catch(() => ({ featuredApps: [] })),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
+  ]);
+  const monthRaw = launchPrices.find((p) => p.plan === "month")?.priceCents;
+  const monthlyPrice =
+    typeof monthRaw === "number"
+      ? `$${Math.round(applyPromoDiscountCents(monthRaw, promoOffer).finalCents / 100)}`
+      : undefined;
+
   return (
     <main className="mx-auto w-full max-w-[1140px] flex-1 px-4 pt-10 pb-16 sm:px-6 sm:pt-14 lg:px-8">
       <JsonLdScript data={blogPostingLd} />
@@ -151,8 +165,8 @@ export default async function BlogDetailPage({
         </div>
       </div>
 
-      {/* Body + Sticky TOC */}
-      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
+      {/* Body + Sticky Sidebar (TOC + Sponsors) */}
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <article className="min-w-0 max-w-3xl">
           {/* Quick Answer Callout */}
           <div className="rounded-2xl border border-line bg-surface p-6">
@@ -211,27 +225,31 @@ export default async function BlogDetailPage({
           </div>
         </article>
 
-        {/* Sticky Right TOC Sidebar */}
-        {post.toc && post.toc.length > 0 && (
-          <aside className="hidden lg:block">
-            <div className="sticky top-24">
-              <p className="text-[11px] font-semibold tracking-wider text-faint uppercase">
-                In this post
-              </p>
-              <nav aria-label="Table of contents" className="mt-3 space-y-2 border-l border-line pl-3.5">
-                {post.toc.map((item) => (
-                  <a
-                    key={item.id}
-                    href={`#${item.id}`}
-                    className="block text-[13px] leading-snug text-muted transition hover:text-ink"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-              </nav>
-            </div>
-          </aside>
-        )}
+        {/* Sticky Right Sidebar (TOC + Sponsors) */}
+        <aside className="lg:block">
+          <div className="space-y-8 lg:sticky lg:top-24">
+            {post.toc && post.toc.length > 0 && (
+              <div className="hidden lg:block">
+                <p className="text-[11px] font-semibold tracking-wider text-faint uppercase">
+                  In this post
+                </p>
+                <nav aria-label="Table of contents" className="mt-3 space-y-2 border-l border-line pl-3.5">
+                  {post.toc.map((item) => (
+                    <a
+                      key={item.id}
+                      href={`#${item.id}`}
+                      className="block text-[13px] leading-snug text-muted transition hover:text-ink"
+                    >
+                      {item.label}
+                    </a>
+                  ))}
+                </nav>
+              </div>
+            )}
+
+            <SponsorsCard featuredApps={featuredApps} monthlyPrice={monthlyPrice} />
+          </div>
+        </aside>
       </div>
 
       {/* More in Category */}

@@ -19,6 +19,7 @@ import {
 import { InlineAlert } from "@/components/inline-alert";
 import { OptimizedImage } from "@/components/optimized-image";
 import { PromoCouponBox } from "@/components/promo-coupon-box";
+import { PricingPlacementPreview } from "@/components/pricing-placement-preview";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import {
   EnvelopeFilledIcon,
@@ -393,8 +394,8 @@ export default async function PricingPage() {
     {
       icon: WindowCardFilledIcon,
       bg: "bg-gradient-to-b from-[#3B82F6] to-[#2563EB]",
-      title: "Homepage sidebar",
-      desc: "Pinned at the top of the homepage Featured sidebar using the same full directory card, seen by every visitor.",
+      title: "Sponsors across 4 places",
+      desc: "Pinned in the sticky Sponsors sidebar on the homepage, every app page, every blog post, and the top row on /apps.",
     },
     {
       icon: Grid2x2FilledIcon,
@@ -488,103 +489,16 @@ export default async function PricingPage() {
           </p>
         </div>
 
-        {/* Home Page "Featured" Sidebar Preview Mockup */}
-        <div className="mt-12 rounded-[24px] border border-line bg-surface p-2">
-          <div className="rounded-[18px] border border-line bg-surface-2/50 p-5 sm:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="flex items-center gap-2 text-[17px] font-semibold tracking-[-0.02em] text-ink">
-                <GoldMarkSvg className="h-[18px] w-[18px] shrink-0" />
-                <span>Featured</span>
-              </p>
-              <p className="text-[12px] text-muted">How your app appears in the homepage sidebar</p>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-              {/* Left: subtle directory representation */}
-              <div className="hidden rounded-2xl border border-dashed border-line bg-canvas/60 p-4 lg:flex lg:flex-col lg:justify-between">
-                <div>
-                  <p className="text-[13px] font-semibold text-muted">New on PickMacApps</p>
-                  <div className="mt-3 grid grid-cols-2 gap-3 opacity-55">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className="rounded-2xl border border-line bg-surface p-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-9 w-9 rounded-xl bg-surface-2" />
-                          <div className="flex-1 space-y-1.5">
-                            <div className="h-2.5 w-2/3 rounded-full bg-surface-2" />
-                            <div className="h-2 w-1/2 rounded-full bg-surface-2" />
-                          </div>
-                        </div>
-                        <div className="mt-3 h-2 w-full rounded-full bg-surface-2" />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <p className="mt-4 text-[11.5px] text-faint">
-                  Featured apps sit in the dedicated spotlight sidebar right next to the directory feed.
-                </p>
-              </div>
-
-              {/* Right: Real Featured sidebar cards */}
-              <div className="space-y-3">
-                {/* Your spot */}
-                <div className="rounded-2xl border border-amber-400/45 bg-surface p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-end justify-center overflow-hidden rounded-xl border border-amber-400/30 bg-amber-500/10 pt-1">
-                        <SubmitMascotIcon className="h-6 w-6" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
-                          <span className="truncate">Your app</span>
-                          <GoldMarkSvg className="h-4 w-4 shrink-0" />
-                        </p>
-                        <p className="truncate text-[12px] text-muted">
-                          Your category · Paid / Free
-                        </p>
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10.5px] font-semibold text-amber-500">
-                      Your spot
-                    </span>
-                  </div>
-                  <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-snug text-muted">
-                    Your tagline, shown right alongside live featured Mac apps.
-                  </p>
-                </div>
-
-                {/* Live featured apps */}
-                {previewApps.slice(0, 2).map((app) => (
-                  <div
-                    key={app.slug}
-                    className="rounded-2xl border border-line bg-surface p-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <OptimizedImage
-                        src={app.icon}
-                        alt={app.name}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 shrink-0 rounded-xl border border-line object-cover"
-                      />
-                      <div className="min-w-0">
-                        <p className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
-                          <span className="truncate">{app.name}</span>
-                          <GoldMarkSvg className="h-4 w-4 shrink-0" />
-                        </p>
-                        <p className="truncate text-[12px] text-muted">
-                          {app.categoryName}
-                        </p>
-                      </div>
-                    </div>
-                    <p className="mt-2.5 line-clamp-2 text-[12.5px] leading-snug text-muted">
-                      {app.tagline}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Interactive "Where sponsored apps appear" Preview */}
+        <PricingPlacementPreview
+          previewApps={previewApps.map((app) => ({
+            slug: app.slug,
+            name: app.name,
+            tagline: app.tagline,
+            icon: app.icon,
+            categoryName: app.categoryName,
+          }))}
+        />
 
         {/* Active Admin Promo Offer & Coupon Code */}
         <PromoCouponBox offer={promoOffer} />

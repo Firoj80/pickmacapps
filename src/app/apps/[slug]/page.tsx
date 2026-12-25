@@ -6,6 +6,9 @@ import { ArrowLeftRight, ArrowUpRight, BadgeCheck, ChevronLeft, ChevronRight, Do
 import { getAppBySlug, getAppsInCategory, getHomepageData } from "@/lib/catalog";
 import { appWebsiteRel, formatUsdPriceLabel, pricingText } from "@/lib/catalog-types";
 import { DealSidebarCard } from "@/components/deal-card";
+import { SponsorsCard } from "@/components/sponsors-card";
+import { getLaunchPlanPrices } from "@/lib/dodo";
+import { applyPromoDiscountCents, getPromoOffer } from "@/lib/site-metrics";
 import { ScreenshotCarousel } from "@/components/screenshot-carousel";
 import { DirectoryAppCard } from "@/components/app-cards";
 import { AskAiSection } from "@/components/ask-ai";
@@ -248,7 +251,16 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
     .filter((a) => a.slug !== app.slug)
     .slice(0, 6);
 
-  const { apps: catalogApps } = await getHomepageData();
+  const [{ apps: catalogApps, featuredApps }, launchPrices, promoOffer] = await Promise.all([
+    getHomepageData(),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
+  ]);
+  const monthRaw = launchPrices.find((p) => p.plan === "month")?.priceCents;
+  const monthlyPrice =
+    typeof monthRaw === "number"
+      ? `$${Math.round(applyPromoDiscountCents(monthRaw, promoOffer).finalCents / 100)}`
+      : undefined;
 
   const slugifyAltName = (value: string) =>
     value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -665,6 +677,14 @@ async function AppDetailContent({ params }: { params: Promise<{ slug: string }> 
                 <span>Verified macOS &amp; hardware compatibility data.</span>
               </div>
             </div>
+          </div>
+
+          {/* Reusable Sponsors Card (active Featured apps + open slots) */}
+          <div className="order-7">
+            <SponsorsCard
+              featuredApps={featuredApps}
+              monthlyPrice={monthlyPrice}
+            />
           </div>
 
           {(app.dealBadge || app.dealCode) && showClaimButton && (

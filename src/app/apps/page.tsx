@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
 import { getHomepageData } from "@/lib/catalog";
+import { getLaunchPlanPrices } from "@/lib/dodo";
+import { applyPromoDiscountCents, getPromoOffer } from "@/lib/site-metrics";
 import { sortAppsByDofollowPriority, type AppItem } from "@/lib/catalog-types";
 import { splitTodayLaunched } from "@/lib/today-launched";
 import { AskAiSection } from "@/components/ask-ai";
 import { DirectoryAppCard } from "@/components/app-cards";
+import { SponsorsCard } from "@/components/sponsors-card";
 
 export const metadata: Metadata = {
   title: "Mac apps",
@@ -97,8 +100,17 @@ function groupAppsChronologically(apps: AppItem[]): AppGroup[] {
 }
 
 async function AppsDirectoryContent() {
-  const data = await getHomepageData();
+  const [data, launchPrices, promoOffer] = await Promise.all([
+    getHomepageData(),
+    getLaunchPlanPrices().catch(() => []),
+    getPromoOffer(),
+  ]);
   const groups = groupAppsChronologically(data.apps);
+  const monthRaw = launchPrices.find((p) => p.plan === "month")?.priceCents;
+  const monthlyPrice =
+    typeof monthRaw === "number"
+      ? `$${Math.round(applyPromoDiscountCents(monthRaw, promoOffer).finalCents / 100)}`
+      : undefined;
 
   return (
     <>
@@ -120,6 +132,15 @@ async function AppsDirectoryContent() {
           />
         </div>
       </div>
+
+      {/* Horizontal Progressive Sponsors Row (max 3; shows 1 open slot at a time) */}
+      <SponsorsCard
+        featuredApps={data.featuredApps}
+        monthlyPrice={monthlyPrice}
+        layout="horizontal"
+        progressive
+        className="mt-8"
+      />
 
       {/* Curated sections: Today Launched (max 7) -> This week -> Last week -> November 2026 */}
       <div className="mt-10 space-y-12">
