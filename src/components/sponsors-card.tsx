@@ -43,20 +43,11 @@ export function SponsorsCard({
   className?: string;
 }) {
   const activeFeatured = featuredApps.slice(0, maxSlots);
-  const openSpots = progressive
-    ? activeFeatured.length < maxSlots
-      ? 1
-      : 0
-    : Math.max(0, maxSlots - activeFeatured.length);
-  const totalShown = activeFeatured.length + openSpots;
+  const openSpots = Math.max(0, maxSlots - activeFeatured.length);
   const priceText = monthlyPrice ? `${monthlyPrice} a month` : "Monthly spotlight";
   const gridClass =
     layout === "horizontal"
-      ? totalShown <= 1
-        ? "grid grid-cols-1 gap-3 max-w-md"
-        : totalShown === 2
-          ? "grid grid-cols-1 gap-3 md:grid-cols-2"
-          : "grid grid-cols-1 gap-3 md:grid-cols-3"
+      ? "grid grid-cols-1 gap-3 md:grid-cols-3"
       : "space-y-3";
 
   return (
@@ -98,7 +89,9 @@ export function SponsorsCard({
           <Link
             key={`open-slot-${idx}`}
             href="/launch?plan=month"
-            className="group flex items-center gap-3.5 rounded-[18px] border border-dashed border-line-2 bg-surface px-4 py-3.5 transition-colors duration-150 hover:border-purple-500/50 hover:bg-purple-500/[0.04]"
+            className={`group items-center gap-3.5 rounded-[18px] border border-dashed border-line-2 bg-surface px-4 py-3.5 transition-colors duration-150 hover:border-purple-500/50 hover:bg-purple-500/[0.04] ${
+              progressive && idx > 0 ? "hidden md:flex" : "flex"
+            }`}
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-surface-2 text-purple-600 transition-colors group-hover:bg-purple-500/12 dark:text-purple-400">
               <Plus className="h-4 w-4 stroke-[2.2]" />
