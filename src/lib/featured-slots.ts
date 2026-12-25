@@ -25,30 +25,28 @@ interface FeaturedWindow {
 }
 
 const DAY_MS = 86_400_000;
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
-function toIstDateString(ms: number): string {
-  return new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 10);
+function toUtcDateString(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
-function istStartOfDayMs(isoDate: string): number {
-  const utcMidnight = Date.parse(`${isoDate}T00:00:00.000Z`);
-  return utcMidnight - IST_OFFSET_MS;
+function utcStartOfDayMs(isoDate: string): number {
+  return Date.parse(`${isoDate}T00:00:00.000Z`);
 }
 
-function formatIstLabel(isoDate: string): string {
-  const ms = istStartOfDayMs(isoDate);
+function formatUtcLabel(isoDate: string): string {
+  const ms = utcStartOfDayMs(isoDate);
   if (!Number.isFinite(ms)) return isoDate;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "Asia/Kolkata",
+    timeZone: "UTC",
   }).format(new Date(ms));
 }
 
 function computeSlotEnds(windows: FeaturedWindow[], nowMs: number): [number, number, number] {
-  const todayStartMs = istStartOfDayMs(toIstDateString(nowMs));
+  const todayStartMs = utcStartOfDayMs(toUtcDateString(nowMs));
   // Sort chronologically so each booking greedily occupies the earliest-freeing slot
   const sorted = [...windows]
     .filter((w) => w.endMs > todayStartMs)
@@ -99,7 +97,7 @@ export async function getFeaturedSlotAvailability(
   excludeAppId?: string,
 ): Promise<FeaturedAvailability> {
   const nowMs = Date.now();
-  const todayStr = toIstDateString(nowMs);
+  const todayStr = toUtcDateString(nowMs);
   const windows = await fetchFeaturedWindows(db, excludeAppId);
 
   const activeNowCount = windows.filter((w) => w.startMs <= nowMs && w.endMs > nowMs).length;
@@ -108,12 +106,12 @@ export async function getFeaturedSlotAvailability(
   const slotEnds = computeSlotEnds(windows, nowMs);
   const slots: FeaturedSlotInfo[] = slotEnds
     .map((endMs, idx) => {
-      const candidateDate = toIstDateString(endMs);
+      const candidateDate = toUtcDateString(endMs);
       const nextOpenDate = candidateDate < todayStr ? todayStr : candidateDate;
       return {
         slotNumber: (idx + 1) as 1 | 2 | 3,
         nextOpenDate,
-        nextOpenLabel: formatIstLabel(nextOpenDate),
+        nextOpenLabel: formatUtcLabel(nextOpenDate),
         isOpenNow: nextOpenDate <= todayStr,
       };
     })
@@ -126,13 +124,13 @@ export async function getFeaturedSlotAvailability(
     activeNowCount: Math.min(FEATURED_MAX_SLOTS, activeNowCount),
     openNowCount,
     nextAvailableDate,
-    nextAvailableLabel: formatIstLabel(nextAvailableDate),
+    nextAvailableLabel: formatUtcLabel(nextAvailableDate),
     slots,
   };
 }
 
 /**
- * Checks whether fewer than 3 Featured apps overlap on ANY day in [startDate, startDate + durationDays) in IST.
+ * Checks whether fewer than 3 Featured apps overlap on ANY day in [startDate, startDate + durationDays) in UTC.
  */
 export async function canBookFeaturedWindow(
   db: SupabaseClient,
@@ -140,7 +138,7 @@ export async function canBookFeaturedWindow(
   durationDays: number,
   excludeAppId?: string,
 ): Promise<{ ok: boolean; peakCount: number }> {
-  const startMs = istStartOfDayMs(startDate);
+  const startMs = utcStartOfDayMs(startDate);
   if (!Number.isFinite(startMs)) return { ok: false, peakCount: FEATURED_MAX_SLOTS };
   const windows = await fetchFeaturedWindows(db, excludeAppId);
 

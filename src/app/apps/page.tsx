@@ -36,7 +36,7 @@ interface AppGroup {
 }
 
 function groupAppsChronologically(apps: AppItem[]): AppGroup[] {
-  // "Today Launched" takes up to 7 apps approved today (IST), sorted
+  // "Today Launched" takes up to 7 apps approved today (UTC), sorted
   // Golden Badge → Fast Track → Free. Overflow (#8+) and earlier days
   // continue cleanly into "This week", "Last week", and "November 2026".
   const nowMs = Date.now();

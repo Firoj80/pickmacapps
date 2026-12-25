@@ -1,0 +1,31 @@
+name: Publish Scheduled Free Submissions
+
+on:
+  schedule:
+    - cron: "5 0 * * *" # Daily at 00:05 UTC (5:35 AM IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger scheduled publish endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          set -euo pipefail
+          BASE_URL="${SITE_URL:-https://pickmacapps.store}"
+          BASE_URL="${BASE_URL%/}"
+          if [ -z "$CRON_SECRET" ]; then
+            echo "ERROR: CRON_SECRET GitHub Actions secret is missing." >&2
+            exit 1
+          fi
+          curl --fail-with-body --show-error --silent \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            "${BASE_URL}/api/cron/publish-scheduled"

@@ -626,7 +626,7 @@ function buildResult(
 async function loadHomepageData(): Promise<HomepageData> {
   const serviceClient = createSupabaseServiceClient();
   if (serviceClient) {
-    await publishDueScheduledSubmissions(serviceClient).catch(() => undefined);
+    await publishDueScheduledSubmissions(serviceClient, { skipRevalidate: true }).catch(() => undefined);
   }
   const supabase = createSupabasePublicClient();
 

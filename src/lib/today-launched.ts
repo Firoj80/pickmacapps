@@ -1,16 +1,15 @@
 import { sortAppsByDofollowPriority, type AppItem } from "@/lib/catalog-types";
 
 export const TODAY_LAUNCHED_LIMIT = 7;
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
 
-export function toIstDateString(value: string | number): string {
+export function toUtcDateString(value: string | number): string {
   const ms = typeof value === "number" ? value : Date.parse(value);
   if (!Number.isFinite(ms)) return "";
-  return new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 10);
+  return new Date(ms).toISOString().slice(0, 10);
 }
 
-export function formatIstShortDate(value: string | number): string {
+export function formatUtcShortDate(value: string | number): string {
   const ms = typeof value === "number" ? value : Date.parse(value);
   if (!Number.isFinite(ms)) return "";
   return new Intl.DateTimeFormat("en-US", {
@@ -18,7 +17,7 @@ export function formatIstShortDate(value: string | number): string {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "Asia/Kolkata",
+    timeZone: "UTC",
   }).format(new Date(ms));
 }
 
@@ -26,9 +25,9 @@ export function splitTodayLaunched(
   apps: AppItem[],
   nowMs = Date.now(),
 ): { todayApps: AppItem[]; remainingApps: AppItem[]; todayLabel: string } {
-  const todayIst = toIstDateString(nowMs);
+  const todayUtc = toUtcDateString(nowMs);
   const approvedToday = sortAppsByDofollowPriority(
-    apps.filter((app) => toIstDateString(app.createdAt) === todayIst),
+    apps.filter((app) => toUtcDateString(app.createdAt) === todayUtc),
   );
   const todayApps = approvedToday.slice(0, TODAY_LAUNCHED_LIMIT);
   const todayIds = new Set(todayApps.map((app) => app.id));
@@ -37,7 +36,7 @@ export function splitTodayLaunched(
   return {
     todayApps,
     remainingApps,
-    todayLabel: formatIstShortDate(nowMs),
+    todayLabel: formatUtcShortDate(nowMs),
   };
 }
 
@@ -55,11 +54,11 @@ export function groupHomepageLaunchTabs(
   apps: AppItem[],
   nowMs = Date.now(),
 ): LaunchTabBucket[] {
-  const todayIst = toIstDateString(nowMs);
-  const yesterdayIst = toIstDateString(nowMs - DAY_MS);
+  const todayUtc = toUtcDateString(nowMs);
+  const yesterdayUtc = toUtcDateString(nowMs - DAY_MS);
 
   const todayAll = sortAppsByDofollowPriority(
-    apps.filter((app) => toIstDateString(app.createdAt) === todayIst),
+    apps.filter((app) => toUtcDateString(app.createdAt) === todayUtc),
   );
   const todayApps = todayAll.slice(0, TODAY_LAUNCHED_LIMIT);
   const todayOverflow = todayAll.slice(TODAY_LAUNCHED_LIMIT);
@@ -67,7 +66,7 @@ export function groupHomepageLaunchTabs(
 
   const yesterdayApps = sortAppsByDofollowPriority(
     apps.filter(
-      (app) => !todayIds.has(app.id) && toIstDateString(app.createdAt) === yesterdayIst,
+      (app) => !todayIds.has(app.id) && toUtcDateString(app.createdAt) === yesterdayUtc,
     ),
   );
   const yesterdayIds = new Set(yesterdayApps.map((app) => app.id));
@@ -119,14 +118,14 @@ export function groupHomepageLaunchTabs(
       key: "today",
       label: "Today",
       heading: "Top Mac Apps Launching Today",
-      subtitle: formatIstShortDate(nowMs),
+      subtitle: formatUtcShortDate(nowMs),
       apps: todayApps,
     },
     {
       key: "yesterday",
       label: "Yesterday",
       heading: "Yesterday's Launches",
-      subtitle: formatIstShortDate(nowMs - DAY_MS),
+      subtitle: formatUtcShortDate(nowMs - DAY_MS),
       apps: yesterdayApps,
     },
     {

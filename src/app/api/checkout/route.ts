@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please select an app." }, { status: 400 });
   }
   const startDateMs = Date.parse(`${startDate}T00:00:00.000Z`);
-  const today = new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
   if (
     !/^\d{4}-\d{2}-\d{2}$/.test(startDate) ||
     !Number.isFinite(startDateMs) ||

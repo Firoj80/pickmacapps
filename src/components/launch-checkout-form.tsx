@@ -135,7 +135,7 @@ export function LaunchCheckoutForm({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-[13px] font-semibold text-ink">
-                Featured slots <span className="font-normal text-muted">(max 3 at once · IST)</span>
+                Featured slots <span className="font-normal text-muted">(max 3 at once · UTC)</span>
               </label>
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -256,7 +256,7 @@ export function LaunchCheckoutForm({
           <div>
             <label htmlFor="launch-date" className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
               <Calendar className="h-3.5 w-3.5 text-muted" />
-              <span>Start date (IST)</span>
+              <span>Start date (UTC)</span>
             </label>
             <input
               id="launch-date"

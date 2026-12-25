@@ -135,7 +135,7 @@ export default function LaunchPage({
               Book your launch
             </h1>
             <p className="text-[14px] text-muted">
-              Choose an app, pick an open slot, and go live with the Golden badge (IST).
+              Choose an app, pick an open slot, and go live with the Golden badge (UTC).
             </p>
           </div>
         </div>

@@ -89,7 +89,7 @@ export async function rejectSubmissionById(
 export async function approveSubmissionById(
   db: SupabaseClient,
   id: string,
-  options?: { forcePublishNow?: boolean },
+  options?: { forcePublishNow?: boolean; skipRevalidate?: boolean },
 ): Promise<ModerationResult> {
   const { data: sub, error: submissionError } = await db
     .from("submissions")
@@ -250,8 +250,6 @@ export async function approveSubmissionById(
     return { ok: false, httpStatus: 500, error: appErr.message };
   }
 
-  revalidateTag("catalog-apps", { expire: 0 });
-
   const { error: submissionUpdateError } = await db
     .from("submissions")
     .update({ status: "approved", updated_at: nowIso })
@@ -265,9 +263,12 @@ export async function approveSubmissionById(
     };
   }
 
-  revalidatePath("/meadmin");
-  revalidatePath("/dashboard");
-  revalidatePath(`/apps/${finalSlug}`);
+  if (!options?.skipRevalidate) {
+    revalidateTag("catalog-apps", { expire: 0 });
+    revalidatePath("/meadmin");
+    revalidatePath("/dashboard");
+    revalidatePath(`/apps/${finalSlug}`);
+  }
   return {
     ok: true,
     status: "approved",
@@ -276,13 +277,19 @@ export async function approveSubmissionById(
   };
 }
 
-export async function publishDueScheduledSubmissions(db: SupabaseClient): Promise<number> {
+export async function publishDueScheduledSubmissions(
+  db: SupabaseClient,
+  options?: { skipRevalidate?: boolean },
+): Promise<number> {
   const nowIso = new Date().toISOString();
   const { data: dueRows, error } = await db
     .from("submissions")
     .select("id")
-    .eq("status", "scheduled")
+    .in("status", ["pending", "scheduled"])
+    .eq("submission_tier", "free")
+    .not("scheduled_for", "is", null)
     .lte("scheduled_for", nowIso)
+    .order("scheduled_for", { ascending: true })
     .limit(20);
 
   if (error || !dueRows || dueRows.length === 0) {
@@ -291,7 +298,10 @@ export async function publishDueScheduledSubmissions(db: SupabaseClient): Promis
 
   let published = 0;
   for (const row of dueRows) {
-    const res = await approveSubmissionById(db, String(row.id), { forcePublishNow: true });
+    const res = await approveSubmissionById(db, String(row.id), {
+      forcePublishNow: true,
+      skipRevalidate: options?.skipRevalidate,
+    });
     if (res.ok && res.status === "approved") {
       published += 1;
     }
