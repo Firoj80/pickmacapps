@@ -2,11 +2,30 @@ import { NextResponse } from "next/server";
 import { createSupabasePublicClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { ALL_CATEGORIES, CATEGORY_MAP } from "@/lib/categories-data";
-import { createFastTrackCheckout, getFastTrackPrice } from "@/lib/dodo";
+import { checkBadgeOnWebsite } from "@/lib/badge-check";
+import {
+  createLaunchCheckout,
+  createNoBadgeCheckout,
+  getLaunchPlanPrices,
+  getNoBadgePrice,
+  LAUNCH_PLANS,
+} from "@/lib/dodo";
+import { getFeaturedSlotAvailability } from "@/lib/featured-slots";
 import { FREE_QUEUE_DAILY_LIMIT, getNextFreeSlotInfo, repackFreeQueue } from "@/lib/free-queue";
 import { notifySubmissionPending } from "@/lib/telegram";
 
 const PROTOCOL_VERSION = "2024-11-05";
+
+function buildBadgeSnippets(appName: string) {
+  const slug =
+    appName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "app";
+  const light = `<a href="https://pickmacapps.store/apps/${slug}?ref=badge" target="_blank" rel="noopener">\n  <img src="https://pickmacapps.store/badge/featured-on-pickmacapps.svg" alt="${appName || "App"} is featured on PickMacApps" height="54" style="height:54px;width:auto">\n</a>`;
+  const dark = `<a href="https://pickmacapps.store/apps/${slug}?ref=badge" target="_blank" rel="noopener">\n  <img src="https://pickmacapps.store/badge/featured-on-pickmacapps-dark.svg" alt="${appName || "App"} is featured on PickMacApps" height="54" style="height:54px;width:auto">\n</a>`;
+  return { light, dark };
+}
 
 const TOOLS = [
   {
@@ -21,7 +40,7 @@ const TOOLS = [
   {
     name: "get_submission_options",
     description:
-      "Get the live next available Free submission scheduled date (max 5 free apps/day) and the paid Fast Track option (price & benefits). Call this BEFORE submit_app and ask the user which option they prefer.",
+      "Get all 4 PickMacApps submission plans with live prices, queue dates, and slot availability: Free ($0, requires verified dofollow badge, 3/day queue), Badge Removal ($2 one-time, skip badge forever), Weekly Featured ($7 / 7 days, 3-slot cap, appears everywhere together, permanently badge-exempt), and Monthly Featured (30 days, 3-slot cap, appears everywhere together + social/newsletter/Medium, permanently badge-exempt). ALWAYS call this BEFORE submit_app and ask the user which plan they choose.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -31,7 +50,7 @@ const TOOLS = [
   {
     name: "submit_app",
     description:
-      "Submit a native macOS app to PickMacApps on behalf of the authenticated developer. ALWAYS call get_submission_options first, tell the user the next Free scheduled date and the paid Fast Track option (price, 2–5h review, priority ranking above Blue Badge & Free apps), and ask which submission_tier they choose before submitting.",
+      "Submit a native macOS app to PickMacApps on behalf of the authenticated developer. ALWAYS call get_submission_options first and ask which submission_tier the user prefers: 'free' (requires verified dofollow badge on their site), 'no_badge' (one-time Badge Removal checkout link), 'week' (Weekly Featured checkout link, 7 days), or 'month' (Monthly Featured checkout link, 30 days).",
     inputSchema: {
       type: "object",
       required: ["app_name", "website", "tagline", "description"],
@@ -46,14 +65,14 @@ const TOOLS = [
         },
         pricing: {
           type: "string",
-          enum: ["free", "freemium", "paid"],
+          enum: ["free", "freemium", "paid", "subscription"],
           description: "Pricing model",
         },
         submission_tier: {
           type: "string",
-          enum: ["free", "fast_track"],
+          enum: ["free", "no_badge", "week", "month"],
           description:
-            "Submission speed chosen by the user: 'free' (scheduled in 5/day queue) or 'fast_track' (paid, returns Dodo checkout URL).",
+            "Submission plan chosen by the user: 'free' ($0, verified dofollow badge required), 'no_badge' (one-time Badge Removal checkout URL), 'week' (7-day Weekly Featured checkout URL), or 'month' (30-day Monthly Featured checkout URL).",
         },
         icon: { type: "string", description: "Optional HTTPS URL to the app icon" },
         demo: { type: "string", description: "Optional HTTPS URL to a screenshot or preview" },
@@ -107,7 +126,7 @@ export async function GET(
   return NextResponse.json(
     {
       server: "pickmacapps-mcp",
-      version: "1.0.0",
+      version: "2.0.0",
       protocolVersion: PROTOCOL_VERSION,
       username: rows[0].username ?? null,
       tools: TOOLS.map((t) => t.name),
@@ -145,7 +164,7 @@ export async function POST(
     return rpcResult(id, {
       protocolVersion: PROTOCOL_VERSION,
       capabilities: { tools: {} },
-      serverInfo: { name: "pickmacapps-mcp", version: "1.0.0" },
+      serverInfo: { name: "pickmacapps-mcp", version: "2.0.0" },
     });
   }
 
@@ -182,41 +201,82 @@ export async function POST(
 
     if (toolName === "get_submission_options") {
       const db = createSupabaseServiceClient() ?? supabase;
-      const [slotInfo, fastTrackPrice] = await Promise.all([
+      const [slotInfo, noBadgePrice, launchPrices, weekSlots, monthSlots] = await Promise.all([
         getNextFreeSlotInfo(db).catch(() => null),
-        getFastTrackPrice().catch(() => null),
+        getNoBadgePrice().catch(() => null),
+        getLaunchPlanPrices().catch(() => []),
+        getFeaturedSlotAvailability(db, undefined, "week").catch(() => null),
+        getFeaturedSlotAvailability(db, undefined, "month").catch(() => null),
       ]);
-      const priceUsd = fastTrackPrice ? Math.round(fastTrackPrice.priceCents / 100) : null;
+
+      const noBadgeUsd = noBadgePrice ? Math.round(noBadgePrice.priceCents / 100) : 2;
+      const weekPrice = launchPrices.find((p) => p.plan === "week");
+      const monthPrice = launchPrices.find((p) => p.plan === "month");
+      const weekUsd = weekPrice ? Math.round(weekPrice.priceCents / 100) : 7;
+      const monthUsd = monthPrice ? Math.round(monthPrice.priceCents / 100) : null;
+
       const payload = {
-        freeQueue: slotInfo
-          ? {
-              submission_tier: "free",
-              nextDate: slotInfo.nextDate,
-              nextDateLabel: slotInfo.nextDateLabel,
-              dailyLimit: FREE_QUEUE_DAILY_LIMIT,
-              remainingOnDate: slotInfo.remainingOnDate,
-              note: `Free submission (5 apps/day queue). Next available publish date: ${slotInfo.nextDateLabel}.`,
-            }
-          : {
-              submission_tier: "free",
-              dailyLimit: FREE_QUEUE_DAILY_LIMIT,
-              note: "Free submission scheduled in our 5 apps/day queue.",
-            },
-        fastTrack: {
-          submission_tier: "fast_track",
-          priceUsd,
-          priceLabel: priceUsd !== null ? `$${priceUsd} one-time` : "Paid one-time",
-          reviewWindow: "2-5 hours",
-          benefits: [
-            "Skip the 5/day free waiting queue",
-            "Priority review within 2-5 hours",
-            "Ranked above Blue Badge and Free apps",
-          ],
+        plans: {
+          free: {
+            submission_tier: "free",
+            priceLabel: "$0 (dofollow badge required)",
+            badgeRequired: true,
+            dailyLimit: FREE_QUEUE_DAILY_LIMIT,
+            nextDate: slotInfo?.nextDate ?? null,
+            nextDateLabel: slotInfo?.nextDateLabel ?? null,
+            note: `Free listing requires a verified dofollow PickMacApps badge on the app's website (no rel="nofollow"). Published in our ${FREE_QUEUE_DAILY_LIMIT}/day UTC queue.${slotInfo ? ` Next available publish date: ${slotInfo.nextDateLabel}.` : ""}`,
+          },
+          no_badge: {
+            submission_tier: "no_badge",
+            priceUsd: noBadgeUsd,
+            priceLabel: `$${noBadgeUsd} one-time`,
+            badgeRequired: false,
+            dailyLimit: FREE_QUEUE_DAILY_LIMIT,
+            note: `Skip the badge requirement permanently and join the ${FREE_QUEUE_DAILY_LIMIT}/day UTC queue. One-time payment.`,
+          },
+          week: {
+            submission_tier: "week",
+            priceUsd: weekUsd,
+            priceLabel: `$${weekUsd} / 7 days`,
+            badgeRequired: false,
+            durationDays: 7,
+            openNowCount: weekSlots?.openNowCount ?? null,
+            nextAvailableLabel: weekSlots?.nextAvailableLabel ?? null,
+            benefits: [
+              "Featured everywhere together (Homepage Hero, /apps top row, App pages & Blog sidebars)",
+              "Dedicated 3-slot Weekly cap",
+              "Golden badge + dofollow backlink + full dashboard analytics",
+              "Auto-approved on payment & permanently badge-exempt even after expiry",
+            ],
+          },
+          month: {
+            submission_tier: "month",
+            priceUsd: monthUsd,
+            priceLabel: monthUsd !== null ? `$${monthUsd} / 30 days` : "Monthly one-time",
+            badgeRequired: false,
+            durationDays: 30,
+            openNowCount: monthSlots?.openNowCount ?? null,
+            nextAvailableLabel: monthSlots?.nextAvailableLabel ?? null,
+            benefits: [
+              "Featured everywhere together (Homepage Hero, /apps top row, App pages & Blog sidebars)",
+              "Dedicated 3-slot Monthly cap",
+              "Golden badge + dofollow backlink + full dashboard analytics",
+              "X & Threads shoutout, newsletter feature & Medium mention",
+              "Auto-approved on payment & permanently badge-exempt even after expiry",
+            ],
+          },
         },
-        instruction: slotInfo
-          ? `Before calling submit_app, tell the user that Free submission is currently scheduled for ${slotInfo.nextDateLabel} (max 5/day) and offer Fast Track (${priceUsd !== null ? `$${priceUsd} one-time` : "paid"}) for 2-5 hour priority review & higher ranking. Ask which option they want.`
-          : "Before calling submit_app, ask the user whether they want Free submission (scheduled queue) or Fast Track (paid, 2-5 hour priority review).",
+        badgeSnippetTemplate: buildBadgeSnippets("YourApp"),
+        instruction:
+          "Before calling submit_app, show the user all 4 options: Free ($0, requires verified dofollow badge, 3/day queue), Badge Removal ($" +
+          noBadgeUsd +
+          " one-time, skip badge forever), Weekly Featured ($" +
+          weekUsd +
+          " / 7 days, everywhere together, 3 slots), and Monthly Featured (" +
+          (monthUsd !== null ? `$${monthUsd} / 30 days` : "monthly") +
+          ", everywhere together + social/newsletter/Medium, 3 slots). Ask which submission_tier they choose.",
       };
+
       return rpcResult(id, {
         content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
       });
@@ -230,7 +290,11 @@ export async function POST(
       const categorySlug = String(args.category || "productivity").trim();
       const categoryName = CATEGORY_MAP.get(categorySlug)?.name ?? "Productivity";
       const pricing = String(args.pricing || "free").trim();
-      const submissionTier = args.submission_tier === "fast_track" ? "fast_track" : "free";
+      const rawTier = String(args.submission_tier || "free").trim();
+      const submissionTier =
+        rawTier === "no_badge" || rawTier === "week" || rawTier === "month"
+          ? rawTier
+          : "free";
       const icon = String(args.icon || "").trim();
       const demo = String(args.demo || "").trim();
 
@@ -244,6 +308,37 @@ export async function POST(
             },
           ],
         });
+      }
+
+      // Free tier requires a verified dofollow PickMacApps badge before accepting submission.
+      if (submissionTier === "free") {
+        const badgeCheck = await checkBadgeOnWebsite(website);
+        if (!badgeCheck.found) {
+          const snippets = buildBadgeSnippets(appName);
+          return rpcResult(id, {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: JSON.stringify(
+                  {
+                    error: badgeCheck.reachable
+                      ? `No verified dofollow PickMacApps badge link found on ${website}. Free submissions require the badge without rel="nofollow".`
+                      : `Could not reach ${website} to verify the PickMacApps badge.`,
+                    options: [
+                      "Add one of the HTML badge snippets below to your website, then call submit_app again with submission_tier: 'free'.",
+                      "Or call submit_app with submission_tier: 'no_badge' to get a one-time Badge Removal checkout link.",
+                      "Or call submit_app with submission_tier: 'week' or 'month' for Featured (no badge required ever).",
+                    ],
+                    badgeSnippets: snippets,
+                  },
+                  null,
+                  2,
+                ),
+              },
+            ],
+          });
+        }
       }
 
       const { data: subData, error: subErr } = await supabase.rpc(
@@ -272,18 +367,25 @@ export async function POST(
       const row = Array.isArray(subData) ? subData[0] : subData;
       const submissionId = row?.submission_id ? String(row.submission_id) : "";
       const db = createSupabaseServiceClient() ?? supabase;
+      const origin = new URL(request.url).origin;
+      const owner = userRows[0] as { user_id?: string; email?: string; username?: string };
 
-      if (submissionTier === "fast_track" && submissionId) {
-        const origin = new URL(request.url).origin;
-        const owner = userRows[0] as { user_id?: string; email?: string; username?: string };
+      if (submissionTier === "no_badge" && submissionId) {
+        // Keep submission as draft until Dodo payment succeeds.
+        await db
+          .from("submissions")
+          .update({ status: "draft", updated_at: new Date().toISOString() })
+          .eq("id", submissionId);
+
         try {
-          const checkoutUrl = await createFastTrackCheckout({
-            submissionId,
+          const checkoutUrl = await createNoBadgeCheckout({
+            targetType: "submission",
+            targetId: submissionId,
             appName,
             userId: String(owner.user_id || ""),
             email: String(owner.email || ""),
             name: String(owner.username || owner.email?.split("@")[0] || "Developer"),
-            returnUrl: `${origin}/dashboard?fast_track=success`,
+            returnUrl: `${origin}/submit/${submissionId}?payment=return&plan=no_badge`,
             mlVisitorId: "",
             mlSessionId: "",
           });
@@ -291,26 +393,75 @@ export async function POST(
             content: [
               {
                 type: "text",
-                text: `Created submission "${appName}" (id: ${submissionId}). Share this Fast Track checkout URL with the user to complete payment for priority 2-5 hour publishing:\n${checkoutUrl}`,
+                text: `Saved "${appName}" as a draft (id: ${submissionId}). Share this one-time Badge Removal checkout link with the user. Once paid, the app will automatically enter the ${FREE_QUEUE_DAILY_LIMIT}/day queue with no badge required:\n${checkoutUrl}`,
               },
             ],
           });
         } catch (err) {
-          const msg = err instanceof Error ? err.message : "Unable to create Fast Track checkout.";
+          const msg = err instanceof Error ? err.message : "Unable to create Badge Removal checkout.";
           return rpcResult(id, {
             isError: true,
             content: [
               {
                 type: "text",
-                text: `Submission "${appName}" was saved (id: ${submissionId}), but Fast Track checkout failed: ${msg}`,
+                text: `Submission "${appName}" saved as draft (id: ${submissionId}), but checkout failed: ${msg}`,
               },
             ],
           });
         }
       }
 
+      if ((submissionTier === "week" || submissionTier === "month") && submissionId) {
+        // Keep submission as draft until Dodo payment succeeds.
+        await db
+          .from("submissions")
+          .update({ status: "draft", updated_at: new Date().toISOString() })
+          .eq("id", submissionId);
+
+        try {
+          const slotAvailability = await getFeaturedSlotAvailability(db, submissionId, submissionTier);
+          const startDate = slotAvailability.nextAvailableDate || new Date().toISOString().slice(0, 10);
+          const checkoutUrl = await createLaunchCheckout({
+            appId: submissionId,
+            appName,
+            userId: String(owner.user_id || ""),
+            plan: submissionTier,
+            startDate,
+            email: String(owner.email || ""),
+            name: String(owner.username || owner.email?.split("@")[0] || "Developer"),
+            returnUrl: `${origin}/submit/${submissionId}?payment=return&plan=${submissionTier}`,
+            mlVisitorId: "",
+            mlSessionId: "",
+          });
+          return rpcResult(id, {
+            content: [
+              {
+                type: "text",
+                text: `Saved "${appName}" as a draft (id: ${submissionId}). Share this ${LAUNCH_PLANS[submissionTier].label} (${LAUNCH_PLANS[submissionTier].days} days, starts ${startDate}) checkout link with the user. Once paid, the app auto-approves, appears everywhere together with a Golden badge, and is permanently badge-exempt:\n${checkoutUrl}`,
+              },
+            ],
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "Unable to create Featured checkout.";
+          return rpcResult(id, {
+            isError: true,
+            content: [
+              {
+                type: "text",
+                text: `Submission "${appName}" saved as draft (id: ${submissionId}), but Featured checkout failed: ${msg}`,
+              },
+            ],
+          });
+        }
+      }
+
+      // Free tier: badge was already verified above.
       let scheduledFor: string | null = null;
       if (submissionId) {
+        await db
+          .from("submissions")
+          .update({ badge_ok: true, submission_tier: "free", updated_at: new Date().toISOString() })
+          .eq("id", submissionId);
         await repackFreeQueue(db);
         const { data: refreshed } = await db
           .from("submissions")
@@ -343,16 +494,11 @@ export async function POST(
         });
       }
 
-      const fastTrackPrice = await getFastTrackPrice().catch(() => null);
-      const upgradeNote = fastTrackPrice
-        ? ` Want to skip the queue? The user can upgrade to Fast Track ($${Math.round(fastTrackPrice.priceCents / 100)} one-time) anytime from their PickMacApps dashboard.`
-        : "";
-
       return rpcResult(id, {
         content: [
           {
             type: "text",
-            text: `Submitted "${appName}" to PickMacApps Free Queue (id: ${submissionId || "created"}, status: ${row?.status ?? "pending"}${scheduledLabel ? `, scheduled for ${scheduledLabel}` : ""}).${upgradeNote}`,
+            text: `Verified dofollow PickMacApps badge and submitted "${appName}" to the Free Queue (id: ${submissionId || "created"}, status: ${row?.status ?? "pending"}${scheduledLabel ? `, scheduled for ${scheduledLabel} UTC` : ""}).`,
           },
         ],
       });
