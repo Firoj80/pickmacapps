@@ -28,6 +28,8 @@ function GoldenBadgeIcon({ className = "h-3.5 w-3.5 shrink-0" }: { className?: s
 export function SponsorsCard({
   featuredApps = [],
   monthlyPrice,
+  priceLabel,
+  plan = "month",
   maxSlots = 3,
   title = "Sponsors",
   layout = "vertical",
@@ -36,6 +38,8 @@ export function SponsorsCard({
 }: {
   featuredApps?: AppItem[];
   monthlyPrice?: string;
+  priceLabel?: string;
+  plan?: "week" | "month";
   maxSlots?: number;
   title?: string;
   layout?: "vertical" | "horizontal";
@@ -44,7 +48,13 @@ export function SponsorsCard({
 }) {
   const activeFeatured = featuredApps.slice(0, maxSlots);
   const openSpots = Math.max(0, maxSlots - activeFeatured.length);
-  const priceText = monthlyPrice ? `${monthlyPrice} a month` : "Monthly spotlight";
+  const priceText =
+    priceLabel ||
+    (monthlyPrice
+      ? `${monthlyPrice} a ${plan === "week" ? "week" : "month"}`
+      : plan === "week"
+        ? "Weekly spotlight"
+        : "Monthly spotlight");
   const gridClass =
     layout === "horizontal"
       ? "grid grid-cols-1 gap-3 md:grid-cols-3"
@@ -88,7 +98,7 @@ export function SponsorsCard({
         {Array.from({ length: openSpots }).map((_, idx) => (
           <Link
             key={`open-slot-${idx}`}
-            href="/launch?plan=month"
+            href={`/launch?plan=${plan}`}
             className={`group items-center gap-3.5 rounded-[18px] border border-dashed border-line-2 bg-surface px-4 py-3.5 transition-colors duration-150 hover:border-purple-500/50 hover:bg-purple-500/[0.04] ${
               progressive && idx > 0 ? "hidden md:flex" : "flex"
             }`}

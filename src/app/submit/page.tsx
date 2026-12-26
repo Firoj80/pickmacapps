@@ -15,10 +15,25 @@ export const metadata: Metadata = {
   alternates: { canonical: "/submit" },
 };
 
-async function SubmitContent() {
+function normalizePlanParam(raw?: string): "free" | "no_badge" | "week" | "month" | null {
+  if (raw === "free" || raw === "no_badge" || raw === "week" || raw === "month") return raw;
+  if (raw === "featured") return "month";
+  if (raw === "fast_track") return "week";
+  return null;
+}
+
+async function SubmitContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; tier?: string }>;
+}) {
+  const params = await searchParams;
+  const selectedPlan = normalizePlanParam(params.plan || params.tier);
+  const nextPath = selectedPlan ? `/submit?plan=${selectedPlan}` : "/submit";
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
-    redirect("/login?next=%2Fsubmit");
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
   const {
@@ -26,7 +41,7 @@ async function SubmitContent() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?next=%2Fsubmit");
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
   const { data: profile } = await supabase
@@ -36,7 +51,7 @@ async function SubmitContent() {
     .maybeSingle();
 
   if (!profile) {
-    redirect("/onboarding?next=%2Fsubmit");
+    redirect(`/onboarding?next=${encodeURIComponent(nextPath)}`);
   }
 
   const [{ data: activeToken }, { data: drafts }] = await Promise.all([
@@ -57,6 +72,13 @@ async function SubmitContent() {
       .limit(5),
   ]);
 
+  const planBadgeLabels: Record<"free" | "no_badge" | "week" | "month", string> = {
+    free: "Free (with badge)",
+    no_badge: "Skip badge · One-time",
+    week: "Weekly Featured",
+    month: "Monthly Featured",
+  };
+
   return (
     <div className="mx-auto flex max-w-[560px] flex-col items-center px-5 pt-14 pb-24 text-center sm:pt-20">
       {/* 2x2 Mascot Tile (MacBase-style) */}
@@ -76,11 +98,16 @@ async function SubmitContent() {
         Submit your Mac app
       </h1>
       <p className="mt-3 max-w-[440px] text-[17px] leading-snug text-muted">
-        Listing is free, and each app is reviewed within a day. Start with a link, and we’ll fill in what we can.
+        Start with a link, and we’ll fill in what we can.
       </p>
+      {selectedPlan && (
+        <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-accent/35 bg-accent/10 px-3 py-1 text-[12px] font-semibold text-accent">
+          Selected plan: {planBadgeLabels[selectedPlan]} · auto-applied
+        </span>
+      )}
 
       <div className="mt-8 w-full text-left">
-        <SubmitForm />
+        <SubmitForm initialPlan={selectedPlan} />
       </div>
 
       {drafts && drafts.length > 0 && (
@@ -92,7 +119,7 @@ async function SubmitContent() {
             {drafts.map((d) => (
               <Link
                 key={d.id}
-                href={`/submit/${d.id}`}
+                href={selectedPlan ? `/submit/${d.id}?plan=${selectedPlan}` : `/submit/${d.id}`}
                 className="flex h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:border-line-2 hover:bg-surface-2"
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -136,11 +163,15 @@ async function SubmitContent() {
   );
 }
 
-export default function SubmitPage() {
+export default function SubmitPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plan?: string; tier?: string }>;
+}) {
   return (
     <main className="flex-1">
       <Suspense fallback={<div className="mx-auto mt-14 h-96 max-w-[560px] animate-pulse rounded-3xl bg-surface" />}>
-        <SubmitContent />
+        <SubmitContent searchParams={searchParams} />
       </Suspense>
     </main>
   );

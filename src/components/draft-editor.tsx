@@ -154,13 +154,19 @@ export function DraftEditor({
   isAdmin = false,
   nextFreeSlotLabel = null,
   fastTrackPriceLabel = null,
+  featuredWeekPriceLabel = null,
   featuredMonthPriceLabel = null,
+  initialPlan = null,
+  paymentError = "",
 }: {
   initial: DraftListingData;
   isAdmin?: boolean;
   nextFreeSlotLabel?: string | null;
   fastTrackPriceLabel?: string | null;
+  featuredWeekPriceLabel?: string | null;
   featuredMonthPriceLabel?: string | null;
+  initialPlan?: "free" | "no_badge" | "week" | "month" | null;
+  paymentError?: string;
 }) {
   const router = useRouter();
   const { confirm, toast } = useToast();
@@ -234,17 +240,29 @@ export function DraftEditor({
   const [dealOffer, setDealOffer] = useState(initial.dealOffer);
   const [dealCode, setDealCode] = useState(initial.dealCode);
   const [dealEndsAt, setDealEndsAt] = useState(initial.dealEndsAt);
+  const [badgeTheme, setBadgeTheme] = useState<"light" | "dark">("light");
+  const [badgeOk, setBadgeOk] = useState(initial.badgeOk);
+  const [checkingBadge, setCheckingBadge] = useState(false);
+  const [badgeMsg, setBadgeMsg] = useState("");
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [payingNoBadge, setPayingNoBadge] = useState(false);
   const [status, setStatus] = useState(initial.status);
 
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [fastTracking, setFastTracking] = useState(false);
-  const [submissionChoice, setSubmissionChoice] = useState<"free" | "fast_track" | "featured" | null>(null);
+  const [submissionChoice, setSubmissionChoice] = useState<"free" | "no_badge" | "fast_track" | "featured" | null>(() => {
+    if (initialPlan === "free") return "free";
+    if (initialPlan === "no_badge") return "no_badge";
+    if (initialPlan === "week") return "fast_track";
+    if (initialPlan === "month") return "featured";
+    return null;
+  });
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(paymentError);
 
   const aboutDone = Boolean(appName.trim() && tagline.trim() && description.trim().length >= 80);
   const mediaDone = Boolean(icon && screenshots.length >= 3);
@@ -398,7 +416,7 @@ export function DraftEditor({
     }
   };
 
-  const handleFeaturedSubmit = async () => {
+  const handleFeaturedSubmit = async (plan: "week" | "month" = "month") => {
     setError("");
     setNotice("");
     setFastTracking(true);
@@ -448,8 +466,9 @@ export function DraftEditor({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           appId: initial.id,
-          plan: "month",
+          plan,
           startDate: new Date().toISOString().slice(0, 10),
+          fromSubmit: true,
         }),
       });
       const checkoutJson = (await checkoutRes.json()) as { checkoutUrl?: string; error?: string };
@@ -487,6 +506,106 @@ export function DraftEditor({
     } catch {
       setError("Network error while deleting.");
       setDeleting(false);
+    }
+  };
+
+  const badgeSlug = (appName || "app")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  const badgeSvgPath =
+    badgeTheme === "dark"
+      ? "/badge/featured-on-pickmacapps-dark.svg"
+      : "/badge/featured-on-pickmacapps.svg";
+  const badgeHtml = `<a href="https://pickmacapps.store/apps/${badgeSlug}?ref=badge" target="_blank" rel="noopener">\n  <img src="https://pickmacapps.store${badgeSvgPath}"\n       alt="${appName || "App"} is featured on PickMacApps"\n       height="54" style="height:54px;width:auto">\n</a>`;
+
+  const handleCheckBadge = async () => {
+    setBadgeMsg("");
+    setCheckingBadge(true);
+    try {
+      const res = await fetch(`/api/submit/${initial.id}/check-badge`, { method: "POST" });
+      const json = (await res.json()) as { ok?: boolean; found?: boolean; message?: string; error?: string };
+      if (json.found) {
+        setBadgeOk(true);
+        setBadgeMsg(json.message || "Badge verified!");
+        toast.success(json.message || "Badge verified!");
+      } else {
+        if (json.ok && json.found === false) setBadgeOk(false);
+        setBadgeMsg(json.error || json.message || "No dofollow badge link to pickmacapps.store found yet.");
+      }
+    } catch {
+      setBadgeMsg("Network error while checking site.");
+    } finally {
+      setCheckingBadge(false);
+    }
+  };
+
+  const handleNoBadgeSubmit = async () => {
+    setError("");
+    setNotice("");
+    if (missingItems.length > 0) {
+      const msg = `Please complete these fields first before paying: ${missingItems.join(", ")}`;
+      setError(msg);
+      toast.error(msg);
+      return;
+    }
+    setPayingNoBadge(true);
+    try {
+      const saveRes = await fetch(`/api/submit/${initial.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          action: "save",
+          appName,
+          tagline,
+          description,
+          developerName,
+          icon,
+          screenshots,
+          videoUrl,
+          website,
+          macAppStoreUrl,
+          trialUrl,
+          notarized,
+          pricing,
+          priceLabel: pricing === "free" ? "" : formatUsdPriceLabel(stripCurrencyPrefix(priceLabel)),
+          trialDuration,
+          macosVersion,
+          appleSilicon,
+          languages,
+          isOpenSource,
+          isOffline,
+          category: mainCategory,
+          secondaryCategories,
+          alternatives,
+          socialLinks,
+          dealOffer,
+          dealCode,
+          dealEndsAt,
+        }),
+      });
+      const saveJson = (await saveRes.json()) as { error?: string };
+      if (!saveRes.ok) {
+        setError(saveJson.error || "Could not save listing before checkout.");
+        setPayingNoBadge(false);
+        return;
+      }
+
+      const checkoutRes = await fetch("/api/checkout/no-badge", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ submissionId: initial.id }),
+      });
+      const checkoutJson = (await checkoutRes.json()) as { checkoutUrl?: string; error?: string };
+      if (!checkoutRes.ok || !checkoutJson.checkoutUrl) {
+        setError(checkoutJson.error || "Could not start No-Badge checkout.");
+        setPayingNoBadge(false);
+        return;
+      }
+      window.location.href = checkoutJson.checkoutUrl;
+    } catch {
+      setError("Network error while starting checkout.");
+      setPayingNoBadge(false);
     }
   };
 
@@ -1391,7 +1510,7 @@ export function DraftEditor({
                   type="button"
                   onClick={() => setSubmissionChoice("free")}
                   className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
-                    submissionChoice === "free"
+                    submissionChoice === "free" || submissionChoice === "no_badge"
                       ? "border-accent bg-accent/10 ring-1 ring-accent"
                       : "border-line bg-surface hover:border-line-2"
                   }`}
@@ -1401,15 +1520,17 @@ export function DraftEditor({
                       Free Submission
                     </span>
                     <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-muted">
-                      $0
+                      $0 + badge
                     </span>
                   </div>
                   <p className="mt-1.5 text-[12.5px] text-muted">
                     Scheduled for{" "}
                     <span className="font-semibold text-ink">
-                      {nextFreeSlotLabel || "Dec 25, 2026"}
+                      {nextFreeSlotLabel || "next open day"}
                     </span>{" "}
-                    (max 3/day). Nofollow link, no blue badge, blurred stats preview.
+                    (max 3/day). Requires dofollow badge — or pay{" "}
+                    <span className="font-semibold text-ink">{fastTrackPriceLabel || "$2"}</span>{" "}
+                    once to skip badge.
                   </p>
                 </button>
 
@@ -1418,21 +1539,21 @@ export function DraftEditor({
                   onClick={() => setSubmissionChoice("fast_track")}
                   className={`flex flex-col items-start rounded-2xl border p-4 text-left transition cursor-pointer ${
                     submissionChoice === "fast_track"
-                      ? "border-accent bg-accent/10 ring-1 ring-accent"
+                      ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500"
                       : "border-line bg-surface hover:border-line-2"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink">
-                      <Zap className="h-4 w-4 text-accent fill-current" />
-                      Fast Track
+                      <Zap className="h-4 w-4 text-amber-500 fill-current" />
+                      Weekly Featured
                     </span>
-                    <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                      {fastTrackPriceLabel || "Paid"}
+                    <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
+                      {featuredWeekPriceLabel || "$7/wk"}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[12.5px] text-muted">
-                    2–5h review, dofollow backlink, blue badge, 2nd priority &amp; full dashboard analytics.
+                    7 days across Hero, sidebar, /apps &amp; Blog (3-slot cap), Golden badge, dofollow backlink &amp; no badge required ever.
                   </p>
                 </button>
 
@@ -1448,17 +1569,124 @@ export function DraftEditor({
                   <div className="flex w-full items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-ink">
                       <Sparkles className="h-4 w-4 text-amber-500" />
-                      Featured (Direct)
+                      Monthly Featured
                     </span>
                     <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
                       {featuredMonthPriceLabel || "Monthly"}
                     </span>
                   </div>
                   <p className="mt-1.5 text-[12.5px] text-muted">
-                    1st priority, golden badge, dofollow, full analytics, X/Threads shoutout, newsletter &amp; Medium mention.
+                    30 days in Hero showcase + /apps + App &amp; Blog pages, Golden badge, dofollow, shoutout &amp; no badge required ever.
                   </p>
                 </button>
               </div>
+
+              {submissionChoice === "free" || submissionChoice === "no_badge" ? (
+                <div className="space-y-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-[15px] font-bold text-ink">
+                        {submissionChoice === "no_badge"
+                          ? `No-Badge Listing selected (${fastTrackPriceLabel || "$2"} one-time)`
+                          : "Add the PickMacApps badge to submit free"}
+                      </h3>
+                      <p className="mt-0.5 text-[12.5px] text-muted">
+                        {submissionChoice === "no_badge"
+                          ? `Fill in all details above and click "Pay & Submit (${fastTrackPriceLabel || "$2"})" below to complete payment.`
+                          : `Paste this dofollow badge snippet on ${website || "your website"}, then verify below — or select Skip badge (${fastTrackPriceLabel || "$2"}) to pay & submit without a badge.`}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubmissionChoice(submissionChoice === "no_badge" ? "free" : "no_badge")
+                      }
+                      className={`shrink-0 rounded-full border px-4 py-1.5 text-[12.5px] font-semibold transition cursor-pointer ${
+                        submissionChoice === "no_badge"
+                          ? "border-amber-500 bg-amber-500 text-zinc-950 ring-2 ring-amber-500/40"
+                          : "border-amber-500/40 bg-amber-500/15 text-amber-500 hover:bg-amber-500/25"
+                      }`}
+                    >
+                      {submissionChoice === "no_badge"
+                        ? `✓ Skip badge selected (${fastTrackPriceLabel || "$2"})`
+                        : `Skip badge — ${fastTrackPriceLabel || "$2"} once`}
+                    </button>
+                  </div>
+
+                  {submissionChoice === "free" && (
+                  <>
+
+                  <div className="flex gap-2">
+                    {(["light", "dark"] as const).map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setBadgeTheme(t)}
+                        className={`rounded-full px-3 py-1 text-[12px] font-medium capitalize cursor-pointer ${
+                          badgeTheme === t ? "bg-ink text-canvas" : "bg-surface-2 text-body"
+                        }`}
+                      >
+                        {t} site
+                      </button>
+                    ))}
+                  </div>
+
+                  <div
+                    className={`flex items-center justify-center rounded-xl border p-4 ${
+                      badgeTheme === "light"
+                        ? "border-black/10 bg-white"
+                        : "border-white/10 bg-[#14161c]"
+                    }`}
+                  >
+                    <OptimizedImage
+                      src={badgeSvgPath}
+                      alt="Featured on PickMacApps"
+                      width={220}
+                      height={54}
+                      className="h-[46px] w-auto"
+                    />
+                  </div>
+
+                  <div className="overflow-hidden rounded-xl bg-[#111318] text-white">
+                    <div className="flex items-center justify-between border-b border-white/10 px-3.5 py-1.5 text-[11px] text-white/60">
+                      <span>HTML snippet</span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(badgeHtml);
+                          setCopiedCode(true);
+                          setTimeout(() => setCopiedCode(false), 1800);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white hover:bg-white/20 cursor-pointer"
+                      >
+                        {copiedCode ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                        {copiedCode ? "Copied" : "Copy code"}
+                      </button>
+                    </div>
+                    <pre className="overflow-x-auto p-3 font-mono text-[11.5px] text-white/90">
+                      {badgeHtml}
+                    </pre>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void handleCheckBadge()}
+                      disabled={checkingBadge || !website.trim()}
+                      className="rounded-full bg-accent px-4 py-1.5 text-[12.5px] font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 cursor-pointer"
+                    >
+                      {checkingBadge ? "Checking…" : badgeOk ? "Badge verified ✓" : "Check badge on my site"}
+                    </button>
+                    {badgeMsg && (
+                      <span className={`text-[12.5px] font-medium ${badgeOk ? "text-emerald-500" : "text-amber-500"}`}>
+                        {badgeMsg}
+                      </span>
+                    )}
+                  </div>
+                  </>
+                  )}
+                </div>
+              ) : null}
             </section>
           )}
         </div>
@@ -1477,7 +1705,11 @@ export function DraftEditor({
               </span>
             ) : !isAdmin && !submissionChoice ? (
               <span className="text-amber-500">
-                Select Free, Fast Track, or Featured above to submit
+                Select Free, Weekly Featured, or Monthly Featured above to submit
+              </span>
+            ) : !isAdmin && submissionChoice === "free" && !badgeOk ? (
+              <span className="text-amber-500">
+                Verify the PickMacApps badge above — or pay {fastTrackPriceLabel || "$2"} to skip it
               </span>
             ) : (
               <span className="text-emerald-500">Ready to submit for review</span>
@@ -1499,10 +1731,12 @@ export function DraftEditor({
               onClick={() => {
                 if (isLive) {
                   void saveListing("save");
+                } else if (!isAdmin && submissionChoice === "no_badge") {
+                  void handleNoBadgeSubmit();
                 } else if (!isAdmin && submissionChoice === "fast_track") {
-                  void handleFastTrackSubmit();
+                  void handleFeaturedSubmit("week");
                 } else if (!isAdmin && submissionChoice === "featured") {
-                  void handleFeaturedSubmit();
+                  void handleFeaturedSubmit("month");
                 } else {
                   void saveListing("publish");
                 }
@@ -1511,10 +1745,15 @@ export function DraftEditor({
                 saving ||
                 publishing ||
                 fastTracking ||
-                (!isLive && !isAdmin && (missingItems.length > 0 || !submissionChoice))
+                payingNoBadge ||
+                (!isLive &&
+                  !isAdmin &&
+                  (missingItems.length > 0 ||
+                    !submissionChoice ||
+                    (submissionChoice === "free" && !badgeOk)))
               }
               className={`rounded-full px-5 py-2 text-[13.5px] font-semibold transition disabled:opacity-50 cursor-pointer ${
-                !isLive && !isAdmin && submissionChoice === "featured"
+                !isLive && !isAdmin && (submissionChoice === "featured" || submissionChoice === "fast_track" || submissionChoice === "no_badge")
                   ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
                   : "bg-accent text-white hover:bg-accent-hover"
               }`}
@@ -1523,11 +1762,17 @@ export function DraftEditor({
                 ? saving
                   ? "Saving…"
                   : "Save changes"
-                : fastTracking
-                  ? "Redirecting…"
+                : payingNoBadge || fastTracking
+                  ? "Redirecting to payment…"
                   : publishing
                     ? "Submitting…"
-                    : "Submit for review"}
+                    : !isAdmin && submissionChoice === "no_badge"
+                      ? `Pay & Submit (${fastTrackPriceLabel || "$2"})`
+                      : !isAdmin && submissionChoice === "fast_track"
+                        ? `Pay & Submit (${featuredWeekPriceLabel || "$7/wk"})`
+                        : !isAdmin && submissionChoice === "featured"
+                          ? `Pay & Submit (${featuredMonthPriceLabel || "Monthly"})`
+                          : "Submit for review"}
             </button>
           </div>
         </div>

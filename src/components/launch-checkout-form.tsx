@@ -40,7 +40,8 @@ export function LaunchCheckoutForm({
   priceCentsByPlan,
   pricingError,
   promoOffer = null,
-  slotAvailability = null,
+  slotAvailability: fallbackSlots = null,
+  slotAvailabilityByPlan = null,
 }: {
   apps: LaunchableApp[];
   initialPlan?: LaunchPlan;
@@ -49,8 +50,10 @@ export function LaunchCheckoutForm({
   pricingError: string;
   promoOffer?: PromoOfferConfig | null;
   slotAvailability?: FeaturedAvailability | null;
+  slotAvailabilityByPlan?: Partial<Record<LaunchPlan, FeaturedAvailability | null>> | null;
 }) {
-  const [plan] = useState<LaunchPlan>(initialPlan);
+  const [plan, setPlan] = useState<LaunchPlan>(initialPlan);
+  const slotAvailability = slotAvailabilityByPlan?.[plan] ?? fallbackSlots;
   const [appId, setAppId] = useState(apps[0]?.id ?? "");
   const [startDate, setStartDate] = useState(initialStartDate);
   const [selectedSlotIdx, setSelectedSlotIdx] = useState<number>(0);
@@ -130,6 +133,50 @@ export function LaunchCheckoutForm({
       className="rounded-[24px] border border-line bg-surface p-2"
     >
       <div className="space-y-5 rounded-[18px] border border-line bg-surface-2/50 p-5 sm:p-6">
+        {/* 0. Plan Switcher: Weekly (Homepage Sidebar) vs Monthly (Hero + /apps + App & Blog Pages) */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {(["week", "month"] as LaunchPlan[]).map((option) => {
+            const info = LAUNCH_PLANS[option];
+            const active = plan === option;
+            const rawOpt = priceCentsByPlan[option];
+            const optFinal =
+              typeof rawOpt === "number"
+                ? applyPromoDiscountCents(rawOpt, promoOffer).finalCents
+                : undefined;
+            return (
+              <button
+                key={option}
+                type="button"
+                onClick={() => {
+                  setPlan(option);
+                  const nextDate = slotAvailabilityByPlan?.[option]?.nextAvailableDate;
+                  if (nextDate) {
+                    setStartDate(nextDate);
+                    setSelectedSlotIdx(0);
+                  }
+                }}
+                className={`flex flex-col items-start rounded-xl border px-3.5 py-3 text-left transition cursor-pointer ${
+                  active
+                    ? "border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40"
+                    : "border-line bg-surface hover:border-line-2"
+                }`}
+              >
+                <div className="flex w-full items-center justify-between gap-2">
+                  <span className="text-[13.5px] font-semibold text-ink">{info.label}</span>
+                  <span className="text-[13px] font-bold tabular-nums text-amber-500">
+                    {formatPrice(optFinal)}
+                  </span>
+                </div>
+                <span className="mt-0.5 text-[11.5px] text-muted">
+                  {option === "week"
+                    ? "7 days · Everywhere together (3 slots)"
+                    : "30 days · Everywhere together (3 slots)"}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         {/* 1. Live 3-Slot Featured Availability Queue */}
         {slotAvailability && (
           <div>

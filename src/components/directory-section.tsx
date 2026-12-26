@@ -29,32 +29,25 @@ function GoldenBadge({ className = "h-4 w-4 shrink-0" }: { className?: string })
   );
 }
 
-function LaunchRowCard({ app, isFirst }: { app: AppItem; isFirst: boolean }) {
+function LaunchRowCard({ app }: { app: AppItem }) {
   return (
-    <div className="relative">
-      {!isFirst && (
-        <div
-          aria-hidden="true"
-          className="h-px bg-line md:ml-[84px]"
-        />
-      )}
-      <Link
-        href={`/apps/${app.slug}`}
-        className="group flex items-start gap-4 py-5 first:pt-1 transition-colors duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] md:-mx-4 md:items-center md:gap-5 md:rounded-[18px] md:px-4 md:py-6 md:hover:bg-surface-2/60"
-      >
-        {/* Apple squircle icon: 56px mobile / 64px desktop */}
+    <Link
+      href={`/apps/${app.slug}`}
+      className="group flex h-full flex-col justify-between gap-3 rounded-[20px] border border-line bg-surface p-4 transition-colors duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] hover:border-line-2 hover:bg-surface-2/60"
+    >
+      <div className="flex items-start gap-3.5">
+        {/* Apple squircle icon */}
         <OptimizedImage
           src={app.icon}
           alt={app.name}
-          width={64}
-          height={64}
-          className="h-14 w-14 shrink-0 rounded-[22.37%] border border-line bg-surface-2 object-cover shadow-2xs ring-1 ring-inset ring-black/5 dark:ring-white/10 md:h-16 md:w-16"
+          width={52}
+          height={52}
+          className="h-[52px] w-[52px] shrink-0 rounded-[22.37%] border border-line bg-surface-2 object-cover shadow-2xs ring-1 ring-inset ring-black/5 dark:ring-white/10"
         />
 
-        {/* Text Stack */}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h3 className="truncate text-[17px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[19px]">
+            <h3 className="truncate text-[16px] font-semibold leading-tight tracking-[-0.02em] text-ink">
               {app.name}
             </h3>
             {app.editorChoice || app.featured ? (
@@ -68,30 +61,24 @@ function LaunchRowCard({ app, isFirst }: { app: AppItem; isFirst: boolean }) {
             ) : null}
           </div>
 
-          <p className="mt-1 line-clamp-2 text-[15px] leading-[1.4] tracking-[-0.005em] text-body md:line-clamp-1 md:text-muted">
+          <p className="mt-1 line-clamp-2 text-[13.5px] leading-[1.4] tracking-[-0.005em] text-muted">
             {app.tagline}
           </p>
-
-          {/* Desktop: Purple pricing pill + plain category text */}
-          <div className="mt-2 hidden items-center gap-2 md:flex">
-            <span className="inline-flex items-center rounded-full bg-purple-500/12 px-[9px] py-[3px] text-[12px] font-semibold leading-none text-purple-700 dark:bg-purple-400/15 dark:text-purple-300">
-              {pricingText(app)}
-            </span>
-            <span className="truncate text-[13px] font-medium text-muted">
-              {app.categoryName}
-            </span>
-          </div>
-
-          {/* Mobile: Plain muted text with middot */}
-          <p className="mt-1.5 truncate text-[13px] font-medium text-muted md:hidden">
-            {pricingText(app)} · {app.categoryName}
-          </p>
         </div>
+      </div>
 
-        {/* Desktop-only subtle chevron */}
-        <ChevronRight className="hidden h-4 w-4 shrink-0 text-faint transition-colors duration-150 group-hover:text-ink md:block" />
-      </Link>
-    </div>
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center rounded-full bg-purple-500/12 px-[9px] py-[3px] text-[11.5px] font-semibold leading-none text-purple-700 dark:bg-purple-400/15 dark:text-purple-300">
+            {pricingText(app)}
+          </span>
+          <span className="truncate text-[12px] font-medium text-muted">
+            {app.categoryName}
+          </span>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-faint transition-colors duration-150 group-hover:text-ink" />
+      </div>
+    </Link>
   );
 }
 
@@ -207,11 +194,11 @@ export function DirectorySection({
           </div>
         </div>
 
-        {/* App Rows */}
+        {/* App Grid (3 per row on desktop) */}
         {visibleApps.length > 0 ? (
-          <div className="mt-5">
-            {visibleApps.map((app, idx) => (
-              <LaunchRowCard key={app.slug} app={app} isFirst={idx === 0} />
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleApps.map((app) => (
+              <LaunchRowCard key={app.slug} app={app} />
             ))}
           </div>
         ) : (
@@ -228,7 +215,7 @@ export function DirectorySection({
 
       {/* Stacked Subsequent Day Sections (Yesterday, This week, Last week) */}
       {stackedBelow.map((bucket) => {
-        const preview = bucket.apps.slice(0, 7);
+        const preview = bucket.apps.slice(0, 9);
         return (
           <div key={bucket.key} className="mt-14">
             <h2 className="text-[26px] font-semibold leading-[1.12] tracking-[-0.022em] text-ink md:text-[32px]">
@@ -239,13 +226,13 @@ export function DirectorySection({
               {bucket.apps.length === 1 ? "app" : "apps"}
             </p>
 
-            <div className="mt-5">
-              {preview.map((app, idx) => (
-                <LaunchRowCard key={app.slug} app={app} isFirst={idx === 0} />
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {preview.map((app) => (
+                <LaunchRowCard key={app.slug} app={app} />
               ))}
             </div>
 
-            {bucket.apps.length > 7 && (
+            {bucket.apps.length > 9 && (
               <button
                 type="button"
                 onClick={() => {

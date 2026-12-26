@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import {
   getDodoProductId,
   getFastTrackProductId,
+  getNoBadgeProductId,
   LAUNCH_PLANS,
   type LaunchPlan,
   verifyDodoSignature,
@@ -91,6 +92,102 @@ export async function POST(request: Request) {
   if (!supabase) {
     console.error("Supabase service key is not configured for Dodo payment fulfillment.");
     return NextResponse.json({ error: "Payment fulfillment is not configured." }, { status: 500 });
+  }
+
+  if (flow === "no_badge") {
+    const noBadgeProductId = getNoBadgeProductId();
+    if (metadata.product_id !== noBadgeProductId) {
+      return NextResponse.json({ error: "Payment product does not match No-Badge Listing." }, { status: 400 });
+    }
+
+    const paidAtMs = data?.created_at ? Date.parse(data.created_at) : Date.now();
+    const paidAtIso = new Date(Number.isFinite(paidAtMs) ? paidAtMs : Date.now()).toISOString();
+    const targetType = metadata.target_type === "app" ? "app" : "submission";
+
+    await supabase.from("payments").upsert(
+      {
+        id: paymentId,
+        submission_id: targetType === "submission" ? appId : null,
+        provider: "dodo",
+        provider_payment_id: paymentId,
+        amount_cents: data.total_amount,
+        currency: currency || "USD",
+        status: "succeeded",
+        created_at: paidAtIso,
+      },
+      { onConflict: "id" },
+    );
+
+    if (targetType === "app") {
+      const { data: appRow, error: appErr } = await supabase
+        .from("apps")
+        .select("id, user_id, slug, name")
+        .eq("id", appId)
+        .maybeSingle();
+
+      if (appErr || !appRow || appRow.user_id !== userId) {
+        return NextResponse.json({ error: "No-Badge app owner mismatch." }, { status: 400 });
+      }
+
+      await supabase
+        .from("apps")
+        .update({
+          no_badge_paid_at: paidAtIso,
+          badge_grace_until: null,
+          badge_status: "exempt",
+          status: "published",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", appId);
+
+      revalidateTag("catalog-apps", { expire: 0 });
+      revalidatePath("/dashboard");
+      if (appRow.slug) revalidatePath(`/apps/${String(appRow.slug)}`);
+      return NextResponse.json({ ok: true, noBadge: true, target: "app" });
+    }
+
+    const { data: sub, error: subError } = await supabase
+      .from("submissions")
+      .select("id, user_id, app_name, tagline, website, category_name, pricing, status, scheduled_for")
+      .eq("id", appId)
+      .maybeSingle();
+
+    if (subError || !sub || sub.user_id !== userId) {
+      return NextResponse.json({ error: "No-Badge submission owner mismatch." }, { status: 400 });
+    }
+
+    await supabase
+      .from("submissions")
+      .update({
+        submission_tier: "no_badge",
+        fast_track_paid_at: paidAtIso,
+        fast_track_payment_id: paymentId,
+        status: sub.status === "scheduled" ? "scheduled" : "pending",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", appId);
+
+    await repackFreeQueue(supabase);
+    const { data: refreshed } = await supabase
+      .from("submissions")
+      .select("scheduled_for")
+      .eq("id", appId)
+      .maybeSingle();
+
+    await notifySubmissionPending({
+      id: appId,
+      appName: String(sub.app_name || "Mac App"),
+      tagline: String(sub.tagline || ""),
+      website: String(sub.website || ""),
+      categoryName: String(sub.category_name || "Productivity"),
+      pricing: String(sub.pricing || "free"),
+      submissionTier: "free",
+      scheduledFor: refreshed?.scheduled_for ? String(refreshed.scheduled_for) : null,
+    });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/meadmin");
+    return NextResponse.json({ ok: true, noBadge: true, target: "submission" });
   }
 
   if (flow === "fast_track") {
@@ -221,11 +318,11 @@ export async function POST(request: Request) {
       .select("id, user_id, status")
       .eq("id", appId)
       .eq("user_id", userId)
-      .eq("status", "pending")
+      .in("status", ["draft", "pending", "scheduled"])
       .maybeSingle();
 
     if (pendingSub) {
-      const approval = await approveSubmissionById(supabase, appId);
+      const approval = await approveSubmissionById(supabase, appId, { forcePublishNow: true });
       if (approval.ok && approval.status === "approved") {
         autoApproved = !approval.alreadyApproved;
         const reload = await supabase
@@ -273,5 +370,8 @@ export async function POST(request: Request) {
   });
 
   revalidateTag("catalog-apps", { expire: 0 });
+  revalidatePath("/");
+  revalidatePath("/apps");
+  revalidatePath("/dashboard");
   return NextResponse.json({ ok: true });
 }

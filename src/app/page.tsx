@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight, Compass } from "lucide-react";
 import { getHomepageData, stripPickMacAppsSuffix } from "@/lib/catalog";
-import { getLaunchPlanPrices } from "@/lib/dodo";
-import { applyPromoDiscountCents, getDomainRating, getPromoOffer } from "@/lib/site-metrics";
+import { getDomainRating } from "@/lib/site-metrics";
 import { groupHomepageLaunchTabs } from "@/lib/today-launched";
 import { HeroIcons } from "@/components/hero-icons";
 import { HeroSnowfall } from "@/components/hero-snowfall";
 import { FeaturedAppCard } from "@/components/app-cards";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { DirectorySection } from "@/components/directory-section";
-import { HomeSidebar } from "@/components/home-sidebar";
 import { CategoryIcon } from "@/components/category-icon";
 import { SubmitMascotIcon } from "@/components/submit-mascot-icon";
 import { LiveVisitorBadge } from "@/components/live-visitor-badge";
@@ -31,18 +29,12 @@ function AppleLogo({ className }: { className?: string }) {
 }
 
 async function HomeContent() {
-  const [data, domainRating, launchPrices, promoOffer] = await Promise.all([
+  const [data, domainRating] = await Promise.all([
     getHomepageData(),
     getDomainRating(),
-    getLaunchPlanPrices().catch(() => []),
-    getPromoOffer(),
   ]);
   const tabs = groupHomepageLaunchTabs(data.apps);
-  const monthRaw = launchPrices.find((p) => p.plan === "month")?.priceCents;
-  const monthlyPrice =
-    typeof monthRaw === "number"
-      ? `$${Math.round(applyPromoDiscountCents(monthRaw, promoOffer).finalCents / 100)}`
-      : undefined;
+  const allFeaturedApps = data.featuredApps.slice(0, 6);
 
   return (
     <>
@@ -128,34 +120,44 @@ async function HomeContent() {
           </div>
         </section>
 
-        {/* 2. MOBILE FEATURED CAROUSEL (with cover screenshot) */}
-        {data.featuredApps.length > 0 && (
-          <div className="lg:hidden">
-            <FeaturedCarousel>
-              {data.featuredApps.slice(0, 3).map((app) => (
-                <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
-                  <FeaturedAppCard app={app} />
-                </div>
+        {/* 2. FEATURED SHOWCASE (Weekly + Monthly together, 3+3 cap) */}
+        {allFeaturedApps.length > 0 && (
+          <section aria-label="Featured Apps" className="pb-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted">
+                Featured Mac Apps
+              </p>
+              <Link
+                href="/launch"
+                className="text-[12px] font-medium text-accent hover:underline"
+              >
+                Get featured →
+              </Link>
+            </div>
+            <div className="hidden grid-cols-1 gap-4 md:grid md:grid-cols-3">
+              {allFeaturedApps.map((app) => (
+                <FeaturedAppCard key={app.slug} app={app} />
               ))}
-            </FeaturedCarousel>
-          </div>
+            </div>
+            <div className="md:hidden">
+              <FeaturedCarousel>
+                {allFeaturedApps.map((app) => (
+                  <div key={app.slug} className="w-[86vw] max-w-[360px] shrink-0 snap-start">
+                    <FeaturedAppCard app={app} />
+                  </div>
+                ))}
+              </FeaturedCarousel>
+            </div>
+          </section>
         )}
 
-        {/* 3. TWO-COLUMN DIRECTORY SPLIT + DESKTOP FEATURED SIDEBAR */}
+        {/* 3. DIRECTORY SECTION */}
         <section className="py-8">
-          <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-            <DirectorySection
-              tabs={tabs}
-              categories={data.categories}
-              totalAppCount={data.apps.length}
-            />
-            <div className="hidden lg:sticky lg:top-20 lg:block lg:shrink-0 lg:self-start">
-              <HomeSidebar
-                featuredApps={data.featuredApps}
-                monthlyPrice={monthlyPrice}
-              />
-            </div>
-          </div>
+          <DirectorySection
+            tabs={tabs}
+            categories={data.categories}
+            totalAppCount={data.apps.length}
+          />
         </section>
 
         {/* 4. BROWSE BY CATEGORY (4-COLUMN GRID) */}

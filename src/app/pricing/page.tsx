@@ -158,10 +158,19 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
   const monthDisplayCents = monthDiscounted ? monthDiscounted.finalCents : monthPriceCents;
   const monthHasDiscount = Boolean(monthDiscounted && monthDiscounted.discountPercent > 0);
 
+  const weekPriceCents = prices.week;
+  const weekDiscounted =
+    weekPriceCents !== undefined
+      ? applyPromoDiscountCents(weekPriceCents, promoOffer)
+      : null;
+  const weekDisplayCents = weekDiscounted ? weekDiscounted.finalCents : weekPriceCents;
+  const weekHasDiscount = Boolean(weekDiscounted && weekDiscounted.discountPercent > 0);
+  const noBadgePriceLabel = fastTrackCents !== undefined ? formatWholeOrCents(fastTrackCents) : "$2";
+
   return (
     <>
       <ul className="mx-auto mt-12 grid max-w-[1040px] grid-cols-1 gap-4 md:grid-cols-3">
-        {/* 1. LISTED (FREE) */}
+        {/* 1. LISTED (FREE + BADGE / $2 NO-BADGE) */}
         <li className="flex flex-col rounded-[22px] border border-line bg-surface p-2">
           <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
             <ListedTierIcon />
@@ -170,32 +179,42 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
               <p className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
                 $0
               </p>
-              <span className="text-[13px] text-muted">listed</span>
+              <span className="text-[13px] text-muted">with badge</span>
             </div>
             <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
-              3 free apps published per day
+              Or {noBadgePriceLabel} one-time to skip the badge
             </p>
             <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
-              Get listed in your category and search with a permanent page on PickMacApps.
+              Get listed in our 3/day queue with a permanent page. Add our dofollow badge to submit free, or pay {noBadgePriceLabel} once to skip it.
             </p>
-            <Link
-              href="/submit"
-              data-ml-goal="pricing_cta"
-              data-ml-goal-plan="free"
-              className="mt-5 inline-flex h-10 w-fit items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition hover:opacity-90"
-            >
-              Submit Listed
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <Link
+                href="/submit?plan=free"
+                data-ml-goal="pricing_cta"
+                data-ml-goal-plan="free"
+                className="inline-flex h-10 items-center justify-center rounded-full bg-ink px-5 text-[13px] font-semibold text-canvas transition hover:opacity-90"
+              >
+                Submit Listed
+              </Link>
+              <Link
+                href="/submit?plan=no_badge"
+                data-ml-goal="pricing_cta"
+                data-ml-goal-plan="no_badge"
+                className="inline-flex h-10 items-center justify-center rounded-full border border-line-2 bg-surface px-4 text-[12.5px] font-semibold text-ink transition hover:border-amber-500 hover:text-amber-500"
+              >
+                Skip badge · {noBadgePriceLabel}
+              </Link>
+            </div>
           </div>
 
           <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
             {[
               "Listed in category, tags, and search",
               "Scheduled in our 3/day free launch queue",
-              "Nofollow link (no dofollow backlink)",
-              "No blue check mark badge",
-              "Ranked after Featured & Fast Track apps",
-              "Blurred analytics preview (full stats in paid tiers)",
+              "Requires dofollow PickMacApps badge on your site",
+              `Or pay ${noBadgePriceLabel} once to stay live with no badge`,
+              "Nofollow link from PickMacApps",
+              "Blurred analytics preview (unlocked in Featured)",
               "Public maker profile page (/u/you)",
               "Share a promo code on Deals for free",
             ].map((feature) => (
@@ -207,54 +226,55 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
           </ul>
         </li>
 
-        {/* 2. FAST TRACK */}
+        {/* 2. WEEKLY FEATURED (HOMEPAGE SIDEBAR ONLY, 3-SLOT CAP) */}
         <li className="flex flex-col rounded-[22px] border border-line bg-surface p-2">
           <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
-            <FastTrackTierIcon />
+            <div className="flex items-start justify-between gap-2">
+              <FastTrackTierIcon />
+              <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-500">
+                3 slots max
+              </span>
+            </div>
             <h2 className="mt-5 text-[18px] font-semibold tracking-tight text-ink">
-              Fast Track
+              Weekly Featured
             </h2>
             <div className="mt-2 flex items-baseline gap-2">
+              {weekHasDiscount && weekPriceCents !== undefined && (
+                <span className="text-[18px] font-semibold tabular-nums text-muted line-through">
+                  {formatWholeOrCents(weekPriceCents)}
+                </span>
+              )}
               <p className="text-[40px] leading-none font-bold tracking-[-0.04em] tabular-nums text-ink">
-                {fastTrackCents === undefined ? "—" : formatWholeOrCents(fastTrackCents)}
+                {weekDisplayCents === undefined ? "$7" : formatWholeOrCents(weekDisplayCents)}
               </p>
-              <span className="text-[13px] text-muted">one time</span>
+              <span className="text-[13px] text-muted">for 7 days</span>
             </div>
             <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
-              Skip the queue · 2–5h priority review
+              All placements · 3-slot cap · No badge ever
             </p>
             <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
-              Skip the waiting list with a dofollow backlink, blue badge, and 2nd placement priority everywhere.
+              Featured everywhere for 7 days (Hero showcase, Homepage sidebar, /apps, App &amp; Blog pages) with a golden badge and dofollow backlink.
             </p>
-            {fastTrackCents !== undefined ? (
-              <Link
-                href="/submit"
-                data-ml-goal="pricing_cta"
-                data-ml-goal-plan="fast_track"
-                className="mt-5 inline-flex h-10 w-fit items-center justify-center gap-1.5 rounded-full border border-line-2 bg-surface px-5 text-[13px] font-semibold text-ink transition hover:border-accent hover:text-accent"
-              >
-                Fast track my app
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            ) : (
-              <span
-                aria-disabled="true"
-                className="mt-5 inline-flex h-10 w-fit items-center justify-center rounded-full border border-line bg-surface/60 px-5 text-[13px] font-medium text-muted"
-              >
-                Price unavailable
-              </span>
-            )}
+            <Link
+              href="/submit?plan=week"
+              data-ml-goal="pricing_cta"
+              data-ml-goal-plan="week"
+              className="mt-5 inline-flex h-10 w-fit items-center justify-center gap-1.5 rounded-full border border-line-2 bg-surface px-5 text-[13px] font-semibold text-ink transition hover:border-amber-500 hover:text-amber-500"
+            >
+              Launch Weekly
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
 
           <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
             {[
-              "Everything in Listed included",
+              "7 days across Hero, Homepage sidebar, /apps, App & Blog pages",
+              "Dedicated 3-slot Weekly cap (+ 3 Monthly slots)",
+              "Golden badge next to your app name",
               "Dofollow backlink from PickMacApps",
-              "2nd placement priority (home, /apps, categories & alternatives)",
-              "Blue badge next to your app name",
               "Full analytics in your dashboard",
-              "Skip the 3/day queue (2–5h review)",
-              "One-time payment, nothing renews",
+              "No badge required — exempt forever even after expiry",
+              "One-time 7-day payment, nothing renews",
             ].map((feature) => (
               <li key={feature} className="flex items-start gap-2.5">
                 <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
@@ -264,7 +284,7 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
           </ul>
         </li>
 
-        {/* 3. FEATURED (MONTHLY) */}
+        {/* 3. MONTHLY FEATURED (HERO + /APPS + APP & BLOG PAGES, 3-SLOT CAP) */}
         <li className="relative flex flex-col rounded-[22px] border border-accent/60 bg-surface p-2 shadow-sm">
           <div className="flex flex-col rounded-[16px] border border-line bg-surface-2/70 p-5">
             <div className="flex items-start justify-between gap-2">
@@ -274,7 +294,7 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
               </span>
             </div>
             <h2 className="mt-5 text-[18px] font-semibold tracking-tight text-ink">
-              Featured
+              Monthly Featured
             </h2>
             <div className="mt-2 flex items-baseline gap-2">
               {monthHasDiscount && monthPriceCents !== undefined && (
@@ -288,19 +308,19 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
               <span className="text-[13px] text-muted">per month</span>
             </div>
             <p className="mt-2 text-[12.5px] font-medium text-emerald-500">
-              1st priority · Golden badge · Full promo bundle
+              Hero showcase + /apps + App &amp; Blog pages
             </p>
             <p className="mt-3 min-h-[58px] text-[13px] leading-[1.45] text-muted">
-              Sponsored top spot with a golden badge, dofollow backlink, social shoutouts, newsletter &amp; Medium mention.
+              Maximum reach with a 3-card Hero thumbnail showcase, /apps top row, App &amp; Blog sidebars, social shoutouts, newsletter &amp; Medium mention.
             </p>
             {monthPriceCents !== undefined ? (
               <Link
-                href="/launch?plan=month"
+                href="/submit?plan=month"
                 data-ml-goal="pricing_cta"
                 data-ml-goal-plan="month"
                 className="mt-5 inline-flex h-10 w-fit items-center justify-center gap-1.5 rounded-full bg-accent px-5 text-[13px] font-semibold text-white transition hover:brightness-110"
               >
-                Book Featured
+                Book Monthly
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
@@ -315,13 +335,13 @@ async function LaunchPricingCards({ promoOffer }: { promoOffer: PromoOfferConfig
 
           <ul className="space-y-2.5 px-4 pt-5 pb-4 text-[13px] leading-snug text-body">
             {[
-              "1st placement priority everywhere",
-              "Golden badge next to your app name",
-              "Dofollow backlink from PickMacApps",
+              "30 days in Homepage Hero (3 apps with cover thumbnail)",
+              "Featured on /apps top row, App pages & Blog sidebars",
+              "Dedicated 3-slot cap (separate from Weekly)",
+              "Golden badge + dofollow backlink from PickMacApps",
               "Full analytics in your dashboard",
-              "Social shoutout (X & Threads)",
-              "Newsletter feature mention",
-              "Medium article mention",
+              "Social shoutout (X & Threads), newsletter & Medium mention",
+              "No badge required — exempt forever even after expiry",
               "One-time 30-day payment, nothing renews",
             ].map((feature) => (
               <li key={feature} className="flex items-start gap-2.5">
@@ -394,14 +414,14 @@ export default async function PricingPage() {
     {
       icon: WindowCardFilledIcon,
       bg: "bg-gradient-to-b from-[#3B82F6] to-[#2563EB]",
-      title: "Sponsors across 4 places",
-      desc: "Pinned in the sticky Sponsors sidebar on the homepage, every app page, every blog post, and the top row on /apps.",
+      title: "Featured everywhere together",
+      desc: "Both Weekly (3 slots) and Monthly (3 slots) Featured apps appear together in the Homepage Hero showcase, sticky Sponsors sidebar, /apps top row, App pages & Blog sidebars.",
     },
     {
       icon: Grid2x2FilledIcon,
       bg: "bg-gradient-to-b from-[#C084FC] to-[#9333EA]",
-      title: "1st in every list + dofollow",
-      desc: "Leads /apps, categories, and alternatives ahead of Fast Track and free apps, with a dofollow backlink from PickMacApps.",
+      title: "Dofollow & no badge ever",
+      desc: "Both Weekly and Monthly Featured include a dofollow backlink, full dashboard analytics, and permanent badge exemption even after your featured window ends.",
     },
     {
       icon: SparkleFilledIcon,
@@ -520,12 +540,12 @@ export default async function PricingPage() {
                 <SubmitMascotIcon className="h-5 w-5" />
               </span>
               <p className="text-[13.5px] leading-snug text-muted">
-                <span className="font-semibold text-ink">Free launch, $0.</span> Listed in our
-                3/day queue with a permanent page, nofollow link, and blurred analytics preview.
+                <span className="font-semibold text-ink">Free launch, $0 with badge.</span> Listed in our
+                3/day queue with a permanent page — or pay once to skip the badge.
               </p>
             </div>
             <Link
-              href="/submit"
+              href="/submit?plan=free"
               data-ml-goal="signup_click"
               className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-ink px-4 text-[12.5px] font-semibold text-canvas transition hover:opacity-90"
             >

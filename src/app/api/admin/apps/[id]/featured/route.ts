@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { isAdminUser } from "@/lib/admin-auth";
 import { LAUNCH_PLANS, type LaunchPlan } from "@/lib/dodo";
@@ -52,6 +52,8 @@ export async function PATCH(
   }
 
   revalidateTag("catalog-apps", { expire: 0 });
+  revalidatePath("/");
+  revalidatePath("/apps");
   return NextResponse.json({ ok: true });
 }
 
@@ -70,5 +72,7 @@ export async function DELETE(
   }
 
   revalidateTag("catalog-apps", { expire: 0 });
+  revalidatePath("/");
+  revalidatePath("/apps");
   return NextResponse.json({ ok: true });
 }

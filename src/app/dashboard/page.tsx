@@ -10,6 +10,7 @@ import { DashboardShell, DASHBOARD_CONTAINER_CLASS } from "@/components/dashboar
 import { ClaimedAppActions } from "@/components/claimed-app-actions";
 import { DashboardMemberDeal, type DashboardDealApp } from "@/components/dashboard-member-deal";
 import { DashboardPromoOffer } from "@/components/dashboard-promo-offer";
+import { BadgeGraceAlert, type BadgeAlertApp } from "@/components/badge-grace-alert";
 import { CopyProfileLinkButton } from "@/components/copy-profile-link-button";
 import { FastTrackUpgradeButton } from "@/components/fast-track-upgrade-button";
 import { getFastTrackPrice } from "@/lib/dodo";
@@ -81,7 +82,7 @@ async function DashboardContent({
     // claim-system migration adds the column.
     supabase
       .from("apps")
-      .select("id, slug, name, tagline, icon, status, check_badge, is_verified, is_fast_track, featured_source, editor_choice, featured_until, deal_badge, deal_code, deal_ends_at, views_7d")
+      .select("id, slug, name, tagline, website, icon, status, check_badge, is_verified, is_fast_track, featured_source, featured_slot_tier, editor_choice, featured_until, badge_status, badge_grace_until, no_badge_paid_at, deal_badge, deal_code, deal_ends_at, views_7d")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false }),
     // Own claim requests. Only pending ones are shown in the Pending Claims
@@ -96,7 +97,28 @@ async function DashboardContent({
     ]);
   const fastTrackPriceLabel = fastTrackPrice
     ? `$${Math.round(fastTrackPrice.priceCents / 100)}`
-    : null;
+    : "$2";
+  const badgeAlertApps: BadgeAlertApp[] = (claimedAppRows ?? [])
+    .filter((row) => {
+      if (row.badge_status !== "missing" || !row.badge_grace_until) return false;
+      if (row.no_badge_paid_at || row.is_fast_track || row.editor_choice || row.featured_source || row.featured_slot_tier) {
+        return false;
+      }
+      return true;
+    })
+    .map((row) => {
+      const graceMs = Date.parse(String(row.badge_grace_until));
+      const daysLeft = Number.isFinite(graceMs)
+        ? Math.max(0, Math.ceil((graceMs - Date.now()) / 86_400_000))
+        : 30;
+      return {
+        id: String(row.id),
+        name: String(row.name || "Untitled Mac App"),
+        slug: String(row.slug || row.id),
+        website: String(row.website || ""),
+        daysLeft,
+      };
+    });
 
   const listings = rows ?? [];
   // Approved user submissions appear both as listings and as owned apps;
@@ -320,6 +342,10 @@ async function DashboardContent({
       )}
 
       {(tab === "overview" || tab === "apps") && <DashboardPromoOffer offer={promoOffer} />}
+
+      {(tab === "overview" || tab === "apps") && badgeAlertApps.length > 0 && (
+        <BadgeGraceAlert apps={badgeAlertApps} noBadgePriceLabel={fastTrackPriceLabel || "$2"} />
+      )}
 
       {(tab === "overview" || tab === "apps") && launch === "success" && (
         <InlineAlert variant="success" className="mt-6">

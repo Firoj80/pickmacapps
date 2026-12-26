@@ -1,16 +1,18 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type LaunchPlan = "month";
+export type LaunchPlan = "week" | "month";
 
 export const LAUNCH_PLANS: Record<
   LaunchPlan,
   { label: string; days: number; envKey: string }
 > = {
+  week: { label: "Weekly Featured", days: 7, envKey: "DODO_PRODUCT_ID_WEEK" },
   month: { label: "Monthly Featured", days: 30, envKey: "DODO_PRODUCT_ID_MONTH" },
 };
 
-export function getFastTrackProductId(): string {
+export function getNoBadgeProductId(): string {
   const id =
+    process.env.DODO_PRODUCT_ID_NO_BADGE?.trim() ||
     process.env.DODO_PRODUCT_ID_FAST_TRACK?.trim() ||
     process.env.DODO_PRODUCT_ID_THREE_MONTHS?.trim() ||
     "";
@@ -18,6 +20,10 @@ export function getFastTrackProductId(): string {
     throw new Error("Missing Dodo product configuration: DODO_PRODUCT_ID_FAST_TRACK.");
   }
   return id;
+}
+
+export function getFastTrackProductId(): string {
+  return getNoBadgeProductId();
 }
 
 export interface LaunchPlanPrice {
@@ -35,6 +41,7 @@ export function dodoBase() {
 
 function getConfiguredPlanProductIds(): Record<LaunchPlan, string> {
   const ids: Record<LaunchPlan, string> = {
+    week: process.env.DODO_PRODUCT_ID_WEEK?.trim() || "",
     month: process.env.DODO_PRODUCT_ID_MONTH?.trim() || "",
   };
 
@@ -166,17 +173,17 @@ function getUsdPriceCents(product: Record<string, unknown>): number {
   return amount;
 }
 
-export async function getFastTrackPrice(): Promise<{ priceCents: number }> {
-  const product = await dodoProductRequest(getFastTrackProductId());
+export async function getNoBadgePrice(): Promise<{ priceCents: number }> {
+  const product = await dodoProductRequest(getNoBadgeProductId());
   return { priceCents: getUsdPriceCents(product) };
 }
 
-export async function updateFastTrackPrice(priceCents: number): Promise<{ priceCents: number }> {
+export async function updateNoBadgePrice(priceCents: number): Promise<{ priceCents: number }> {
   if (!Number.isSafeInteger(priceCents) || priceCents <= 0) {
     throw new Error("Price must be a positive whole number of cents.");
   }
 
-  const productId = getFastTrackProductId();
+  const productId = getNoBadgeProductId();
   await dodoProductRequest(productId, {
     method: "PATCH",
     body: JSON.stringify({
@@ -191,10 +198,18 @@ export async function updateFastTrackPrice(priceCents: number): Promise<{ priceC
 
   const actualPriceCents = getUsdPriceCents(product);
   if (actualPriceCents !== priceCents) {
-    throw new Error("Dodo did not confirm the requested Fast Track price.");
+    throw new Error("Dodo did not confirm the requested No-Badge price.");
   }
 
   return { priceCents: actualPriceCents };
+}
+
+export async function getFastTrackPrice(): Promise<{ priceCents: number }> {
+  return getNoBadgePrice();
+}
+
+export async function updateFastTrackPrice(priceCents: number): Promise<{ priceCents: number }> {
+  return updateNoBadgePrice(priceCents);
 }
 
 export async function getLaunchPlanPrices(): Promise<LaunchPlanPrice[]> {
@@ -331,6 +346,53 @@ export async function createLaunchCheckout(input: {
   };
   if (!res.ok || !data.checkout_url) {
     throw new Error(data.message || "Failed to create Dodo checkout session.");
+  }
+  return data.checkout_url;
+}
+
+export async function createNoBadgeCheckout(input: {
+  targetType: "submission" | "app";
+  targetId: string;
+  appName: string;
+  userId: string;
+  email: string;
+  name: string;
+  returnUrl: string;
+  mlVisitorId: string;
+  mlSessionId: string;
+}): Promise<string> {
+  const apiKey = getDodoApiKey();
+  const productId = getNoBadgeProductId();
+
+  const res = await fetch(`${dodoBase()}/checkouts`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      product_cart: [{ product_id: productId, quantity: 1 }],
+      customer: { email: input.email, name: input.name },
+      return_url: input.returnUrl,
+      metadata: {
+        flow: "no_badge",
+        target_type: input.targetType,
+        app_id: input.targetId,
+        app_name: input.appName,
+        user_id: input.userId,
+        product_id: productId,
+        ml_visitor_id: input.mlVisitorId,
+        ml_session_id: input.mlSessionId,
+      },
+    }),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as {
+    checkout_url?: string;
+    message?: string;
+  };
+  if (!res.ok || !data.checkout_url) {
+    throw new Error(data.message || "Failed to create No-Badge checkout session.");
   }
   return data.checkout_url;
 }

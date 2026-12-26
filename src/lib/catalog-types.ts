@@ -20,6 +20,7 @@ export interface AppItem {
   featured: boolean;
   editorChoice?: boolean;
   featuredTier?: FeaturedTier;
+  featuredSlotTier?: "week" | "month" | null;
   featuredAt?: string | null;
   featuredUntil?: string | null;
   featuredSource?: "paid" | "admin" | null;

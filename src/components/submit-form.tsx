@@ -4,7 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
-export function SubmitForm({ unclaimed = false }: { unclaimed?: boolean } = {}) {
+export function SubmitForm({
+  unclaimed = false,
+  initialPlan = null,
+}: {
+  unclaimed?: boolean;
+  initialPlan?: "free" | "no_badge" | "week" | "month" | null;
+} = {}) {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
@@ -28,7 +34,12 @@ export function SubmitForm({ unclaimed = false }: { unclaimed?: boolean } = {}) 
         setLoading(false);
         return;
       }
-      router.push(unclaimed ? `/meadmin/apps/${json.id}/edit` : `/submit/${json.id}`);
+      const nextUrl = unclaimed
+        ? `/meadmin/apps/${json.id}/edit`
+        : initialPlan
+          ? `/submit/${json.id}?plan=${initialPlan}`
+          : `/submit/${json.id}`;
+      router.push(nextUrl);
     } catch {
       setError("Network error. Please try again.");
       setLoading(false);

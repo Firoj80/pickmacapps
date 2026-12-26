@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
   }
 
-  let body: { appId?: string; plan?: string; startDate?: string };
+  let body: { appId?: string; plan?: string; startDate?: string; fromSubmit?: boolean };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -82,12 +82,12 @@ export async function POST(request: Request) {
   }
 
   const durationDays = LAUNCH_PLANS[plan].days;
-  const bookingCheck = await canBookFeaturedWindow(supabase, startDate, durationDays, app.id);
+  const bookingCheck = await canBookFeaturedWindow(supabase, startDate, durationDays, app.id, plan);
   if (!bookingCheck.ok) {
-    const availability = await getFeaturedSlotAvailability(supabase, app.id);
+    const availability = await getFeaturedSlotAvailability(supabase, app.id, plan);
     return NextResponse.json(
       {
-        error: `All 3 Featured slots are booked on ${startDate}. Next available slot opens on ${availability.nextAvailableLabel}.`,
+        error: `All 3 ${LAUNCH_PLANS[plan].label} slots are booked on ${startDate}. Next available slot opens on ${availability.nextAvailableLabel}.`,
         nextAvailableDate: availability.nextAvailableDate,
       },
       { status: 409 },
@@ -95,9 +95,11 @@ export async function POST(request: Request) {
   }
 
   const origin = new URL(request.url).origin;
-  const returnUrl = app.slug
-    ? `${origin}/dashboard?launch=success&app=${encodeURIComponent(app.slug)}`
-    : `${origin}/dashboard?launch=success`;
+  const returnUrl = body.fromSubmit
+    ? `${origin}/submit/${encodeURIComponent(app.id)}?payment=return&plan=${plan}`
+    : app.slug
+      ? `${origin}/dashboard?launch=success&app=${encodeURIComponent(app.slug)}`
+      : `${origin}/dashboard?launch=success`;
   const cookieJar = await cookies();
 
   try {

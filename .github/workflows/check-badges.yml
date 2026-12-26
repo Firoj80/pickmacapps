@@ -1,0 +1,31 @@
+name: Check Existing Free App Badges
+
+on:
+  schedule:
+    - cron: "0 1 * * *" # Daily at 01:00 UTC (6:30 AM IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-badges:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger existing badge check endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          set -euo pipefail
+          BASE_URL="${SITE_URL:-https://pickmacapps.store}"
+          BASE_URL="${BASE_URL%/}"
+          if [ -z "$CRON_SECRET" ]; then
+            echo "ERROR: CRON_SECRET GitHub Actions secret is missing." >&2
+            exit 1
+          fi
+          curl --fail-with-body --show-error --silent \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            "${BASE_URL}/api/cron/check-existing-badges"

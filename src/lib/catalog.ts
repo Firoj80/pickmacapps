@@ -673,6 +673,12 @@ async function loadHomepageData(): Promise<HomepageData> {
             featured: hasGolden,
             editorChoice: hasGolden,
             featuredTier: hasGolden ? "featured" : null,
+            featuredSlotTier:
+              row.featured_slot_tier === "week"
+                ? "week"
+                : row.featured_slot_tier === "month"
+                  ? "month"
+                  : null,
             featuredAt,
             featuredUntil,
             featuredSource: featureSource,
@@ -776,6 +782,12 @@ function mapDbRowToApp(row: Record<string, unknown>): AppItem {
     featured: hasGolden,
     editorChoice: hasGolden,
     featuredTier: hasGolden ? "featured" : null,
+    featuredSlotTier:
+      row.featured_slot_tier === "week"
+        ? "week"
+        : row.featured_slot_tier === "month"
+          ? "month"
+          : null,
     featuredAt,
     featuredUntil,
     featuredSource: featureSource,

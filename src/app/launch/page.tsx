@@ -77,18 +77,21 @@ async function LaunchContent({
 
   const priceCentsByPlan: Partial<Record<LaunchPlan, number>> = {};
   let pricingError = "";
-  const [pricesResult, promoOffer, slotAvailability] = await Promise.all([
+  const [pricesResult, promoOffer, weekSlots, monthSlots] = await Promise.all([
     getLaunchPlanPrices().catch((error) => {
       pricingError =
         error instanceof Error ? error.message : "Unable to load current plan prices.";
       return [];
     }),
     getPromoOffer(),
-    getFeaturedSlotAvailability(supabase).catch(() => null),
+    getFeaturedSlotAvailability(supabase, undefined, "week").catch(() => null),
+    getFeaturedSlotAvailability(supabase, undefined, "month").catch(() => null),
   ]);
   for (const price of pricesResult) {
     priceCentsByPlan[price.plan] = price.priceCents;
   }
+
+  const slotAvailability = initialPlan === "week" ? weekSlots : monthSlots;
 
   return (
     <LaunchCheckoutForm
@@ -99,6 +102,7 @@ async function LaunchContent({
       pricingError={pricingError}
       promoOffer={promoOffer}
       slotAvailability={slotAvailability}
+      slotAvailabilityByPlan={{ week: weekSlots, month: monthSlots }}
     />
   );
 }

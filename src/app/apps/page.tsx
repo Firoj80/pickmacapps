@@ -133,10 +133,12 @@ async function AppsDirectoryContent() {
         </div>
       </div>
 
-      {/* Horizontal Progressive Sponsors Row (max 3; shows 1 open slot at a time) */}
+      {/* Horizontal Progressive Sponsors Row (Weekly + Monthly together, 3+3 cap) */}
       <SponsorsCard
-        featuredApps={data.featuredApps}
+        featuredApps={data.featuredApps.slice(0, 6)}
         monthlyPrice={monthlyPrice}
+        plan="month"
+        maxSlots={Math.max(3, Math.min(6, data.featuredApps.length))}
         layout="horizontal"
         progressive
         className="mt-8"

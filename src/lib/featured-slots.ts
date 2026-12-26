@@ -69,11 +69,12 @@ function computeSlotEnds(windows: FeaturedWindow[], nowMs: number): [number, num
 async function fetchFeaturedWindows(
   db: SupabaseClient,
   excludeAppId?: string,
+  tier?: "week" | "month",
 ): Promise<FeaturedWindow[]> {
   const nowIso = new Date().toISOString();
   const { data } = await db
     .from("apps")
-    .select("id, featured_at, featured_until, editor_choice, featured_source")
+    .select("id, featured_at, featured_until, editor_choice, featured_source, featured_slot_tier")
     .eq("status", "published")
     .or("editor_choice.eq.true,featured_source.not.is.null")
     .gt("featured_until", nowIso);
@@ -83,6 +84,8 @@ async function fetchFeaturedWindows(
   for (const row of data ?? []) {
     const id = String(row.id);
     if (excludeAppId && id === excludeAppId) continue;
+    const rowTier = row.featured_slot_tier === "week" ? "week" : "month";
+    if (tier && rowTier !== tier) continue;
     const endMs = row.featured_until ? Date.parse(String(row.featured_until)) : Number.NaN;
     if (!Number.isFinite(endMs) || endMs <= nowMs) continue;
     const rawStartMs = row.featured_at ? Date.parse(String(row.featured_at)) : nowMs;
@@ -95,10 +98,11 @@ async function fetchFeaturedWindows(
 export async function getFeaturedSlotAvailability(
   db: SupabaseClient,
   excludeAppId?: string,
+  tier?: "week" | "month",
 ): Promise<FeaturedAvailability> {
   const nowMs = Date.now();
   const todayStr = toUtcDateString(nowMs);
-  const windows = await fetchFeaturedWindows(db, excludeAppId);
+  const windows = await fetchFeaturedWindows(db, excludeAppId, tier);
 
   const activeNowCount = windows.filter((w) => w.startMs <= nowMs && w.endMs > nowMs).length;
   const openNowCount = Math.max(0, FEATURED_MAX_SLOTS - activeNowCount);
@@ -137,10 +141,11 @@ export async function canBookFeaturedWindow(
   startDate: string,
   durationDays: number,
   excludeAppId?: string,
+  tier?: "week" | "month",
 ): Promise<{ ok: boolean; peakCount: number }> {
   const startMs = utcStartOfDayMs(startDate);
   if (!Number.isFinite(startMs)) return { ok: false, peakCount: FEATURED_MAX_SLOTS };
-  const windows = await fetchFeaturedWindows(db, excludeAppId);
+  const windows = await fetchFeaturedWindows(db, excludeAppId, tier);
 
   let peakCount = 0;
   for (let d = 0; d < durationDays; d++) {

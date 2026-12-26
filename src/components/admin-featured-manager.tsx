@@ -134,13 +134,13 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
 
       if (plan === "fast_track") {
         if (!result.fastTrack) {
-          setError("Unable to update Fast Track price.");
+          setError("Unable to update Badge Removal price.");
           return;
         }
         setFastTrackPriceCents(result.fastTrack.priceCents);
         setFastTrackDraftPrice((result.fastTrack.priceCents / 100).toFixed(2));
-        setMessage("Fast Track price updated in Dodo.");
-        toast.success("Fast Track price updated in Dodo.");
+        setMessage("Badge Removal price updated in Dodo.");
+        toast.success("Badge Removal price updated in Dodo.");
         return;
       }
 
@@ -206,7 +206,7 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
     <div className="space-y-10">
       <section>
         <div className="mb-4">
-          <h2 className="text-lg font-bold tracking-tight">Featured &amp; Fast Track plan prices</h2>
+          <h2 className="text-lg font-bold tracking-tight">Featured &amp; Badge Removal plan prices</h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
             Prices are updated on the matching Dodo one-time product in USD.
           </p>
@@ -227,7 +227,11 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-sm font-semibold">{info.label}</p>
-                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{info.days} days</p>
+                      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                        {plan === "week"
+                          ? `${info.days} days · Everywhere together (3 slots)`
+                          : `${info.days} days · Everywhere together (3 slots)`}
+                      </p>
                     </div>
                     <DollarSign className="h-4 w-4 text-zinc-400" />
                   </div>
@@ -265,8 +269,8 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
             <article className="rounded-2xl border border-amber-500/30 bg-white p-4 dark:border-amber-500/25 dark:bg-[#141416]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold">Fast Track</p>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">One-time · 2–5h review</p>
+                  <p className="text-sm font-semibold">Badge Removal</p>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">One-time · Skip badge requirement</p>
                 </div>
                 <DollarSign className="h-4 w-4 text-amber-500" />
               </div>
@@ -280,13 +284,13 @@ export function AdminFeaturedManager({ apps }: { apps: AdminAppItem[] }) {
                 <p className="mt-1 text-xs text-rose-500">{fastTrackError}</p>
               )}
               <div className="mt-3 flex gap-2">
-                <label className="sr-only" htmlFor="featured-price-fast_track">Fast Track price in USD</label>
+                <label className="sr-only" htmlFor="featured-price-fast_track">Badge Removal price in USD</label>
                 <input
                   id="featured-price-fast_track"
                   type="number"
                   min="0.01"
                   step="0.01"
-                  placeholder="e.g. 9.00"
+                  placeholder="e.g. 2.00"
                   value={fastTrackDraftPrice}
                   onChange={(event) => setFastTrackDraftPrice(event.target.value)}
                   className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-white/10 dark:bg-black/20"
